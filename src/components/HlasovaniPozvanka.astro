@@ -1,6 +1,7 @@
 ---
 // Pozvánka k hlasování o dalším dílu: úvodní stránka a Svět. Ukáže tři vedoucí země a odkaz na hlasování.
-import { ZEME } from '../lib/svet';
+import { ZEME, jmenoCesky } from '../lib/svet';
+import { t, odkaz } from '../lib/jazyk';
 import { epizody, posledniDil } from '../data/epizody';
 import { hlasovani, hlasovaniZapnute } from '../data/hlasovani';
 
@@ -10,7 +11,7 @@ interface Props {
 }
 const { mala = false } = Astro.props;
 const hotove = new Set(epizody.map((e) => e.a3));
-const zeme = Object.fromEntries(Object.entries(ZEME).filter(([a3]) => a3 !== 'CZE' && a3 !== 'EUZ' && !hotove.has(a3)).map(([a3, [n, a2]]) => [a3, [n, a2]]));
+const zeme = Object.fromEntries(Object.entries(ZEME).filter(([a3]) => a3 !== 'CZE' && a3 !== 'EUZ' && !hotove.has(a3)).map(([a3, [n, a2]]) => [a3, [n, a2, jmenoCesky(a3)]]));
 const nastaveni = JSON.stringify({ ...hlasovani, zapnute: hlasovaniZapnute, zeme });
 const [jmenoPosl, a2Posl] = ZEME[posledniDil.a3];
 ---
@@ -18,27 +19,27 @@ const [jmenoPosl, a2Posl] = ZEME[posledniDil.a3];
 {hlasovaniZapnute && mala && (
   <div class="hp hp--mala" data-pozvanka data-nastaveni={nastaveni}>
     <div class="hp-m__hlava">
-      <span class="hp__stitek"><i class="hp-m__pulz" aria-hidden="true"></i>Česko vs. svět, díl {epizody.length + 1}</span>
-      <strong class="hp-m__titul">Kterou zemi chceš příště?</strong>
+      <span class="hp__stitek"><i class="hp-m__pulz" aria-hidden="true"></i>{t(`Česko vs. svět, díl ${epizody.length + 1}`, `Czechia vs. the World, episode ${epizody.length + 1}`)}</span>
+      <strong class="hp-m__titul">{t('Kterou zemi chceš příště?', 'Which country next?')}</strong>
     </div>
-    <a class="tlacitko tlacitko--oranzovy tlacitko--male hp-m__tlacitko" href="/hlasovani/">Hlasovat</a>
-    <ol class="hp__poradi" data-hp-poradi aria-label="Zatím vedou">
-      <li class="hp__nic">Načítám hlasy…</li>
+    <a class="tlacitko tlacitko--oranzovy tlacitko--male hp-m__tlacitko" href={odkaz('/hlasovani/')}>{t('Hlasovat', 'Vote')}</a>
+    <ol class="hp__poradi" data-hp-poradi aria-label={t('Zatím vedou', 'Leading so far')}>
+      <li class="hp__nic">{t('Načítám hlasy…', 'Loading votes…')}</li>
     </ol>
   </div>
 )}
 {hlasovaniZapnute && !mala && (
   <div class="hp" data-pozvanka data-nastaveni={nastaveni}>
     <div class="hp__text">
-      <span class="hp__stitek">Česko vs. svět, díl {epizody.length + 1}</span>
-      <h2 class="hp__titul">Kterou zemi chceš příště?</h2>
+      <span class="hp__stitek">{t(`Česko vs. svět, díl ${epizody.length + 1}`, `Czechia vs. the World, episode ${epizody.length + 1}`)}</span>
+      <h2 class="hp__titul">{t('Kterou zemi chceš příště?', 'Which country should be next?')}</h2>
       <p class="hp__perex">
-        Poslední díl: <img src={`/vlajky/${a2Posl}.svg`} alt="" class="vlajka hp__mala-vlajka" /> {jmenoPosl}. Vyber zemi, kterou postavíme vedle Česka v dalším dílu.
+        {t('Poslední díl:', 'Latest episode:')} <img src={`/vlajky/${a2Posl}.svg`} alt="" class="vlajka hp__mala-vlajka" /> {jmenoPosl}. {t('Vyber zemi, kterou postavíme vedle Česka v dalším dílu.', 'Pick the country we set beside Czechia in the next episode.')}
       </p>
-      <a class="tlacitko tlacitko--oranzovy" href="/hlasovani/">Hlasovat</a>
+      <a class="tlacitko tlacitko--oranzovy" href={odkaz('/hlasovani/')}>{t('Hlasovat', 'Vote')}</a>
     </div>
-    <ol class="hp__poradi" data-hp-poradi aria-label="Zatím vedou">
-      <li class="hp__nic">Načítám hlasy…</li>
+    <ol class="hp__poradi" data-hp-poradi aria-label={t('Zatím vedou', 'Leading so far')}>
+      <li class="hp__nic">{t('Načítám hlasy…', 'Loading votes…')}</li>
     </ol>
   </div>
 )}
@@ -84,16 +85,18 @@ const [jmenoPosl, a2Posl] = ZEME[posledniDil.a3];
 <script>
   import { nactiVysledky } from '../lib/hlasy';
   import { bezDiakritiky } from '../lib/naseptavac';
+  import { t } from '../lib/jazyk';
   const koren = document.querySelector<HTMLElement>('[data-pozvanka]');
   if (koren) {
-    const N = JSON.parse(koren.dataset.nastaveni!) as { skript: string; formular: string; pole: string; vysledky: string; zeme: Record<string, [string, string]> };
+    const N = JSON.parse(koren.dataset.nastaveni!) as { skript: string; formular: string; pole: string; vysledky: string; zeme: Record<string, [string, string, string]> };
     const ol = koren.querySelector<HTMLElement>('[data-hp-poradi]')!;
-    const jmena = new Map(Object.entries(N.zeme).map(([a3, [n]]) => [bezDiakritiky(n), a3]));
-    const nic = (t: string) => ol.replaceChildren(Object.assign(document.createElement('li'), { className: 'hp__nic', textContent: t }));
+    // ručně psané hlasy z formuláře jsou česky, párují se podle českého názvu
+    const jmena = new Map(Object.entries(N.zeme).flatMap(([a3, [n, , cs]]) => [[bezDiakritiky(cs), a3], [bezDiakritiky(n), a3]] as [string, string][]));
+    const nic = (txt: string) => ol.replaceChildren(Object.assign(document.createElement('li'), { className: 'hp__nic', textContent: txt }));
     nactiVysledky(N, jmena)
       .then(({ pocty }) => {
         const top = [...pocty.entries()].filter(([k]) => N.zeme[k]).sort((a, b) => b[1] - a[1]).slice(0, 3);
-        if (!top.length) return nic('Zatím nikdo nehlasoval. Buď první.');
+        if (!top.length) return nic(t('Zatím nikdo nehlasoval. Buď první.', 'Nobody has voted yet. Be the first.'));
         const max = top[0][1];
         ol.replaceChildren(...top.map(([k, n], i) => {
           const [jm, a2] = N.zeme[k];
@@ -104,6 +107,6 @@ const [jmenoPosl, a2Posl] = ZEME[posledniDil.a3];
           return li;
         }));
       })
-      .catch(() => nic('Výsledky uvidíš na stránce hlasování.'));
+      .catch(() => nic(t('Výsledky uvidíš na stránce hlasování.', 'See the results on the voting page.')));
   }
 </script>

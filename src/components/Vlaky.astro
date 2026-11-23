@@ -2,33 +2,35 @@
 // Vrstva „Vlaky za 24 hodin" na Mapě Česka: každá tečka je jeden osobní vlak podle jízdního řádu.
 // Komponenta se na stránce použije dvakrát: cast="mapa" (mapa s ovládáním) a cast="panel" (stanice vpravo).
 // Data se načtou až po zapnutí vrstvy z /data/vlaky.json (generuje skripty/data_vlaky.py).
-import geo from '../data/kraje.json';
+import { geo } from '../lib/kraje';
 import podklad from '../data/cesko-mapa.json';
 import mestaData from '../data/mesta.json';
+import { t, jeEn } from '../lib/jazyk';
 
 interface Props { cast: 'mapa' | 'panel' }
 const { cast } = Astro.props;
 const KRAJSKA = ['Praha', 'Brno', 'Ostrava', 'Plzeň', 'Liberec', 'Olomouc', 'České Budějovice', 'Hradec Králové', 'Pardubice', 'Ústí nad Labem', 'Zlín', 'Jihlava', 'Karlovy Vary'];
 const mesta = mestaData.mesta.filter((m) => KRAJSKA.includes(m.n));
 const VLEVO = ['Hradec Králové', 'Ústí nad Labem', 'Karlovy Vary', 'Jihlava'];
+const jmenoMesta = (n: string) => (jeEn() && n === 'Praha' ? 'Prague' : n);
 ---
 
 {cast === 'mapa' ? (
   <div class="vl" data-vl hidden>
     <div class="vl__hlava">
       <div class="sloupec" style="gap: 0.2rem; min-width: 0;">
-        <h2 class="vl__titul">Vlaky za 24 hodin</h2>
-        <p class="drobne">Každá tečka je jeden osobní vlak, přesně tam, kde má podle jízdního řádu být. Úterý 6. 10. 2026.</p>
+        <h2 class="vl__titul">{t('Vlaky za 24 hodin', 'Trains in 24 hours')}</h2>
+        <p class="drobne">{t('Každá tečka je jeden osobní vlak, přesně tam, kde má podle jízdního řádu být. Úterý 6. 10. 2026.', 'Every dot is one passenger train, exactly where the timetable puts it. Tuesday 6 Oct 2026.')}</p>
       </div>
       <ul class="vl__legenda" aria-label="Legenda">
-        <li><i class="vl__bod vl__bod--dalkovy"></i>Dálkové</li>
-        <li><i class="vl__bod"></i>Regionální</li>
+        <li><i class="vl__bod vl__bod--dalkovy"></i>{t('Dálkové', 'Long-distance')}</li>
+        <li><i class="vl__bod"></i>{t('Regionální', 'Regional')}</li>
       </ul>
     </div>
 
     <div class="vl__platno">
       <div class="vl__plocha" data-vl-plocha>
-        <svg viewBox={`0 0 ${geo.sirka} ${geo.vyska}`} class="vl-svg" data-vl-svg role="img" aria-label="Železniční síť Česka a poloha vlaků v čase">
+        <svg viewBox={`0 0 ${geo.sirka} ${geo.vyska}`} class="vl-svg" data-vl-svg role="img" aria-label={t('Železniční síť Česka a poloha vlaků v čase', 'Czech rail network and train positions over time')}>
           <defs><clipPath id="vl-orez"><rect x="0" y="0" width={geo.sirka} height={geo.vyska} rx="14" /></clipPath></defs>
           <g clip-path="url(#vl-orez)">
             <g data-vl-zoom>
@@ -39,7 +41,7 @@ const VLEVO = ['Hradec Králové', 'Ústí nad Labem', 'Karlovy Vary', 'Jihlava'
               <g class="vl-mesta">
                 {mesta.map((m) => (
                   <g transform={`translate(${m.x} ${m.y})`}>
-                    <g class="vl-skaluj"><text x={VLEVO.includes(m.n) ? -7 : 7} y="-6" text-anchor={VLEVO.includes(m.n) ? 'end' : 'start'}>{m.n}</text></g>
+                    <g class="vl-skaluj"><text x={VLEVO.includes(m.n) ? -7 : 7} y="-6" text-anchor={VLEVO.includes(m.n) ? 'end' : 'start'}>{jmenoMesta(m.n)}</text></g>
                   </g>
                 ))}
               </g>
@@ -47,22 +49,22 @@ const VLEVO = ['Hradec Králové', 'Ústí nad Labem', 'Karlovy Vary', 'Jihlava'
           </g>
         </svg>
         <canvas class="vl-platno" data-vl-canvas aria-hidden="true"></canvas>
-        <div class="vl__hodiny" aria-live="off"><span data-vl-hodiny>6:30</span><small data-vl-faze>ranní špička</small></div>
-        <div class="vl__nacitani" data-vl-nacitani>Načítám jízdní řád…</div>
+        <div class="vl__hodiny" aria-live="off"><span data-vl-hodiny>6:30</span><small data-vl-faze>{t('ranní špička', 'morning rush hour')}</small></div>
+        <div class="vl__nacitani" data-vl-nacitani>{t('Načítám jízdní řád…', 'Loading the timetable…')}</div>
         <div class="vl__tip" data-vl-tip hidden></div>
       </div>
-      <div class="zoom-ovladani" role="group" aria-label="Přiblížení mapy">
-        <button type="button" data-vl-plus aria-label="Přiblížit">+</button>
-        <button type="button" data-vl-minus aria-label="Oddálit" disabled>−</button>
-        <button type="button" data-vl-reset aria-label="Zobrazit celé Česko" title="Celé Česko" disabled>
+      <div class="zoom-ovladani" role="group" aria-label={t('Přiblížení mapy', 'Map zoom')}>
+        <button type="button" data-vl-plus aria-label={t('Přiblížit', 'Zoom in')}>+</button>
+        <button type="button" data-vl-minus aria-label={t('Oddálit', 'Zoom out')} disabled>−</button>
+        <button type="button" data-vl-reset aria-label={t('Zobrazit celé Česko', 'Show all of Czechia')} title={t('Celé Česko', 'All of Czechia')} disabled>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5" /></svg>
         </button>
       </div>
-      <div class="zoom-napoveda" data-vl-napoveda hidden>Přiblížíš podržením Ctrl a kolečkem</div>
+      <div class="zoom-napoveda" data-vl-napoveda hidden>{t('Přiblížíš podržením Ctrl a kolečkem', 'Hold Ctrl and scroll to zoom')}</div>
     </div>
 
     <div class="vl__cas">
-      <button type="button" class="vl__prehrat" data-vl-prehrat aria-label="Přehrát den">
+      <button type="button" class="vl__prehrat" data-vl-prehrat aria-label={t('Přehrát den', 'Play the day')}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>
       </button>
       <div class="vl__osa">
@@ -71,10 +73,10 @@ const VLEVO = ['Hradec Králové', 'Ústí nad Labem', 'Karlovy Vary', 'Jihlava'
           <path class="vl__graf-hotovo" data-vl-graf-hotovo />
           <line class="vl__graf-kurzor" data-vl-kurzor x1="0" x2="0" y1="0" y2="100" />
         </svg>
-        <input type="range" min="0" max="1440" step="1" value="390" data-vl-posuvnik aria-label="Čas během dne" />
+        <input type="range" min="0" max="1440" step="1" value="390" data-vl-posuvnik aria-label={t('Čas během dne', 'Time of day')} />
         <div class="vl__osa-popisky" aria-hidden="true"><span>0:00</span><span>6:00</span><span>12:00</span><span>18:00</span><span>24:00</span></div>
       </div>
-      <div class="segment vl__rychlost" role="group" aria-label="Rychlost přehrávání">
+      <div class="segment vl__rychlost" role="group" aria-label={t('Rychlost přehrávání', 'Playback speed')}>
         <button type="button" data-vl-rychlost="15" aria-pressed="false">1×</button>
         <button type="button" data-vl-rychlost="30" aria-pressed="true">2×</button>
         <button type="button" data-vl-rychlost="60" aria-pressed="false">4×</button>
@@ -82,19 +84,19 @@ const VLEVO = ['Hradec Králové', 'Ústí nad Labem', 'Karlovy Vary', 'Jihlava'
     </div>
 
     <div class="vl__cisla">
-      <div class="vl__cislo"><span>Na trati teď</span><strong data-vl-beh>–</strong><small>vlaků</small></div>
-      <div class="vl__cislo"><span>Vyjelo od půlnoci</span><strong data-vl-odj>–</strong><small data-vl-odj-z>vlaků</small></div>
-      <div class="vl__cislo vl__cislo--odhad"><span>Ujeto po Česku <em>odhad</em></span><strong data-vl-km>–</strong><small>km od půlnoci</small></div>
+      <div class="vl__cislo"><span>{t('Na trati teď', 'Running now')}</span><strong data-vl-beh>–</strong><small>{t('vlaků', 'trains')}</small></div>
+      <div class="vl__cislo"><span>{t('Vyjelo od půlnoci', 'Departed since midnight')}</span><strong data-vl-odj>–</strong><small data-vl-odj-z>{t('vlaků', 'trains')}</small></div>
+      <div class="vl__cislo vl__cislo--odhad"><span>{t('Ujeto po Česku', 'Distance travelled')} <em>{t('odhad', 'estimate')}</em></span><strong data-vl-km>–</strong><small>{t('km od půlnoci', 'km since midnight')}</small></div>
     </div>
 
     <div class="vl__dopravci">
-      <span class="vl__dopravci-titul">Dopravci <small>klepnutím skryješ nebo ukážeš</small></span>
-      <div class="vl__chipy" data-vl-dopravci role="group" aria-label="Dopravci"></div>
+      <span class="vl__dopravci-titul">{t('Dopravci', 'Operators')} <small>{t('klepnutím skryješ nebo ukážeš', 'tap to hide or show')}</small></span>
+      <div class="vl__chipy" data-vl-dopravci role="group" aria-label={t('Dopravci', 'Operators')}></div>
     </div>
 
     <p class="drobne vl__zdroj">
-      Zdroj: jízdní řád Správy železnic (CIS JŘ) převedený do GTFS projektem <a href="https://ggu.cz/services/">JrUtil</a>, stav k 8. 10. 2026.
-      Polohy mezi stanicemi a ujeté kilometry jsou dopočtené z jízdního řádu, rychlíky vedeme po trati přes stanice, kde nestaví. Podle jízdního řádu, ne skutečné polohy vlaků.
+      {t('Zdroj: jízdní řád Správy železnic (CIS JŘ) převedený do GTFS projektem', 'Source: Czech Railway Administration timetable (CIS JŘ) converted to GTFS by the')} <a href="https://ggu.cz/services/">JrUtil</a>{t(', stav k 8. 10. 2026.', ' project, as of 8 Oct 2026.')}{' '}
+      {t('Polohy mezi stanicemi a ujeté kilometry jsou dopočtené z jízdního řádu, rychlíky vedeme po trati přes stanice, kde nestaví. Podle jízdního řádu, ne skutečné polohy vlaků.', 'Positions between stations and the distance travelled are calculated from the timetable; fast trains run along the line through stations where they do not stop. Based on the timetable, not actual train positions.')}
     </p>
   </div>
 ) : (
@@ -102,18 +104,18 @@ const VLEVO = ['Hradec Králové', 'Ústí nad Labem', 'Karlovy Vary', 'Jihlava'
     <div class="hledani" style="width: 100%;">
       <div class="hledani__pole">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6" /></svg>
-        <input type="search" enterkeyhint="search" placeholder="Najdi stanici" aria-label="Najdi stanici" data-vl-hledat />
+        <input type="search" enterkeyhint="search" placeholder={t('Najdi stanici', 'Find a station')} aria-label={t('Najdi stanici', 'Find a station')} data-vl-hledat />
       </div>
       <ul class="naseptavac" data-vl-naseptavac hidden></ul>
     </div>
     <div class="mapa__detail vl-detail" aria-live="polite" data-vl-detail>
-      <span class="maly">Stanice</span>
-      <span class="jmeno">Klepni na stanici v mapě</span>
-      <span class="radek">Ukážu, kolik vlaků z ní za den odjede a které pojedou jako další.</span>
+      <span class="maly">{t('Stanice', 'Station')}</span>
+      <span class="jmeno">{t('Klepni na stanici v mapě', 'Tap a station on the map')}</span>
+      <span class="radek">{t('Ukážu, kolik vlaků z ní za den odjede a které pojedou jako další.', 'See how many trains leave it per day and which ones go next.')}</span>
     </div>
     <div class="vl-poradi">
-      <h2>Nejrušnější stanice</h2>
-      <p class="drobne" style="padding-left: 0.4rem; font-size: 0.8rem;">Odjezdy osobních vlaků za celý den</p>
+      <h2>{t('Nejrušnější stanice', 'Busiest stations')}</h2>
+      <p class="drobne" style="padding-left: 0.4rem; font-size: 0.8rem;">{t('Odjezdy osobních vlaků za celý den', 'Passenger train departures over the whole day')}</p>
       <ol class="poradi" data-vl-poradi></ol>
     </div>
   </div>
@@ -260,10 +262,16 @@ const VLEVO = ['Hradec Králové', 'Ústí nad Labem', 'Karlovy Vary', 'Jihlava'
     let BV = barvyVlaku();
     const IKONA_PLAY = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
     const IKONA_PAUZA = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 5h3.5v14H7z M13.5 5H17v14h-3.5z" fill="currentColor"/></svg>';
-    const cislo = (v: number) => new Intl.NumberFormat('cs-CZ').format(Math.round(v));
+    const EN = document.documentElement.lang === 'en';
+    const tt = <T,>(cs: T, en: T) => (EN ? en : cs);
+    const cislo = (v: number) => new Intl.NumberFormat(EN ? 'en-GB' : 'cs-CZ').format(Math.round(v));
     const cas = (m: number) => { const x = Math.min(1440, Math.max(0, Math.floor(m))); return `${Math.floor(x / 60)}:${String(x % 60).padStart(2, '0')}`; };
-    const faze = (m: number) => (m < 270 ? 'noc' : m < 360 ? 'brzké ráno' : m < 510 ? 'ranní špička' : m < 840 ? 'dopoledne a poledne' : m < 1080 ? 'odpolední špička' : m < 1320 ? 'večer' : 'noc');
-    const KRATKE = ['ČD', 'Arriva', 'RegioJet', 'GW Train', 'Länderbahn', 'Leo Express', 'ostatní'];
+    const faze = (m: number) => EN
+      ? (m < 270 ? 'night' : m < 360 ? 'early morning' : m < 510 ? 'morning rush hour' : m < 840 ? 'late morning and midday' : m < 1080 ? 'afternoon rush hour' : m < 1320 ? 'evening' : 'night')
+      : (m < 270 ? 'noc' : m < 360 ? 'brzké ráno' : m < 510 ? 'ranní špička' : m < 840 ? 'dopoledne a poledne' : m < 1080 ? 'odpolední špička' : m < 1320 ? 'večer' : 'noc');
+    const KRATKE = ['ČD', 'Arriva', 'RegioJet', 'GW Train', 'Länderbahn', 'Leo Express', tt('ostatní', 'others')];
+    const SKUPINY_EN: Record<string, string> = { 'České dráhy': 'Czech Railways', 'Ostatní': 'Others' };
+    const skupina = (n: string) => (EN ? SKUPINY_EN[n] ?? n : n);
 
     let D: Data | null = null;
     let spoje: Spoj[] = [];
@@ -348,7 +356,7 @@ const VLEVO = ['Hradec Králové', 'Ústí nad Labem', 'Karlovy Vary', 'Jihlava'
         const s = par.get('stanice');
         if (s) { const i = d.jmena.indexOf(s); if (i >= 0 && odjezdu[i]) vyberStanici(i, false); }
       }).catch(() => {
-        $<HTMLElement>('[data-vl-nacitani]', koren!).textContent = 'Jízdní řád se nepodařilo načíst. Zkus stránku obnovit.';
+        $<HTMLElement>('[data-vl-nacitani]', koren!).textContent = tt('Jízdní řád se nepodařilo načíst. Zkus stránku obnovit.', 'The timetable could not be loaded. Try reloading the page.');
       });
       return nacitani;
     }
@@ -431,7 +439,7 @@ const VLEVO = ['Hradec Králové', 'Ústí nad Labem', 'Karlovy Vary', 'Jihlava'
       const beh = pocetBeh.reduce((a, v, k) => a + (zapnute[k] ? v : 0), 0);
       $<HTMLElement>('[data-vl-beh]', koren!).textContent = cislo(beh);
       $<HTMLElement>('[data-vl-odj]', koren!).textContent = cislo(m <= 0 ? 0 : sectiSkupiny(D.odj, i));
-      $<HTMLElement>('[data-vl-odj-z]', koren!).textContent = `z ${cislo(sectiSkupiny(D.odj, 1439))} za celý den`;
+      $<HTMLElement>('[data-vl-odj-z]', koren!).textContent = tt(`z ${cislo(sectiSkupiny(D.odj, 1439))} za celý den`, `of ${cislo(sectiSkupiny(D.odj, 1439))} all day`);
       $<HTMLElement>('[data-vl-km]', koren!).textContent = `${cislo(m <= 0 ? 0 : Math.round(sectiSkupiny(D.km, i) / 100) * 100)}`;
       elHodiny.textContent = cas(m);
       elFaze.textContent = m >= 1440 ? 'konec dne' : faze(m);
@@ -481,7 +489,7 @@ const VLEVO = ['Hradec Králové', 'Ústí nad Labem', 'Karlovy Vary', 'Jihlava'
     }
     function zastav() {
       hraje = false; cancelAnimationFrame(snimek);
-      elPrehrat.innerHTML = IKONA_PLAY; elPrehrat.setAttribute('aria-label', 'Přehrát den');
+      elPrehrat.innerHTML = IKONA_PLAY; elPrehrat.setAttribute('aria-label', tt('Přehrát den', 'Play the day'));
     }
     elPrehrat.addEventListener('click', () => { if (hraje) { zastav(); zapisHash(); } else hraj(); });
     let cekaHash = 0;
@@ -507,7 +515,7 @@ const VLEVO = ['Hradec Králové', 'Ústí nad Labem', 'Karlovy Vary', 'Jihlava'
         const b = document.createElement('button');
         b.type = 'button'; b.dataset.vlSkupina = String(k);
         b.setAttribute('aria-pressed', 'true');
-        b.title = `${n}: ${cislo(D!.odj[k][1439])} vlaků za den`;
+        b.title = tt(`${n}: ${cislo(D!.odj[k][1439])} vlaků za den`, `${skupina(n)}: ${cislo(D!.odj[k][1439])} trains per day`);
         b.append(KRATKE[k], document.createElement('b'));
         b.addEventListener('click', () => {
           zapnute[k] = !zapnute[k];
@@ -545,7 +553,7 @@ const VLEVO = ['Hradec Králové', 'Ústí nad Labem', 'Karlovy Vary', 'Jihlava'
       const r = plocha.getBoundingClientRect();
       elTip.hidden = i === null;
       if (i !== null) {
-        elTip.replaceChildren(D.jmena[i], Object.assign(document.createElement('small'), { textContent: `${cislo(odjezdu[i])} odjezdů za den` }));
+        elTip.replaceChildren(D.jmena[i], Object.assign(document.createElement('small'), { textContent: tt(`${cislo(odjezdu[i])} odjezdů za den`, `${cislo(odjezdu[i])} departures per day`) }));
         elTip.style.left = `${e.clientX - r.left}px`; elTip.style.top = `${e.clientY - r.top}px`;
       }
     });
@@ -574,7 +582,7 @@ const VLEVO = ['Hradec Králové', 'Ústí nad Labem', 'Karlovy Vary', 'Jihlava'
       posledniMinutaDetailu = Math.floor(m);
       const el = (tag: string, cls?: string, text?: string) => { const x = document.createElement(tag); if (cls) x.className = cls; if (text !== undefined) x.textContent = text; return x; };
       if (vybrana === null || !D) {
-        elDetail.replaceChildren(el('span', 'maly', 'Stanice'), el('span', 'jmeno', 'Klepni na stanici v mapě'), el('span', 'radek', 'Ukážu, kolik vlaků z ní za den odjede a které pojedou jako další.'));
+        elDetail.replaceChildren(el('span', 'maly', tt('Stanice', 'Station')), el('span', 'jmeno', tt('Klepni na stanici v mapě', 'Tap a station on the map')), el('span', 'radek', tt('Ukážu, kolik vlaků z ní za den odjede a které pojedou jako další.', 'See how many trains leave it per day and which ones go next.')));
         return;
       }
       const dnes = odjezdyStanice.filter((o) => o.t >= 0 && o.t < 1440);
@@ -590,19 +598,19 @@ const VLEVO = ['Hradec Králové', 'Ústí nad Labem', 'Karlovy Vary', 'Jihlava'
       for (const o of dalsi) {
         const li = el('li');
         li.append(el('b', undefined, cas(o.t)), el('span', 'vl-vlak', o.s.nazev), el('span', 'vl-smer', D.cile[o.s.cil] || '—'));
-        li.title = `${o.s.nazev} směr ${D.cile[o.s.cil]}, ${D.skupiny[o.s.g]}`;
+        li.title = tt(`${o.s.nazev} směr ${D.cile[o.s.cil]}, ${D.skupiny[o.s.g]}`, `${o.s.nazev} to ${D.cile[o.s.cil]}, ${skupina(D.skupiny[o.s.g])}`);
         seznam.append(li);
       }
-      const zrusit = el('button', undefined, 'Zrušit výběr') as HTMLButtonElement;
+      const zrusit = el('button', undefined, tt('Zrušit výběr', 'Clear selection')) as HTMLButtonElement;
       zrusit.type = 'button';
       zrusit.addEventListener('click', () => vyberStanici(null, false));
       elDetail.replaceChildren(
-        el('span', 'maly', 'Stanice'),
+        el('span', 'maly', tt('Stanice', 'Station')),
         el('span', 'jmeno', D.jmena[vybrana]),
-        el('span', 'velky', `${cislo(dnes.length)} odjezdů`),
-        el('span', 'radek', 'za celý den, podle hodin:'),
+        el('span', 'velky', tt(`${cislo(dnes.length)} odjezdů`, `${cislo(dnes.length)} departures`)),
+        el('span', 'radek', tt('za celý den, podle hodin:', 'over the whole day, by hour:')),
         hodiny, osa,
-        el('span', 'maly', dalsi.length ? `Nejbližší odjezdy po ${cas(m)}` : `Po ${cas(m)} už žádný vlak neodjíždí`),
+        el('span', 'maly', dalsi.length ? tt(`Nejbližší odjezdy po ${cas(m)}`, `Next departures after ${cas(m)}`) : tt(`Po ${cas(m)} už žádný vlak neodjíždí`, `No more trains leave after ${cas(m)}`)),
         seznam, zrusit,
       );
     }
@@ -626,7 +634,7 @@ const VLEVO = ['Hradec Králové', 'Ústí nad Labem', 'Karlovy Vary', 'Jihlava'
       }));
     }
     function hledani() {
-      const polozky = stanice.map((i) => ({ kod: String(i), nazev: D!.jmena[i], popis: `${cislo(odjezdu[i])} odjezdů za den` }));
+      const polozky = stanice.map((i) => ({ kod: String(i), nazev: D!.jmena[i], popis: tt(`${cislo(odjezdu[i])} odjezdů za den`, `${cislo(odjezdu[i])} departures per day`) }));
       naseptavac($<HTMLInputElement>('[data-vl-hledat]', panel!), $<HTMLElement>('[data-vl-naseptavac]', panel!), polozky, (p) => {
         vyberStanici(Number(p.kod));
         koren!.scrollIntoView({ behavior: klidne ? 'auto' : 'smooth', block: 'nearest' });

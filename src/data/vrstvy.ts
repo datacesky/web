@@ -1,4 +1,8 @@
 import type { Vrstva } from '../lib/mapa';
+import { dvojjazycne, jeEn } from '../lib/jazyk';
+
+const SKUPINY_EN: Record<string, string> = { 'Lidé': 'People', 'Peníze': 'Money', 'Města': 'Cities' };
+export const nazevSkupiny = (s: string) => (jeEn() ? SKUPINY_EN[s] ?? s : s);
 
 // Klíče krajů: praha, stredocesky, jihocesky, plzensky, karlovarsky, ustecky, liberecky,
 // kralovehradecky, pardubicky, vysocina, jihomoravsky, olomoucky, zlinsky, moravskoslezsky
@@ -28,6 +32,7 @@ const I = {
 const seznam: Vrstva[] = [
   {
     id: 'obyvatele',
+    en: {nazev: "Population", popis: "How many people live in the region", jednotka: "people", obdobi: "as of 31 Dec 2025", zdroj: "Czech Statistical Office"},
     skupina: 'Lidé',
     nazev: 'Počet obyvatel',
     popis: 'Kolik lidí žije v kraji',
@@ -59,6 +64,7 @@ const seznam: Vrstva[] = [
   },
   {
     id: 'hustota',
+    en: {nazev: "Population density", popis: "How many people live per square kilometre", jednotka: "people/km²"},
     skupina: 'Lidé',
     nazev: 'Hustota zalidnění',
     popis: 'Kolik lidí žije na jednom kilometru čtverečním',
@@ -100,6 +106,7 @@ const seznam: Vrstva[] = [
   },
   {
     id: 'median-veku',
+    en: {nazev: "Median age", popis: "Half of the people are younger and half older than this age, as of 1 January", jednotka: "years"},
     skupina: 'Lidé',
     nazev: 'Medián věku',
     popis: 'Polovina lidí je mladší a polovina starší než tento věk, stav k 1. 1.',
@@ -128,6 +135,7 @@ const seznam: Vrstva[] = [
   },
   {
     id: 'seniori',
+    en: {nazev: "Share of people 65+", popis: "What percentage of the population is 65 or older, as of 1 January"},
     skupina: 'Lidé',
     nazev: 'Podíl lidí 65+',
     popis: 'Kolik procent obyvatel má 65 a více let, stav k 1. 1.',
@@ -156,6 +164,7 @@ const seznam: Vrstva[] = [
   },
   {
     id: 'plodnost',
+    en: {nazev: "Fertility", popis: "How many children a woman would have on average (total fertility rate)", jednotka: "children per woman"},
     skupina: 'Lidé',
     nazev: 'Plodnost',
     popis: 'Kolik dětí by v průměru měla jedna žena (úhrnná plodnost)',
@@ -183,6 +192,7 @@ const seznam: Vrstva[] = [
   },
   {
     id: 'mzda',
+    en: {nazev: "Average wage", popis: "Average gross monthly wage", jednotka: "CZK", obdobi: "Q2 2026", zdroj: "Czech Statistical Office"},
     skupina: 'Peníze',
     nazev: 'Průměrná mzda',
     popis: 'Průměrná hrubá měsíční mzda',
@@ -212,6 +222,7 @@ const seznam: Vrstva[] = [
   },
   {
     id: 'cena-bytu',
+    en: {nazev: "Flat price per m²", popis: "Average actual purchase price of a flat per m²", jednotka: "CZK/m²", zdroj: "Czech Statistical Office"},
     skupina: 'Peníze',
     nazev: 'Cena bytu za m²',
     popis: 'Průměrná realizovaná kupní cena bytu za m²',
@@ -241,6 +252,7 @@ const seznam: Vrstva[] = [
   },
   {
     id: 'm2-za-mzdu',
+    en: {nazev: "m² of flat for one wage", popis: "One average gross wage divided by the flat price per m²", obdobi: "wage Q2 2026, flat prices 2025", zdroj: "Czech Statistical Office, own calculation"},
     skupina: 'Peníze',
     nazev: 'Kolik m² bytu koupíš za mzdu',
     popis: 'Jedna průměrná hrubá mzda vydělená cenou bytu za m²',
@@ -270,6 +282,7 @@ const seznam: Vrstva[] = [
   },
   {
     id: 'hdp-eu',
+    en: {nazev: "GDP per capita", popis: "GDP per capita at purchasing power parity, EU average = 100%", jednotka: "% of EU average"},
     skupina: 'Peníze',
     nazev: 'HDP na obyvatele',
     popis: 'HDP na obyvatele v paritě kupní síly, průměr EU = 100 %',
@@ -311,6 +324,7 @@ const seznam: Vrstva[] = [
   },
   {
     id: 'mesta',
+    en: {nazev: "Largest cities", popis: "How many people live in the 40 largest cities, as of 31 Dec, within the city limits of the time", jednotka: "people", zdroj: "Czech Statistical Office, database of demographic data for selected cities"},
     skupina: 'Města',
     nazev: 'Největší města',
     popis: 'Kolik lidí žije ve 40 největších městech, stav k 31. 12., v tehdejších hranicích města',
@@ -333,5 +347,5 @@ for (const v of seznam) {
   }
 }
 
-export const vrstvy = seznam;
+export const vrstvy = seznam.map(dvojjazycne);
 export const UVOD = ['obyvatele', 'mzda', 'cena-bytu', 'hdp-eu', 'median-veku'];

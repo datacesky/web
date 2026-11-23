@@ -5,6 +5,7 @@ import SerieObalka from './SerieObalka.astro';
 import type { Dil } from '../lib/dily';
 import { TEMATA } from '../data/serie';
 import { datum } from '../lib/format';
+import { t } from '../lib/jazyk';
 
 interface Props {
   d: Dil;
@@ -15,7 +16,7 @@ interface Props {
 const { d, rada = false, bezPopisu = false, velka = false } = Astro.props;
 const den = datum(new Date(d.datum));
 const zarazeni = d.serie
-  ? `${d.serie}${d.dil ? ` · ${d.dil}. díl` : ''}`
+  ? `${d.serie}${d.dil ? t(` · ${d.dil}. díl`, ` · episode ${d.dil}`) : ''}`
   : d.tema.map((t) => TEMATA[t].nazev).join(' · ');
 const nazev = rada ? (d.dil ? `${d.dil}. ${d.nazev}` : d.nazev) : d.titul;
 // Video, které ještě nevyšlo, není odkaz
@@ -31,19 +32,19 @@ const Obal = d.brzy ? 'div' : 'a';
   data-datum={d.datum}
   data-dil={d.dil ?? ''}
 >
-  <Obal class="vk__odkaz" href={d.brzy ? undefined : d.odkaz} aria-label={d.brzy ? `${d.titul}, brzy na Instagramu` : `${d.titul}, ${d.vyslo ? 'přehrát na Instagramu' : 'otevřít profil @data.cesky'}`}>
+  <Obal class="vk__odkaz" href={d.brzy ? undefined : d.odkaz} aria-label={d.brzy ? `${d.titul}, ${t('brzy na Instagramu', 'coming soon on Instagram')}` : `${d.titul}, ${d.vyslo ? t('přehrát na Instagramu', 'watch on Instagram') : t('otevřít profil @data.cesky', 'open the @data.cesky profile')}`}>
     <span class="vk__obal">
       <SerieObalka slug={d.slug} serie={d.stitek} typ={d.typ} dil={d.dil} nazev={d.nazev} a3={d.a3} ikonaId={d.ikona} velka={velka} />
-      {d.brzy ? <span class="vk__novy vk__novy--brzy">Brzy</span> : <span class="vk__novy" data-novy hidden>Nové</span>}
+      {d.brzy ? <span class="vk__novy vk__novy--brzy">{t('Brzy', 'Soon')}</span> : <span class="vk__novy" data-novy hidden>{t('Nové', 'New')}</span>}
     </span>
     <span class="vk__meta">
       {!rada && <span class="vk__serie">{zarazeni}</span>}
-      {d.brzy ? <span>Brzy na Instagramu</span> : <time datetime={d.datum}>{den}</time>}
+      {d.brzy ? <span>{t('Brzy na Instagramu', 'Coming soon on Instagram')}</span> : <time datetime={d.datum}>{den}</time>}
     </span>
     <strong class="vk__nazev">{nazev}</strong>
     {!bezPopisu && <span class="vk__popis">{d.popis}</span>}
   </Obal>
-  {d.web && <a class="vk__web" href={d.web}>Interaktivně na webu <span aria-hidden="true">→</span></a>}
+  {d.web && <a class="vk__web" href={d.web}>{t('Interaktivně na webu', 'Interactive on the site')} <span aria-hidden="true">→</span></a>}
 </article>
 
 <style>

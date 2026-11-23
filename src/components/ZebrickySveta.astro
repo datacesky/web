@@ -3,6 +3,8 @@
 // Detail: kde v pořadí leží Česko a sousedé, prvních deset zemí s Českem a srovnání se sousedy.
 // Všechno se kreslí na serveru, JavaScript jen přepíná žebříčky (bez něj jsou vidět všechny pod sebou).
 import { vrstvaPodleId, zebricek, pocet, jmeno, vlajka } from '../lib/svet';
+import { t, radova, odkaz } from '../lib/jazyk';
+const misto = (r: number) => t(`${r}.`, radova(r));
 
 const IDS = ['stesti', 'hdp', 'doziti', 'bm', 'korupce', 'tisk', 'akad', 'gini', 'pop', 'area'];
 const SOUSEDE = ['DEU', 'AUT', 'SVK', 'POL'];
@@ -44,11 +46,11 @@ const zebricky = IDS.map((id) => {
 <div class="zs" data-zs>
   <div class="zs__vyber">
     <slot />
-  <div class="zs__dlazdice" role="group" aria-label="Vyber žebříček">
+  <div class="zs__dlazdice" role="group" aria-label={t('Vyber žebříček', 'Pick a ranking')}>
     {zebricky.map((z, i) => (
       <button type="button" class="zs__dlazdice-1" data-zs-vyber={z.id} aria-pressed={i === 0 ? 'true' : 'false'} aria-controls={`zs-${z.id}`} style={`--x: ${z.pozice}%;`}>
         <span class="zs__d-nazev">{z.v.nazev}</span>
-        <span class="zs__d-misto"><strong>{z.cz.r}.</strong> <small>z {z.n}</small></span>
+        <span class="zs__d-misto"><strong>{misto(z.cz.r)}</strong> <small>{t('z', 'of')} {z.n}</small></span>
         <span class="zs__d-osa" aria-hidden="true"><i></i></span>
       </button>
     ))}
@@ -66,27 +68,27 @@ const zebricky = IDS.map((id) => {
           </div>
         </div>
         <p class="zs__vyrok">
-          <span class="zs__vyrok-cislo" data-pocitej>{z.cz.r}.</span>
-          <span class="zs__vyrok-text">{z.v.poradiSlovo} země z {z.n}<small>Česko: {z.v.format(z.cz.v)}</small></span>
+          <span class="zs__vyrok-cislo" data-pocitej>{misto(z.cz.r)}</span>
+          <span class="zs__vyrok-text">{t(`${z.v.poradiSlovo} země z ${z.n}`, `${z.v.poradiSlovo} country out of ${z.n}`)}<small>{t('Česko', 'Czechia')}: {z.v.format(z.cz.v)}</small></span>
         </p>
       </div>
 
       <div class="zs__osa odhal-graf" aria-hidden="true" style={`--rady: ${Math.max(0, ...z.piny.map((p) => p.radek))};`}>
         <div class="zs__draha"></div>
         {z.piny.map((p) => (
-          <span class="zs__pin" style={`--px: ${p.x}%; --radek: ${p.radek};`} title={`${jmeno(p.a3)}: ${p.r}.`}>
+          <span class="zs__pin" style={`--px: ${p.x}%; --radek: ${p.radek};`} title={`${jmeno(p.a3)}: ${misto(p.r)}`}>
             <img src={vlajka(p.a3)} alt="" class="vlajka" width="22" height="16" loading="lazy" />
-            <span>{p.r}.</span>
+            <span>{misto(p.r)}</span>
           </span>
         ))}
-        <span class:list={['zs__cz', { 'zs__cz--l': z.pozice < 9, 'zs__cz--p': z.pozice > 91 }]}><span class="zs__cz-stitek"><img src={vlajka('CZE')} alt="" class="vlajka" width="22" height="16" loading="lazy" />Česko {z.cz.r}.</span></span>
-        {!z.skrytKraj.l && <span class="zs__kraj zs__kraj--l">1. {jmeno(z.prvni.a3)}</span>}
-        {!z.skrytKraj.p && <span class="zs__kraj zs__kraj--p">{z.posledni.r}. {jmeno(z.posledni.a3)}</span>}
+        <span class:list={['zs__cz', { 'zs__cz--l': z.pozice < 9, 'zs__cz--p': z.pozice > 91 }]}><span class="zs__cz-stitek"><img src={vlajka('CZE')} alt="" class="vlajka" width="22" height="16" loading="lazy" />{t('Česko', 'Czechia')} {misto(z.cz.r)}</span></span>
+        {!z.skrytKraj.l && <span class="zs__kraj zs__kraj--l">{misto(1)} {jmeno(z.prvni.a3)}</span>}
+        {!z.skrytKraj.p && <span class="zs__kraj zs__kraj--p">{misto(z.posledni.r)} {jmeno(z.posledni.a3)}</span>}
       </div>
 
       <div class="zs__dve">
         <div class="zs__blok">
-          <h4>Nejvýš v žebříčku{z.radky.at(-1)!.a3 === 'CZE' && z.cz.r > 10 ? ' a Česko' : ''}</h4>
+          <h4>{t('Nejvýš v žebříčku', 'Top of the ranking')}{z.radky.at(-1)!.a3 === 'CZE' && z.cz.r > 10 ? t(' a Česko', ' and Czechia') : ''}</h4>
           <ol class="zs__pruhy odhal-graf">
             {z.radky.map((q, k) => (
               <li class:list={{ 'je-cz': q.a3 === 'CZE', 'je-mezera': q.a3 === 'CZE' && q.r > 10 }} style={`--i: ${k}; --w: ${q.sirka}%;`}>
@@ -100,7 +102,7 @@ const zebricky = IDS.map((id) => {
           </ol>
         </div>
         <div class="zs__blok">
-          <h4>Česko a sousedé</h4>
+          <h4>{t('Česko a sousedé', 'Czechia and its neighbours')}</h4>
           <ol class="zs__sousede">
             {z.sousede.map((q) => (
               <li class:list={{ 'je-cz': q.a3 === 'CZE' }}>
@@ -111,13 +113,13 @@ const zebricky = IDS.map((id) => {
               </li>
             ))}
           </ol>
-          <p class="drobne zs__sousede-pozn">Pořadí ze všech {z.n} zemí. Sousedé, kteří v žebříčku nejsou, chybí.</p>
+          <p class="drobne zs__sousede-pozn">{t(`Pořadí ze všech ${z.n} zemí. Sousedé, kteří v žebříčku nejsou, chybí.`, `Rank among all ${z.n} countries. Neighbours that are not in the ranking are missing.`)}</p>
         </div>
       </div>
 
       <div class="zs__pata">
-        <span class="drobne">Zdroj: <a href={z.v.zdrojUrl}>{z.v.zdroj}</a>{z.v.obdobi ? `, ${z.v.obdobi}` : ''}</span>
-        <a class="odkaz-dal" href={`/svet/#v=${z.id}`}>Celý žebříček na glóbusu</a>
+        <span class="drobne">{t('Zdroj', 'Source')}: <a href={z.v.zdrojUrl}>{z.v.zdroj}</a>{z.v.obdobi ? `, ${z.v.obdobi}` : ''}</span>
+        <a class="odkaz-dal" href={odkaz(`/svet/#v=${z.id}`)}>{t('Celý žebříček na glóbusu', 'Full ranking on the globe')}</a>
       </div>
     </section>
   ))}

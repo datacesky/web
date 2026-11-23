@@ -14,6 +14,8 @@ import FirmyNaMape from '../../components/FirmyNaMape.astro';
 import vysokoskolaci from '../../data/grafy/vysokoskolaci.json';
 import turiste from '../../data/grafy/turiste.json';
 import { datum } from '../../lib/format';
+import { t, jeEn, odkaz } from '../../lib/jazyk';
+import { lokalizujGraf, lokalizujRadu, maAnglictinu } from '../../lib/grafy';
 
 export async function getStaticPaths() {
   const grafy = await getCollection('grafy');
@@ -21,30 +23,32 @@ export async function getStaticPaths() {
 }
 
 const { graf } = Astro.props;
-const { data } = graf;
+const data = lokalizujGraf(graf.data);
 const { Content } = await render(graf);
+const EN = jeEn();
+const textEn = EN && graf.data.en ? graf.data.en.text.trim().split(/\n\s*\n/) : null;
 
-const vsechny = await getCollection('grafy');
-const stejneTema = vsechny.filter((g) => g.id !== graf.id && g.data.tema === data.tema);
-const ostatni = vsechny.filter((g) => g.id !== graf.id && g.data.tema !== data.tema);
+const vsechny = (await getCollection('grafy')).filter((g) => !EN || maAnglictinu(g));
+const stejneTema = vsechny.filter((g) => g.id !== graf.id && g.data.tema === graf.data.tema);
+const ostatni = vsechny.filter((g) => g.id !== graf.id && g.data.tema !== graf.data.tema);
 const souvisejici = [...stejneTema, ...ostatni].slice(0, 3);
 
 // Supermarkety: mapa přes celou obrazovku hned pod hlavičkou, graf s počty nahradila fakta pod mapou
 const plnaMapa = graf.id === 'supermarkety-v-cesku';
 
 const RADY = { vysokoskolaci, turiste } as const;
-const rada = data.vyvoj ? (RADY[data.vyvoj] as any) : null;
+const rada = data.vyvoj ? lokalizujRadu(RADY[data.vyvoj] as any) : null;
 const NAPOVEDA_VYVOJE: Record<string, string> = {
-  vysokoskolaci: 'Pusť přehrávání nebo posuň rok. Klikni na zemi a porovnej ji níž s Českem.',
-  turiste: 'Pusť přehrávání nebo posuň rok. Klikni na zemi a níž uvidíš její vývoj.',
+  vysokoskolaci: t('Pusť přehrávání nebo posuň rok. Klikni na zemi a porovnej ji níž s Českem.', 'Press play or move the year. Click a country to compare it with Czechia below.'),
+  turiste: t('Pusť přehrávání nebo posuň rok. Klikni na zemi a níž uvidíš její vývoj.', 'Press play or move the year. Click a country to see its trend below.'),
 };
 ---
 
-<Base titul={`${data.titul} — data.cesky`} popis={data.perex} obrazek={data.obrazek}>
+<Base titul={`${data.titul} — data.cesky`} popis={data.perex} obrazek={data.obrazek} jenCesky={!graf.data.en}>
   {plnaMapa && <SupermarketyMapa />}
   <article class="obal sekce--mala sloupec" style="gap: 1.25rem;">
-    <nav class="drobecky" aria-label="Drobečková navigace">
-      <a href="/zebricky/#grafy">Žebříčky</a>
+    <nav class="drobecky" aria-label={t('Drobečková navigace', 'Breadcrumbs')}>
+      <a href={`${odkaz('/zebricky/')}#grafy`}>{t('Žebříčky', 'Rankings')}</a>
       <span aria-hidden="true">/</span>
       <span>{data.tema}</span>
       <span aria-hidden="true">/</span>
@@ -61,9 +65,9 @@ const NAPOVEDA_VYVOJE: Record<string, string> = {
     )}
 
     <div class="rada">
-      <span class="chip chip--info">Publikováno {datum(data.datum)}</span>
-      <span class="chip chip--info">Téma: {data.tema}</span>
-      {data.serie && <span class="chip chip--info">Série: {data.serie}</span>}
+      <span class="chip chip--info">{t('Publikováno', 'Published')} {datum(data.datum)}</span>
+      <span class="chip chip--info">{t('Téma', 'Topic')}: {data.tema}</span>
+      {data.serie && <span class="chip chip--info">{t('Série', 'Series')}: {data.serie}</span>}
     </div>
 
     <div class="detail" style="margin-top: 1.25rem;">
@@ -76,32 +80,32 @@ const NAPOVEDA_VYVOJE: Record<string, string> = {
             {data.popisGrafu && <p class="stitek" style="font-size: 0.95rem;">{data.popisGrafu}</p>}
           </div>
           {rada ? (
-            <ZebricekVCase rada={rada} pocet={data.vyvojPocet} nazevHodnoty={data.jednotka === '%' ? 'Podíl' : 'Hostů'} napoveda={NAPOVEDA_VYVOJE[data.vyvoj!]} />
+            <ZebricekVCase rada={rada} pocet={data.vyvojPocet} nazevHodnoty={data.jednotka === '%' ? t('Podíl', 'Share') : t('Hostů', 'Guests')} napoveda={NAPOVEDA_VYVOJE[data.vyvoj!]} />
           ) : data.forma === 'piktogramy' ? (
             <Piktogramy polozky={data.polozky} barvy={data.barvy} jednotka={data.jednotka} zaIkonu={data.zaIkonu ?? 10} />
           ) : (
             <InteraktivniGraf polozky={data.polozky} jednotka={data.jednotka} soucet={data.soucet} barvy={data.barvy} desetinna={data.desetinna} />
           )}
           <div class="rada rada--mezi">
-            <span class="drobne">Zdroj: {data.zdroj}</span>
+            <span class="drobne">{t('Zdroj', 'Source')}: {data.zdroj}</span>
             <span class="znacka">@data<span>.cesky</span></span>
           </div>
         </div>}
 
         {data.porovnej && (
           <section class="karta sloupec porovnej" style="gap: 1.1rem;" id="porovnej">
-            <h2 style="font-size: clamp(1.4rem, 3vw, 1.9rem);">Porovnej se</h2>
+            <h2 style="font-size: clamp(1.4rem, 3vw, 1.9rem);">{t('Porovnej se', 'Compare yourself')}</h2>
             {data.porovnej === 'zeme-vs' && rada && (
-              <VyvojZeme rada={rada} typ="vs" vychozi={data.porovnejVychozi ?? 'SVK'} otazka="Se kterou zemí chceš Česko porovnat?" zdroj={rada.zdroj} />
+              <VyvojZeme rada={rada} typ="vs" vychozi={data.porovnejVychozi ?? 'SVK'} otazka={t('Se kterou zemí chceš Česko porovnat?', 'Which country do you want to compare Czechia with?')} zdroj={rada.zdroj} />
             )}
             {data.porovnej === 'zeme-hoste' && rada && (
-              <VyvojZeme rada={rada} typ="hoste" vychozi={data.porovnejVychozi ?? 'DEU'} otazka="Odkud jsi, nebo odkud jsou tví hosté?" zdroj={rada.zdroj} />
+              <VyvojZeme rada={rada} typ="hoste" vychozi={data.porovnejVychozi ?? 'DEU'} otazka={t('Odkud jsi, nebo odkud jsou tví hosté?', 'Where are you from, or where are your guests from?')} zdroj={rada.zdroj} />
             )}
             {data.porovnej === 'mzda-majetek' && (
-              <PorovnejMzdu polozky={data.polozky} typ="majetek" coJeHodnota="majetku" poznamka="Majetek je odhad Forbes Česko, mzda je hrubá, před zdaněním." />
+              <PorovnejMzdu polozky={data.polozky} typ="majetek" coJeHodnota={t('majetku', 'of wealth')} poznamka={t('Majetek je odhad Forbes Česko, mzda je hrubá, před zdaněním.', 'Wealth is a Forbes Česko estimate, the wage is gross, before tax.')} />
             )}
             {data.porovnej === 'mzda-trzby' && (
-              <PorovnejMzdu polozky={data.polozky} typ="trzby" coJeHodnota="tržeb za rok 2024" poznamka="Tržby jsou za celý rok 2024 podle CZECH TOP 100, rozpočítané rovnoměrně na každou sekundu roku." />
+              <PorovnejMzdu polozky={data.polozky} typ="trzby" coJeHodnota={t('tržeb za rok 2024', 'in revenue for 2024')} poznamka={t('Tržby jsou za celý rok 2024 podle CZECH TOP 100, rozpočítané rovnoměrně na každou sekundu roku.', 'Revenue is for the whole of 2024 according to CZECH TOP 100, spread evenly over every second of the year.')} />
             )}
             {data.porovnej === 'obyvatele' && (
               <NaObyvatele polozky={data.polozky} tvary={['prodejna', 'prodejny', 'prodejen']} naJednu="prodejnu" />
@@ -110,57 +114,57 @@ const NAPOVEDA_VYVOJE: Record<string, string> = {
         )}
 
         <section class="sloupec" style="gap: 1.25rem;">
-          <h2 style="font-size: clamp(1.4rem, 3vw, 1.9rem);">Co z toho plyne</h2>
+          <h2 style="font-size: clamp(1.4rem, 3vw, 1.9rem);">{t('Co z toho plyne', 'What it shows')}</h2>
           <div class="text-clanku">
-            <Content />
+            {textEn ? textEn.map((odstavec) => <p>{odstavec}</p>) : <Content />}
           </div>
         </section>
 
         {data.metodika && (
           <section class="karta sloupec">
-            <h2 style="font-size: 1.3rem;">Metodika</h2>
+            <h2 style="font-size: 1.3rem;">{t('Metodika', 'Methodology')}</h2>
             <p style="line-height: 1.8; color: var(--text-2);">{data.metodika}</p>
             <p class="drobne">
-              Našel jsi chybu? Napiš na <a href="mailto:data.cesky@gmail.com">data.cesky@gmail.com</a>.
+              {t('Našel jsi chybu? Napiš na', 'Found a mistake? Write to')} <a href="mailto:data.cesky@gmail.com">data.cesky@gmail.com</a>.
             </p>
           </section>
         )}
       </div>
 
       <!-- Jeden panel místo čtyř karet: sekce oddělené tenkou linkou, nejdůležitější akce (sdílení) nahoře -->
-      <aside class="karta panel-grafu" aria-label="Sdílení, zdroj a stažení">
+      <aside class="karta panel-grafu" aria-label={t('Sdílení, zdroj a stažení', 'Sharing, source and download')}>
         <section class="panel-grafu__cast">
-          <h2>Sdílet a převzít</h2>
-          <button class="tlacitko tlacitko--oranzovy tlacitko--plna-sirka" type="button" data-kopirovat>Kopírovat odkaz</button>
+          <h2>{t('Sdílet a převzít', 'Share and reuse')}</h2>
+          <button class="tlacitko tlacitko--oranzovy tlacitko--plna-sirka" type="button" data-kopirovat>{t('Kopírovat odkaz', 'Copy link')}</button>
           <p class="drobne">
-            Graf můžeš převzít i upravit. Uveď autora @data.cesky, odkaz na tuto stránku a licenci <a href="https://creativecommons.org/licenses/by/4.0/deed.cs">CC BY 4.0</a>.
+            {t('Graf můžeš převzít i upravit. Uveď autora @data.cesky, odkaz na tuto stránku a licenci', 'You can reuse and adapt the chart. Credit @data.cesky, link to this page and state the licence')} <a href={t('https://creativecommons.org/licenses/by/4.0/deed.cs', 'https://creativecommons.org/licenses/by/4.0/')}>CC BY 4.0</a>.
           </p>
         </section>
 
         {(data.instagram || data.tiktok) && (
           <section class="panel-grafu__cast">
-            <h2>Animovaná verze</h2>
-            {data.instagram && <a class="tlacitko tlacitko--plna-sirka" href={data.instagram}>Přehrát na Instagramu</a>}
-            {data.tiktok && <a class="tlacitko tlacitko--plna-sirka" href={data.tiktok}>Přehrát na TikToku</a>}
+            <h2>{t('Animovaná verze', 'Animated version')}</h2>
+            {data.instagram && <a class="tlacitko tlacitko--plna-sirka" href={data.instagram}>{t('Přehrát na Instagramu', 'Watch on Instagram')}</a>}
+            {data.tiktok && <a class="tlacitko tlacitko--plna-sirka" href={data.tiktok}>{t('Přehrát na TikToku', 'Watch on TikTok')}</a>}
           </section>
         )}
 
         <section class="panel-grafu__cast">
-          <h2>Zdroj</h2>
+          <h2>{t('Zdroj', 'Source')}</h2>
           <p style="font-weight: 700;">{data.zdroj}</p>
-          {data.dataStazena && <p class="drobne">Data převzata {datum(data.dataStazena)}</p>}
-          <a href={data.zdrojUrl} style="font-weight: 800;">Otevřít zdroj</a>
+          {data.dataStazena && <p class="drobne">{t('Data převzata', 'Data retrieved')} {datum(data.dataStazena)}</p>}
+          <a href={data.zdrojUrl} style="font-weight: 800;">{t('Otevřít zdroj', 'Open source')}</a>
         </section>
 
         <section class="panel-grafu__cast">
-          <h2>Stáhnout</h2>
+          <h2>{t('Stáhnout', 'Download')}</h2>
           {data.obrazek && (
-            <a class="tlacitko tlacitko--plny tlacitko--plna-sirka" href={data.obrazek} download>Obrázek grafu</a>
+            <a class="tlacitko tlacitko--plny tlacitko--plna-sirka" href={data.obrazek} download>{t('Obrázek grafu', 'Chart image')}</a>
           )}
           {data.dataOtevrena && data.dataSoubor ? (
-            <a class="tlacitko tlacitko--plna-sirka" href={data.dataSoubor} download>Data v CSV</a>
+            <a class="tlacitko tlacitko--plna-sirka" href={data.dataSoubor} download>{t('Data v CSV', 'Data as CSV')}</a>
           ) : (
-            <p class="drobne">Data nejsou otevřená, proto je tu nesdílím. U dat z ČSÚ nebo Eurostatu tu najdeš CSV ke stažení.</p>
+            <p class="drobne">{t('Data nejsou otevřená, proto je tu nesdílím. U dat z ČSÚ nebo Eurostatu tu najdeš CSV ke stažení.', 'The data are not open, so I do not share them here. For data from the Czech Statistical Office or Eurostat you will find a CSV to download.')}</p>
           )}
         </section>
       </aside>
@@ -168,9 +172,9 @@ const NAPOVEDA_VYVOJE: Record<string, string> = {
 
     {souvisejici.length > 0 && (
       <section class="sloupec" style="margin-top: 3.5rem; gap: 1.5rem;">
-        <h2 style="font-size: clamp(1.5rem, 3vw, 2.1rem);">Související grafy</h2>
+        <h2 style="font-size: clamp(1.5rem, 3vw, 2.1rem);">{t('Související grafy', 'Related charts')}</h2>
         <ul class="mrizka mrizka--3">
-          {souvisejici.map((g) => <GrafCard id={g.id} data={g.data} />)}
+          {souvisejici.map((g) => <GrafCard id={g.id} data={lokalizujGraf(g.data)} />)}
         </ul>
       </section>
     )}
@@ -178,14 +182,15 @@ const NAPOVEDA_VYVOJE: Record<string, string> = {
 </Base>
 
 <script>
+  import { t } from '../../lib/jazyk';
   for (const tlacitko of document.querySelectorAll<HTMLButtonElement>('[data-kopirovat]')) {
     const puvodni = tlacitko.textContent;
     tlacitko.addEventListener('click', async () => {
       try {
         await navigator.clipboard.writeText(location.href);
-        tlacitko.textContent = 'Odkaz zkopírován';
+        tlacitko.textContent = t('Odkaz zkopírován', 'Link copied');
       } catch {
-        tlacitko.textContent = 'Zkopíruj adresu z prohlížeče';
+        tlacitko.textContent = t('Zkopíruj adresu z prohlížeče', 'Copy the address from your browser');
       }
       setTimeout(() => (tlacitko.textContent = puvodni), 2500);
     });

@@ -1,26 +1,28 @@
 ---
 import GrafCard from './GrafCard.astro';
+import { t } from '../lib/jazyk';
 
 interface Props {
   grafy: { id: string; data: any }[];
 }
 
 const { grafy } = Astro.props;
-const temata = ['Vše', ...new Set(grafy.map((g) => g.data.tema))];
+const VSE = t('Vše', 'All');
+const temata = [VSE, ...new Set(grafy.map((g) => g.data.tema))];
 ---
 
 <div class="archiv" data-archiv>
   <div class="archiv__ovladani">
-    <div class="rada" role="group" aria-label="Filtrovat podle tématu">
+    <div class="rada" role="group" aria-label={t('Filtrovat podle tématu', 'Filter by topic')}>
       {temata.map((t, i) => (
         <button class="chip" type="button" data-filtr={t} aria-pressed={i === 0 ? 'true' : 'false'}>{t}</button>
       ))}
     </div>
     <div class="hledani archiv__hledani">
-      <label class="sr-only" for="hledat-graf">Hledat graf</label>
+      <label class="sr-only" for="hledat-graf">{t('Hledat graf', 'Search charts')}</label>
       <div class="hledani__pole">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6" /></svg>
-        <input id="hledat-graf" type="search" enterkeyhint="search" placeholder="Hledat, třeba Penny" autocomplete="off" />
+        <input id="hledat-graf" type="search" enterkeyhint="search" placeholder={t('Hledat, třeba Penny', 'Search, e.g. Škoda')} autocomplete="off" />
       </div>
     </div>
   </div>
@@ -28,8 +30,8 @@ const temata = ['Vše', ...new Set(grafy.map((g) => g.data.tema))];
   <div class="archiv__radek">
     <p class="drobne" data-pocet aria-live="polite"></p>
     <div class="archiv__sipky">
-      <button type="button" class="archiv__sipka" data-posun="-1" aria-label="Předchozí grafy" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
-      <button type="button" class="archiv__sipka" data-posun="1" aria-label="Další grafy"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
+      <button type="button" class="archiv__sipka" data-posun="-1" aria-label={t('Předchozí grafy', 'Previous charts')} disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
+      <button type="button" class="archiv__sipka" data-posun="1" aria-label={t('Další grafy', 'Next charts')}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
     </div>
   </div>
   <ul class="archiv__seznam" data-seznam data-postupne>
@@ -37,9 +39,9 @@ const temata = ['Vše', ...new Set(grafy.map((g) => g.data.tema))];
   </ul>
 
   <div class="karta archiv__prazdno" data-prazdno hidden>
-    <p style="font-weight: 800; font-size: 1.15rem;">Žádný graf neodpovídá hledání.</p>
-    <p class="drobne">Zkus jiné slovo, nebo zruš filtr tématu.</p>
-    <button class="tlacitko tlacitko--plny" type="button" data-zrusit>Zrušit filtr a hledání</button>
+    <p style="font-weight: 800; font-size: 1.15rem;">{t('Žádný graf neodpovídá hledání.', 'No chart matches your search.')}</p>
+    <p class="drobne">{t('Zkus jiné slovo, nebo zruš filtr tématu.', 'Try another word or clear the topic filter.')}</p>
+    <button class="tlacitko tlacitko--plny" type="button" data-zrusit>{t('Zrušit filtr a hledání', 'Clear filter and search')}</button>
   </div>
 </div>
 
@@ -70,10 +72,12 @@ const temata = ['Vše', ...new Set(grafy.map((g) => g.data.tema))];
 </style>
 
 <script>
+  import { t } from '../lib/jazyk';
+  const VSE = t('Vše', 'All');
   const bezDiakritiky = (t: string) =>
     t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const popisek = (n: number) =>
-    n === 1 ? '1 graf' : n >= 2 && n <= 4 ? `${n} grafy` : `${n} grafů`;
+    t(n === 1 ? '1 graf' : n >= 2 && n <= 4 ? `${n} grafy` : `${n} grafů`, n === 1 ? '1 chart' : `${n} charts`);
 
   for (const archiv of document.querySelectorAll<HTMLElement>('[data-archiv]')) {
     const karty = Array.from(archiv.querySelectorAll<HTMLElement>('.kg'));
@@ -82,13 +86,13 @@ const temata = ['Vše', ...new Set(grafy.map((g) => g.data.tema))];
     const pocet = archiv.querySelector<HTMLElement>('[data-pocet]')!;
     const prazdno = archiv.querySelector<HTMLElement>('[data-prazdno]')!;
     const zrusit = archiv.querySelector<HTMLButtonElement>('[data-zrusit]')!;
-    let filtr = 'Vše';
+    let filtr = VSE;
 
     const prekresli = () => {
       const dotaz = bezDiakritiky(hledat.value.trim());
       let videt = 0;
       for (const karta of karty) {
-        const tema = filtr === 'Vše' || karta.dataset.tema === filtr;
+        const tema = filtr === VSE || karta.dataset.tema === filtr;
         const text = !dotaz || bezDiakritiky(karta.dataset.hledani ?? '').includes(dotaz);
         karta.hidden = !(tema && text);
         if (tema && text) videt++;
@@ -100,7 +104,7 @@ const temata = ['Vše', ...new Set(grafy.map((g) => g.data.tema))];
 
     for (const chip of chipy) {
       chip.addEventListener('click', () => {
-        filtr = chip.dataset.filtr ?? 'Vše';
+        filtr = chip.dataset.filtr ?? VSE;
         prekresli();
         seznam.scrollTo({ left: 0 });
         stavSipek();
@@ -119,7 +123,7 @@ const temata = ['Vše', ...new Set(grafy.map((g) => g.data.tema))];
     addEventListener('resize', stavSipek);
     hledat.addEventListener('input', () => { prekresli(); seznam.scrollTo({ left: 0 }); stavSipek(); });
     zrusit.addEventListener('click', () => {
-      filtr = 'Vše';
+      filtr = VSE;
       hledat.value = '';
       prekresli();
     });

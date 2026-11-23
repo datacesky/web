@@ -3,15 +3,20 @@ import Base from '../layouts/Base.astro';
 import { SVET_VRSTVY } from '../lib/svet';
 import { vrstvy as vrstvyCesko } from '../data/vrstvy';
 import { web } from '../data/web';
+import MetodikaEn from '../components/MetodikaEn.astro';
+import { t, jeEn } from '../lib/jazyk';
+
+const EN = jeEn();
 
 const vrstvy = SVET_VRSTVY.filter((v) => v.id !== 'epizody');
 ---
 
 <Base
-  titul="Metodika a zdroje — data.cesky"
-  popis="Jak vznikají grafy na data.cesky: pravidla práce s daty, zdroje a opravy."
+  titul={t('Metodika a zdroje — data.cesky', 'Methodology and sources — data.cesky')}
+  popis={t('Jak vznikají grafy na data.cesky: pravidla práce s daty, zdroje a opravy.', 'How the charts on data.cesky are made: rules for working with data, sources and corrections.')}
 >
   <section class="obal sekce--mala sloupec text-clanku" style="max-width: 68ch;">
+    {EN ? <MetodikaEn vrstvy={vrstvy} vrstvyCesko={vrstvyCesko} /> : (<>
     <h1>Metodika a zdroje</h1>
     <p class="perex">Jak s daty pracuju a co si u každého grafu můžeš ověřit.</p>
 
@@ -142,11 +147,12 @@ const vrstvy = SVET_VRSTVY.filter((v) => v.id !== 'epizody');
     <p>
       Web nepoužívá žádné cookies, ani reklamní, ani analytické. Proto tu nenajdeš ani cookie lištu.
     </p>
-    <p>Do úložiště tvého prohlížeče se něco zapíše jen ve třech případech, a to až ve chvíli, kdy to sám uděláš:</p>
+    <p>Do úložiště tvého prohlížeče se něco zapíše jen v těchto případech, a to až ve chvíli, kdy to sám uděláš:</p>
     <ul>
       <li><strong>Hlasování o dalším dílu:</strong> náhodné číslo a země, pro kterou jsi hlasoval(a), aby šlo o každém dílu hlasovat jen jednou. Číslo tě nijak neidentifikuje.</li>
       <li><strong>Můj kraj na Mapě Česka:</strong> který kraj sis vybral(a), aby ho mapa příště rovnou ukázala.</li>
       <li><strong>Hry:</strong> nastavení hry a jména hráčů, vybrané kontinenty, jestli máš vypnutý zvuk a celou obrazovku, a tvoje dlouhodobé skóre: body, úroveň, rekordy, objevené státy, počet dní v řadě a síň slávy deskové hry (jména, výhry a body). Nic z toho se neposílá na server, skóre smažeš i tlačítkem Smazat skóre na stránce Hry.</li>
+      <li><strong>Jazyk:</strong> jestli sis přepínačem vybral(a) češtinu, nebo angličtinu, aby se web příště otevřel v tom jazyce.</li>
     </ul>
     <p>Všechno smažeš tím, že v prohlížeči vymažeš data tohoto webu.</p>
     <p>
@@ -181,6 +187,7 @@ const vrstvy = SVET_VRSTVY.filter((v) => v.id !== 'epizody');
       Grafy jsou pod licencí <a href="https://creativecommons.org/licenses/by/4.0/deed.cs">CC BY 4.0</a>. Můžeš je použít i
       upravit, stačí uvést autora @data.cesky, odkaz na stránku grafu a licenci.
     </p>
+    </>)}
   </section>
 </Base>
 

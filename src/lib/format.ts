@@ -1,3 +1,5 @@
+import { lokal } from './jazyk';
+
 // Barvy jako CSS proměnné, aby se grafy samy přebarvily ve tmavém režimu (hodnoty jsou v global.css)
 export const BRAND: Record<string, string> = {
   cream: 'var(--cream)',
@@ -15,6 +17,10 @@ const VYCHOZI_KATEGORIE: Record<string, string> = {
   'Ostatní': 'slate',
   'Česko': 'orange',
   'Odhad': 'teal',
+  // anglické názvy kategorií (lib/grafy.ts)
+  'Defence': 'orange',
+  'Energy': 'teal',
+  'Other': 'slate',
 };
 
 export function barvaKategorie(kategorie?: string, vlastni: Record<string, string> = {}): string {
@@ -27,11 +33,11 @@ export function cislo(hodnota: number, desetinna?: number): string {
   const moznosti = desetinna === undefined
     ? { maximumFractionDigits: 1 }
     : { minimumFractionDigits: desetinna, maximumFractionDigits: desetinna };
-  return new Intl.NumberFormat('cs-CZ', moznosti).format(hodnota);
+  return new Intl.NumberFormat(lokal(), moznosti).format(hodnota);
 }
 
 export function datum(d: Date): string {
-  return d.toLocaleDateString('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' });
+  return d.toLocaleDateString(lokal(), { day: 'numeric', month: lokal() === 'cs-CZ' ? 'numeric' : 'short', year: 'numeric' });
 }
 
 export function sklonuj(n: number, jeden: string, dva: string, pet: string): string {

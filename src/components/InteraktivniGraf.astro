@@ -1,5 +1,6 @@
 ---
 import { barvaKategorie, cislo } from '../lib/format';
+import { t, radova, jeEn } from '../lib/jazyk';
 
 interface Polozka {
   nazev: string;
@@ -17,6 +18,8 @@ interface Props {
 
 const { polozky, jednotka, soucet = false, barvy = {}, desetinna } = Astro.props;
 const c = (h: number) => cislo(h, desetinna);
+// v angličtině „36.0%“ bez mezery, jinak „533 CZK bn“
+const sJ = (text: string, j = jednotka) => (jeEn() && j === '%' ? `${text}%` : `${text} ${j}`);
 
 const serazene = [...polozky].sort((a, b) => b.hodnota - a.hodnota);
 const prvni = serazene[0];
@@ -24,20 +27,20 @@ const druhy = serazene[1];
 const posledni = serazene[serazene.length - 1];
 const max = prvni.hodnota;
 const celkem = polozky.reduce((s, p) => s + p.hodnota, 0);
-const jednotkaRozdilu = jednotka === '%' ? 'p. b.' : jednotka;
+const jednotkaRozdilu = jednotka === '%' ? t('p. b.', 'pp') : jednotka;
 const kategorie = [...new Set(polozky.map((p) => p.kategorie).filter(Boolean))] as string[];
 
 const radky = polozky.map((p) => {
   const poradi = serazene.indexOf(p) + 1;
   const rozdil =
     poradi === 1
-      ? `O ${c(p.hodnota - druhy.hodnota)} ${jednotkaRozdilu} víc než 2. místo`
-      : `O ${c(prvni.hodnota - p.hodnota)} ${jednotkaRozdilu} méně než 1. místo`;
-  const podil = soucet ? `${cislo((p.hodnota / celkem) * 100)} % součtu všech položek` : '';
+      ? t(`O ${c(p.hodnota - druhy.hodnota)} ${jednotkaRozdilu} víc než 2. místo`, `${c(p.hodnota - druhy.hodnota)} ${jednotkaRozdilu} more than 2nd place`)
+      : t(`O ${c(prvni.hodnota - p.hodnota)} ${jednotkaRozdilu} méně než 1. místo`, `${c(prvni.hodnota - p.hodnota)} ${jednotkaRozdilu} less than 1st place`);
+  const podil = soucet ? t(`${cislo((p.hodnota / celkem) * 100)} % součtu všech položek`, `${cislo((p.hodnota / celkem) * 100)}% of the total`) : '';
   return {
     ...p,
     poradi,
-    text: `${c(p.hodnota)} ${jednotka}`,
+    text: sJ(c(p.hodnota)),
     sirka: (p.hodnota / max) * 100,
     barva: barvaKategorie(p.kategorie, barvy),
     rozdil,
@@ -47,18 +50,18 @@ const radky = polozky.map((p) => {
 
 const sirkaHodnot = `calc(${Math.max(...polozky.map((p) => c(p.hodnota).length))}ch + 0.4rem)`;
 
-const souhrnNadpis = soucet ? 'Součet všech položek' : 'Rozpětí';
+const souhrnNadpis = soucet ? t('Součet všech položek', 'Total') : t('Rozpětí', 'Range');
 const souhrnHodnota = soucet
-  ? `${c(celkem)} ${jednotka}`
-  : `${c(posledni.hodnota)} až ${c(prvni.hodnota)} ${jednotka}`;
+  ? sJ(c(celkem))
+  : sJ(`${c(posledni.hodnota)} ${t('až', 'to')} ${c(prvni.hodnota)}`);
 import { logo } from '../lib/loga';
 ---
 
 <div class="ig" data-ig style={`--sirka-hodnot: ${sirkaHodnot};`}>
   <div class="ig__lista">
-    <div class="segment ig__prepinac" role="group" aria-label="Způsob zobrazení">
-      <button type="button" aria-pressed="true" data-pohled="graf">Graf</button>
-      <button type="button" aria-pressed="false" data-pohled="tabulka">Tabulka</button>
+    <div class="segment ig__prepinac" role="group" aria-label={t('Způsob zobrazení', 'View')}>
+      <button type="button" aria-pressed="true" data-pohled="graf">{t('Graf', 'Chart')}</button>
+      <button type="button" aria-pressed="false" data-pohled="tabulka">{t('Tabulka', 'Table')}</button>
     </div>
     {kategorie.length > 1 && (
       <ul class="legenda">
@@ -77,7 +80,7 @@ import { logo } from '../lib/loga';
             type="button"
             class="ig__radek"
             aria-pressed="false"
-            aria-label={`${r.poradi}. místo, ${r.nazev}, ${r.text}`}
+            aria-label={t(`${r.poradi}. místo, ${r.nazev}, ${r.text}`, `${radova(r.poradi)} place, ${r.nazev}, ${r.text}`)}
             data-nazev={r.nazev}
             data-poradi={r.poradi}
             data-text={r.text}
@@ -102,7 +105,7 @@ import { logo } from '../lib/loga';
           <span class="ig__maly">{souhrnNadpis}</span>
           <strong class="ig__velky">{souhrnHodnota}</strong>
         </div>
-        <span class="ig__napoveda">Klikni na řádek a uvidíš podrobnosti.</span>
+        <span class="ig__napoveda">{t('Klikni na řádek a uvidíš podrobnosti.', 'Click a row to see the details.')}</span>
       </div>
       <div class="ig__vyber" data-vyber hidden>
         <div>
@@ -122,13 +125,13 @@ import { logo } from '../lib/loga';
   <div data-obsah="tabulka" hidden>
     <div class="tabulka-obal">
       <table>
-        <caption class="drobne">Hodnoty v jednotkách: {jednotka}</caption>
+        <caption class="drobne">{t('Hodnoty v jednotkách', 'Values in')}: {jednotka}</caption>
         <thead>
           <tr>
-            <th scope="col">Pořadí</th>
-            <th scope="col">Název</th>
-            {kategorie.length > 0 && <th scope="col">Kategorie</th>}
-            <th scope="col" class="cislo">Hodnota</th>
+            <th scope="col">{t('Pořadí', 'Rank')}</th>
+            <th scope="col">{t('Název', 'Name')}</th>
+            {kategorie.length > 0 && <th scope="col">{t('Kategorie', 'Category')}</th>}
+            <th scope="col" class="cislo">{t('Hodnota', 'Value')}</th>
           </tr>
         </thead>
         <tbody>
@@ -206,6 +209,7 @@ import { logo } from '../lib/loga';
 </style>
 
 <script>
+  import { t, radova } from '../lib/jazyk';
   for (const ig of document.querySelectorAll<HTMLElement>('[data-ig]')) {
     const radky = Array.from(ig.querySelectorAll<HTMLButtonElement>('.ig__radek'));
     const souhrn = ig.querySelector<HTMLElement>('[data-souhrn]')!;
@@ -226,10 +230,10 @@ import { logo } from '../lib/loga';
       vyber.hidden = !radek;
       if (!radek) return;
       const d = radek.dataset;
-      nastav('poradi', `${d.poradi}. místo`);
+      nastav('poradi', t(`${d.poradi}. místo`, `${radova(Number(d.poradi))} place`));
       nastav('nazev', d.nazev ?? '');
       nastav('text', d.text ?? '');
-      nastav('kategorie', d.kategorie ? `Kategorie: ${d.kategorie}` : '');
+      nastav('kategorie', d.kategorie ? `${t('Kategorie', 'Category')}: ${d.kategorie}` : '');
       nastav('rozdil', d.rozdil ?? '');
       nastav('podil', d.podil ?? '');
     };
@@ -238,10 +242,10 @@ import { logo } from '../lib/loga';
 
     const tlacitka = Array.from(ig.querySelectorAll<HTMLButtonElement>('[data-pohled]'));
     const obsahy = Array.from(ig.querySelectorAll<HTMLElement>('[data-obsah]'));
-    for (const t of tlacitka) {
-      t.addEventListener('click', () => {
-        for (const x of tlacitka) x.setAttribute('aria-pressed', String(x === t));
-        for (const o of obsahy) o.hidden = o.dataset.obsah !== t.dataset.pohled;
+    for (const tl of tlacitka) {
+      tl.addEventListener('click', () => {
+        for (const x of tlacitka) x.setAttribute('aria-pressed', String(x === tl));
+        for (const o of obsahy) o.hidden = o.dataset.obsah !== tl.dataset.pohled;
       });
     }
   }

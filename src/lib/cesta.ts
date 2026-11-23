@@ -4,6 +4,7 @@
 import { spustGlobus, type Pohled, type Obarveni } from './globus';
 import { zebricek, vrstvaPodleId, jmeno } from './svet';
 import { hranice, trida } from './mapa';
+import { t, radova, odkaz } from './jazyk';
 
 type EuSada = { id: string; hodnoty: Record<string, number>; desetinna: number; jednotka: string; stitek: string };
 type Data = { epizody: string[]; eu: EuSada[]; supermarkety: string; projekce: { k: number; tx: number; ty: number } };
@@ -102,7 +103,7 @@ export function spustCestu(koren: HTMLElement) {
   function obarviKapitolu() {
     if (aktivni === 'zebricky') {
       g.obarvi(podleZebricku(zebricekId)); g.oblouky(false);
-      legenda.innerHTML = tecka('orange', 'Česko') + skala('s', `${vrstvaPodleId(zebricekId)?.nazev ?? ''}: méně → víc`);
+      legenda.innerHTML = tecka('orange', t('Česko', 'Czechia')) + skala('s', `${vrstvaPodleId(zebricekId)?.nazev ?? ''}: ${t('méně → víc', 'less → more')}`);
     } else if (aktivni === 'evropa') {
       g.obarvi(podleEu(euId)); g.oblouky(false);
       const s = data.eu.find((x) => x.id === euId);
@@ -112,10 +113,10 @@ export function spustCestu(koren: HTMLElement) {
       legenda.innerHTML = tecka('orange', 'Česko') + tecka('k2', 'ostatní země EU');
     } else if (aktivni === 'cesko') {
       g.obarvi(podMapou ? ceskoPodMapou : cesko); g.oblouky(false);
-      legenda.innerHTML = '<span>Každá tečka je jeden supermarket. Klikni na řetězec a zůstane jen on.</span>';
+      legenda.innerHTML = `<span>${t('Každá tečka je jeden supermarket. Klikni na řetězec a zůstane jen on.', 'Every dot is one supermarket. Click a chain to show only that one.')}</span>`;
     } else {
       g.obarvi(serie); g.oblouky(true);
-      legenda.innerHTML = tecka('orange', 'Česko') + tecka('navy', `${data.epizody.length} zemí ze série Česko vs. svět`);
+      legenda.innerHTML = tecka('orange', t('Česko', 'Czechia')) + tecka('navy', t(`${data.epizody.length} zemí ze série Česko vs. svět`, `${data.epizody.length} countries from Czechia vs. the World`));
     }
   }
   function nastavKapitolu(k: string) {
@@ -216,10 +217,10 @@ export function spustCestu(koren: HTMLElement) {
   // --- bublina se jménem státu pod myší a klik na glóbus
   const popis = (a3: string): string => {
     const n = jmeno(a3);
-    if (a3 === 'CZE') return '<b>Česko</b>';
+    if (a3 === 'CZE') return `<b>${t('Česko', 'Czechia')}</b>`;
     if (aktivni === 'zebricky') {
       const z = zebricek(zebricekId).find((x) => x.a3 === a3);
-      return z ? `${n} · <b>${z.r}. ${vrstvaPodleId(zebricekId)?.poradiSlovo ?? ''}</b>` : `${n} · bez dat`;
+      return z ? `${n} · <b>${t(`${z.r}.`, radova(z.r))} ${vrstvaPodleId(zebricekId)?.poradiSlovo ?? ''}</b>` : `${n} · ${t('bez dat', 'no data')}`;
     }
     if (aktivni === 'evropa') {
       const s = data.eu.find((x) => x.id === euId);
@@ -227,7 +228,7 @@ export function spustCestu(koren: HTMLElement) {
       return v === undefined ? n : `${n} · <b>${nf(v, s!.desetinna)}${s!.jednotka === '%' ? ' %' : ' ' + s!.jednotka}</b>`;
     }
     const i = data.epizody.indexOf(a3);
-    return i >= 0 ? `${n} · <b>díl ${i + 1}</b>` : n;
+    return i >= 0 ? `${n} · <b>${t('díl', 'episode')} ${i + 1}</b>` : n;
   };
   function skryjTip() { tip.hidden = true; }
   let cekaTip = false, posledni: PointerEvent | null = null;
@@ -255,10 +256,10 @@ export function spustCestu(koren: HTMLElement) {
     const r = platno.getBoundingClientRect();
     const a3 = mapaVidet > 0.5 ? null : g.statNa(e.clientX - r.left, e.clientY - r.top);
     const url = aktivni === 'mesic' ? '/novinky/#souhrn'
-      : aktivni === 'zebricky' ? `/zebricky/#z=${zebricekId}`
+      : aktivni === 'zebricky' ? odkaz(`/zebricky/#z=${zebricekId}`)
       : aktivni === 'evropa' ? `/novinky/#n-${euId}`
       : aktivni === 'cesko' ? data.supermarkety
-      : a3 && a3 !== 'CZE' ? `/svet/#z=${a3}` : '/svet/';
+      : a3 && a3 !== 'CZE' ? odkaz(`/svet/#z=${a3}`) : odkaz('/svet/');
     location.href = url;
   });
 

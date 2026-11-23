@@ -17,10 +17,11 @@ interface Props {
   otazka: string;
   zdroj: string;
 }
+import { t, lokal } from '../lib/jazyk';
 const { rada, typ, vychozi, otazka, zdroj } = Astro.props;
 const moznosti = Object.entries(rada.zeme)
   .filter(([k]) => typ !== 'vs' || k !== 'CZE')
-  .sort((a, b) => a[1].nazev.localeCompare(b[1].nazev, 'cs'));
+  .sort((a, b) => a[1].nazev.localeCompare(b[1].nazev, lokal()));
 const id = `vz-${typ}`;
 ---
 
@@ -42,12 +43,12 @@ const id = `vz-${typ}`;
 
   <ul class="legenda vz__legenda" data-vz-legenda></ul>
   <div class="vz__graf" data-vz-graf>
-    <svg class="vz__svg" viewBox="0 0 680 300" role="img" data-vz-svg aria-label="Vývoj v čase"></svg>
+    <svg class="vz__svg" viewBox="0 0 680 300" role="img" data-vz-svg aria-label={t('Vývoj v čase', 'Trend over time')}></svg>
     <div class="vz__tooltip" data-vz-tooltip hidden></div>
   </div>
 
   <details class="vz__cisla">
-    <summary>Čísla po letech</summary>
+    <summary>{t('Čísla po letech', 'Figures by year')}</summary>
     <div class="tabulka-obal">
       <table>
         <thead data-vz-thead></thead>
@@ -55,7 +56,7 @@ const id = `vz-${typ}`;
       </table>
     </div>
   </details>
-  <p class="drobne">Zdroj: {zdroj}</p>
+  <p class="drobne">{t('Zdroj', 'Source')}: {zdroj}</p>
 </div>
 
 <style>
@@ -111,6 +112,8 @@ const id = `vz-${typ}`;
     reference?: { nazev: string; hodnoty: Record<string, number> };
     souhrn?: { nazev: string; hodnoty: Record<string, number> };
   };
+  import { t as tj, lokal, radova, jeEn } from '../lib/jazyk';
+  const EN = jeEn();
   type Serie = { nazev: string; barva: string; hodnoty: Record<string, number>; ref?: boolean };
   const NS = 'http://www.w3.org/2000/svg';
   const ORANZ = 'var(--orange)', NAVY = 'var(--navy)', SLATE = 'var(--slate)';
@@ -125,11 +128,13 @@ const id = `vz-${typ}`;
     const roky = R.roky;
     const L = roky.at(-1)!, F = roky[0];
     const dp = R.desetinna;
-    const f = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: dp, maximumFractionDigits: dp });
-    const f0 = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0 });
+    const LOK = lokal();
+    const f = new Intl.NumberFormat(LOK, { minimumFractionDigits: dp, maximumFractionDigits: dp });
+    const f0 = new Intl.NumberFormat(LOK, { maximumFractionDigits: 0 });
+    const PROC = tj(' %', '%');
     const proc = R.jednotka === '%';
-    const t = (v: number) => (proc ? `${f.format(v)} %` : f.format(v));
-    const kratce = (v: number) => (proc ? `${f0.format(v)} %` : v >= 1e6 ? `${new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 1 }).format(v / 1e6)} mil.` : v >= 1e3 ? `${f0.format(v / 1e3)} tis.` : f0.format(v));
+    const t = (v: number) => (proc ? `${f.format(v)}${PROC}` : f.format(v));
+    const kratce = (v: number) => (proc ? `${f0.format(v)}${PROC}` : v >= 1e6 ? `${new Intl.NumberFormat(LOK, { maximumFractionDigits: 1 }).format(v / 1e6)}${tj(' mil.', 'M')}` : v >= 1e3 ? `${f0.format(v / 1e3)}${tj(' tis.', 'k')}` : f0.format(v));
     const el = (tag: string, a: Record<string, string | number> = {}, trida?: string) => {
       const e = document.createElementNS(NS, tag);
       // Barvy přes style, aby fungovaly CSS proměnné (tmavý režim) ve všech prohlížečích
@@ -146,13 +151,13 @@ const id = `vz-${typ}`;
       return 1 + Object.values(R.zeme).filter((z) => (z.hodnoty[rok] ?? -Infinity) > v).length;
     };
     // změna v procentních bodech se znaménkem: +23,1 p. b.
-    const pb = (d: number) => `${d > 0 ? '+' : d < 0 ? '−' : ''}${f.format(Math.abs(d))} p. b.`;
+    const pb = (d: number) => `${d > 0 ? '+' : d < 0 ? '−' : ''}${f.format(Math.abs(d))} ${tj('p. b.', 'pp')}`;
 
     function serie(k: string): Serie[] {
       const z = R.zeme[k];
       if (typ === 'vs') return [
         { nazev: z.nazev, barva: NAVY, hodnoty: z.hodnoty },
-        { nazev: 'Česko', barva: ORANZ, hodnoty: R.zeme.CZE.hodnoty },
+        { nazev: R.zeme.CZE.nazev, barva: ORANZ, hodnoty: R.zeme.CZE.hodnoty },
         ...(R.reference ? [{ nazev: R.reference.nazev, barva: SLATE, hodnoty: R.reference.hodnoty, ref: true }] : []),
       ];
       return [{ nazev: z.nazev, barva: NAVY, hodnoty: z.hodnoty }];
@@ -177,26 +182,31 @@ const id = `vz-${typ}`;
       const silne = (text: string) => { const s = document.createElement('strong'); s.textContent = text; return s; };
       if (typ === 'vs') {
         const cz = R.zeme.CZE.hodnoty[L], eu = R.reference?.hodnoty[L];
-        hl.replaceChildren(`${z.nazev}: v roce ${L} má vysokou školu `, silne(t(v)), ` lidí ve věku 25 až 34 let, ${poradi(k, L)}. místo v EU. Česko má ${t(cz)}${eu !== undefined ? `, průměr EU ${t(eu)}` : ''}.`);
+        if (EN) hl.replaceChildren(`${z.nazev}: in ${L}, `, silne(t(v)), ` of people aged 25 to 34 have a university degree, ${radova(poradi(k, L)!)} in the EU. Czechia has ${t(cz)}${eu !== undefined ? `, the EU average is ${t(eu)}` : ''}.`);
+        else hl.replaceChildren(`${z.nazev}: v roce ${L} má vysokou školu `, silne(t(v)), ` lidí ve věku 25 až 34 let, ${poradi(k, L)}. místo v EU. Česko má ${t(cz)}${eu !== undefined ? `, průměr EU ${t(eu)}` : ''}.`);
         const a = z.hodnoty[F], acz = R.zeme.CZE.hodnoty[F];
         // bez slovesa, ať nevadí rod názvu země (Slovensko přidalo, Francie přidala…)
         ve.textContent = a !== undefined && acz !== undefined
-          ? `V roce ${F} to bylo ${t(a)} proti ${t(acz)} v Česku. Změna od roku ${F}: ${z.nazev} ${pb(v - a)}, Česko ${pb(cz - acz)}`
+          ? tj(`V roce ${F} to bylo ${t(a)} proti ${t(acz)} v Česku. Změna od roku ${F}: ${z.nazev} ${pb(v - a)}, Česko ${pb(cz - acz)}`, `In ${F} it was ${t(a)} against ${t(acz)} in Czechia. Change since ${F}: ${z.nazev} ${pb(v - a)}, Czechia ${pb(cz - acz)}`)
           : '';
       } else {
         const r = poradi(k, L);
         const celkem = R.souhrn?.hodnoty[L];
-        const podil = celkem ? ` To je ${new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 1 }).format((v / celkem) * 100)} % všech zahraničních hostů.` : '';
-        hl.replaceChildren(`${z.nazev}: v roce ${L} přijelo `, silne(`${f0.format(v)} hostů`), `, ${r === 1 ? 'nejvíc ze všech zemí' : `${r}. místo mezi zeměmi`}.${podil}`);
+        const pct = celkem ? new Intl.NumberFormat(LOK, { maximumFractionDigits: 1 }).format((v / celkem) * 100) : '';
+        const podil = celkem ? tj(` To je ${pct} % všech zahraničních hostů.`, ` That is ${pct}% of all foreign guests.`) : '';
+        if (EN) hl.replaceChildren(`${z.nazev}: in ${L}, `, silne(`${f0.format(v)} guests`), ` came to Czechia, ${r === 1 ? 'the most of any country' : `${radova(r!)} among countries`}.${podil}`);
+        else hl.replaceChildren(`${z.nazev}: v roce ${L} přijelo `, silne(`${f0.format(v)} hostů`), `, ${r === 1 ? 'nejvíc ze všech zemí' : `${r}. místo mezi zeměmi`}.${podil}`);
         const p19 = z.hodnoty['2019'];
         const nej = Object.entries(z.hodnoty).sort((a, b) => b[1] - a[1])[0];
         const casti: string[] = [];
         if (p19) {
           const p = (v / p19 - 1) * 100;
-          casti.push(Math.abs(p) < 1 ? 'Je to skoro stejně jako v roce 2019 před covidem.' : `Proti roku 2019 před covidem je to o ${f0.format(Math.abs(p))} % ${p > 0 ? 'víc' : 'méně'}.`);
+          casti.push(Math.abs(p) < 1
+            ? tj('Je to skoro stejně jako v roce 2019 před covidem.', 'That is almost the same as in 2019, before covid.')
+            : tj(`Proti roku 2019 před covidem je to o ${f0.format(Math.abs(p))} % ${p > 0 ? 'víc' : 'méně'}.`, `That is ${f0.format(Math.abs(p))}% ${p > 0 ? 'more' : 'less'} than in 2019, before covid.`));
         }
-        if (nej && nej[0] !== L) casti.push(`Nejvíc hostů přijelo v roce ${nej[0]}: ${f0.format(nej[1])}.`);
-        else if (nej) casti.push(`Je to nejvíc od roku ${F}, kdy začíná řada.`);
+        if (nej && nej[0] !== L) casti.push(tj(`Nejvíc hostů přijelo v roce ${nej[0]}: ${f0.format(nej[1])}.`, `The most guests came in ${nej[0]}: ${f0.format(nej[1])}.`));
+        else if (nej) casti.push(tj(`Je to nejvíc od roku ${F}, kdy začíná řada.`, `That is the most since ${F}, when the series starts.`));
         ve.textContent = casti.join(' ');
       }
     }
@@ -215,7 +225,7 @@ const id = `vz-${typ}`;
       const x = (i: number) => ML + (i / (roky.length - 1)) * sirka;
       const y = (v: number) => MT + vyska - (v / vrchol) * vyska;
       svg.replaceChildren();
-      svg.setAttribute('aria-label', `Vývoj v letech ${F} až ${L}: ${S.map((s) => s.nazev).join(', ')}`);
+      svg.setAttribute('aria-label', `${tj(`Vývoj v letech ${F} až ${L}`, `Trend ${F} to ${L}`)}: ${S.map((s) => s.nazev).join(', ')}`);
 
       // covid
       if (typ === 'hoste' && roky.includes('2020') && roky.includes('2021')) {
@@ -323,7 +333,7 @@ const id = `vz-${typ}`;
 
       // tabulka po letech
       const th = (text: string, cislo = false) => { const e = document.createElement('th'); e.textContent = text; e.scope = 'col'; if (cislo) e.className = 'cislo'; return e; };
-      const hlavicka = document.createElement('tr'); hlavicka.append(th('Rok'), ...S.map((s) => th(s.nazev, true)));
+      const hlavicka = document.createElement('tr'); hlavicka.append(th(tj('Rok', 'Year')), ...S.map((s) => th(s.nazev, true)));
       $<HTMLElement>('[data-vz-thead]').replaceChildren(hlavicka);
       $<HTMLElement>('[data-vz-tbody]').replaceChildren(...[...roky].reverse().map((r) => {
         const tr = document.createElement('tr');

@@ -4,8 +4,9 @@ import MapyPrepinac from '../components/MapyPrepinac.astro';
 import HlasovaniPozvanka from '../components/HlasovaniPozvanka.astro';
 import CestaCapu from '../components/CestaCapu.astro';
 import { epizody, odkazDilu } from '../data/epizody';
-import { SVET_VRSTVY, SKUPINY, ZVLASTNI, hodnota, poradiZeme, vlajka, vrstvaPodleId, cislo } from '../lib/svet';
+import { SVET_VRSTVY, SKUPINY, ZVLASTNI, hodnota, poradiZeme, vlajka, vrstvaPodleId, cislo, nazevSkupiny } from '../lib/svet';
 import { STATY, POCTY } from '../data/konflikty';
+import { t, radova, odkaz } from '../lib/jazyk';
 
 
 // Srovnání s Českem pro každý díl série (stejné zdroje pro všechny země)
@@ -22,7 +23,7 @@ const dily = [...epizody].reverse().map((e) => ({
     const pomer = x / cz;
     const fmt = v.kratce ?? v.format;
     const rozdil =
-      pomer >= 1.1 ? `${cislo(pomer, pomer >= 10 ? 0 : 1)}× víc` : pomer <= 1 / 1.1 ? `${cislo(1 / pomer, 1 / pomer >= 10 ? 0 : 1)}× méně` : 'skoro stejně';
+      pomer >= 1.1 ? `${cislo(pomer, pomer >= 10 ? 0 : 1)}× ${t('víc', 'more')}` : pomer <= 1 / 1.1 ? `${cislo(1 / pomer, 1 / pomer >= 10 ? 0 : 1)}× ${t('méně', 'less')}` : t('skoro stejně', 'about the same');
     return { nazev: v.nazev, cz: fmt(cz), x: fmt(x), czW: (cz / max) * 100, xW: (x / max) * 100, rozdil };
   }).filter(Boolean),
 }));
@@ -34,34 +35,34 @@ const czPoradi = Object.fromEntries(
 
 <Base
   obrazek="/og/svet.png"
-  titul="Svět vedle Česka — data.cesky"
-  popis="Interaktivní glóbus: štěstí, svoboda tisku, korupce, rovnost příjmů, HDP a další. Klikni na stát a porovnej ho s Českem. Nově i cesta devíti čápů z Česka do Afriky."
+  titul={t('Svět vedle Česka — data.cesky', 'The world next to Czechia — data.cesky')}
+  popis={t('Interaktivní glóbus: štěstí, svoboda tisku, korupce, rovnost příjmů, HDP a další. Klikni na stát a porovnej ho s Českem. Nově i cesta devíti čápů z Česka do Afriky.', 'Interactive globe: happiness, press freedom, corruption, income equality, GDP and more. Click a country and compare it with Czechia. Plus the journey of nine Czech storks to Africa.')}
 >
   <section class="obal sekce--mala sloupec" style="gap: 1.25rem; --obal: 1320px;">
     <div class="svet-hlava">
       <div class="sloupec" style="gap: 0.5rem; max-width: 60ch;">
         <MapyPrepinac aktivni="svet" />
-        <h1 class="svet-titul">Svět vedle Česka</h1>
-        <p class="perex">Vyber, co chceš vidět: glóbus se přebarví a vedle se seřadí žebříček. Klikni na stát a postav ho vedle Česka.</p>
+        <h1 class="svet-titul">{t('Svět vedle Česka', 'The world next to Czechia')}</h1>
+        <p class="perex">{t('Vyber, co chceš vidět: glóbus se přebarví a vedle se seřadí žebříček. Klikni na stát a postav ho vedle Česka.', 'Pick what you want to see: the globe changes colour and a ranking lines up next to it. Click a country to set it beside Czechia.')}</p>
       </div>
-      <div class="segment prepinac" role="group" aria-label="Zobrazení">
-        <button type="button" aria-pressed="true" data-rezim="globus">Glóbus</button>
-        <button type="button" aria-pressed="false" data-rezim="mapa">Mapa</button>
+      <div class="segment prepinac" role="group" aria-label={t('Zobrazení', 'View')}>
+        <button type="button" aria-pressed="true" data-rezim="globus">{t('Glóbus', 'Globe')}</button>
+        <button type="button" aria-pressed="false" data-rezim="mapa">{t('Mapa', 'Map')}</button>
       </div>
     </div>
 
     <div class="svet">
-      <div class="vyber" role="group" aria-label="Co zobrazit">
+      <div class="vyber" role="group" aria-label={t('Co zobrazit', 'What to show')}>
         {SKUPINY.map((s) => (
           <div class="vyber__skupina">
-            <span class="vyber__nazev">{s}</span>
+            <span class="vyber__nazev">{nazevSkupiny(s)}</span>
             <div class="vyber__dlazdice">
               {SVET_VRSTVY.filter((v) => v.skupina === s).map((v) => (
                 <button type="button" class="dlazdice" data-vrstva={v.id} aria-pressed={v.id === 'epizody' ? 'true' : 'false'}>
                   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d={v.ikona} /></svg>
                   <span class="dlazdice__nazev">{v.nazev}</span>
                   <span class="dlazdice__cz">
-                    {v.id === 'epizody' ? `${epizody.length} dílů` : v.id === 'konflikty' ? `${POCTY.valky} válek` : czPoradi[v.id] ? `Česko ${czPoradi[v.id]}.` : ''}
+                    {v.id === 'epizody' ? t(`${epizody.length} dílů`, `${epizody.length} episodes`) : v.id === 'konflikty' ? t(`${POCTY.valky} válek`, `${POCTY.valky} wars`) : czPoradi[v.id] ? t(`Česko ${czPoradi[v.id]}.`, `Czechia ${radova(czPoradi[v.id])}`) : ''}
                   </span>
                 </button>
               ))}
@@ -75,7 +76,7 @@ const czPoradi = Object.fromEntries(
           <div class="hledani">
             <div class="hledani__pole">
               <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6" /></svg>
-              <input type="search" enterkeyhint="search" placeholder="Najdi stát, třeba Japonsko" aria-label="Najdi stát" data-hledat-stat />
+              <input type="search" enterkeyhint="search" placeholder={t('Najdi stát, třeba Japonsko', 'Find a country, e.g. Japan')} aria-label={t('Najdi stát', 'Find a country')} data-hledat-stat />
             </div>
             <ul class="naseptavac" data-naseptavac hidden></ul>
           </div>
@@ -90,7 +91,7 @@ const czPoradi = Object.fromEntries(
             </defs>
             <circle data-stin-kruh cx="400" cy="390" r="360" style="fill: var(--globus-2);" filter="url(#f-stin-globus)" />
           </svg>
-          <svg class="scena__svg" data-svg role="img" aria-label="Mapa světa">
+          <svg class="scena__svg" data-svg role="img" aria-label={t('Mapa světa', 'World map')}>
             <defs>
               <radialGradient id="g-more" cx="40%" cy="34%" r="72%">
                 <stop offset="0%" style="stop-color: var(--globus-1);" />
@@ -126,26 +127,26 @@ const czPoradi = Object.fromEntries(
             <g class="scena__znacky" data-znacky></g>
           </svg>
           <div class="scena__tooltip" data-tooltip hidden></div>
-          <div class="zoom-ovladani" role="group" aria-label="Přiblížení">
-            <button type="button" data-zoom="plus" aria-label="Přiblížit">+</button>
-            <button type="button" data-zoom="minus" aria-label="Oddálit">−</button>
-            <button type="button" data-zoom="reset" aria-label="Zobrazit celý svět" title="Celý svět">
+          <div class="zoom-ovladani" role="group" aria-label={t('Přiblížení', 'Zoom')}>
+            <button type="button" data-zoom="plus" aria-label={t('Přiblížit', 'Zoom in')}>+</button>
+            <button type="button" data-zoom="minus" aria-label={t('Oddálit', 'Zoom out')}>−</button>
+            <button type="button" data-zoom="reset" aria-label={t('Zobrazit celý svět', 'Show the whole world')} title={t('Celý svět', 'Whole world')}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5" /></svg>
             </button>
           </div>
-          <div class="zoom-napoveda" data-zoom-napoveda hidden>Přiblížíš podržením Ctrl a kolečkem</div>
-          <noscript><p class="drobne">Glóbus potřebuje zapnutý JavaScript.</p></noscript>
+          <div class="zoom-napoveda" data-zoom-napoveda hidden>{t('Přiblížíš podržením Ctrl a kolečkem', 'Hold Ctrl and scroll to zoom')}</div>
+          <noscript><p class="drobne">{t('Glóbus potřebuje zapnutý JavaScript.', 'The globe needs JavaScript enabled.')}</p></noscript>
         </div>
         <div class="scena__pod">
           <ul class="legenda" data-legenda></ul>
-          <p class="drobne" data-napoveda>Táhni myší nebo prstem a glóbus se otočí. Kliknutím vybereš stát.</p>
+          <p class="drobne" data-napoveda>{t('Táhni myší nebo prstem a glóbus se otočí. Kliknutím vybereš stát.', 'Drag with your mouse or finger to spin the globe. Click to select a country.')}</p>
         </div>
       </div>
 
       <aside class="panel" data-panel aria-live="polite">
         <div class="panel__zebricek" data-pohled-zebricek>
           <div class="panel__hlava">
-            <h2 class="panel__titul" data-titul>Česko vs. svět</h2>
+            <h2 class="panel__titul" data-titul>{t('Česko vs. svět', 'Czechia vs. the World')}</h2>
             <p class="drobne" data-popis></p>
           </div>
           <button type="button" class="cz-karta" data-cz-karta hidden></button>
@@ -162,13 +163,13 @@ const czPoradi = Object.fromEntries(
   <section class="obal sekce sloupec" style="gap: 1.5rem;" id="dily">
     <div class="dily__hlava">
       <div class="nadpis">
-        <span class="nadhlavi">Česko vs. svět</span>
-        <h2>Všechny díly</h2>
-        <p class="drobne">Každý díl jako rychlé srovnání. Oranžově Česko, modře druhá země.</p>
+        <span class="nadhlavi">{t('Česko vs. svět', 'Czechia vs. the World')}</span>
+        <h2>{t('Všechny díly', 'All episodes')}</h2>
+        <p class="drobne">{t('Každý díl jako rychlé srovnání. Oranžově Česko, modře druhá země.', 'Each episode as a quick comparison. Czechia in orange, the other country in blue.')}</p>
       </div>
       <div class="dily__sipky" data-pas-sipky>
-        <button type="button" class="pas-sipka" data-posun="-1" aria-label="Předchozí díly" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
-        <button type="button" class="pas-sipka" data-posun="1" aria-label="Další díly"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
+        <button type="button" class="pas-sipka" data-posun="-1" aria-label={t('Předchozí díly', 'Previous episodes')} disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg></button>
+        <button type="button" class="pas-sipka" data-posun="1" aria-label={t('Další díly', 'Next episodes')}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg></button>
       </div>
     </div>
     <ul class="dily" data-pas>
@@ -180,9 +181,9 @@ const czPoradi = Object.fromEntries(
               <span>vs</span>
               <img src={d.vlajka} alt="" width="44" height="33" loading="lazy" />
             </div>
-            <span class="stitek">Díl {d.dil}</span>
+            <span class="stitek">{t('Díl', 'Episode')} {d.dil}</span>
           </div>
-          <h3>Česko vs. {d.nazev}</h3>
+          <h3>{t('Česko vs.', 'Czechia vs.')} {d.nazev}</h3>
           <p class="drobne dil__popis">{d.popis}</p>
           <ul class="dil__srovnani">
             {d.radky.map((r: any) => (
@@ -198,13 +199,13 @@ const czPoradi = Object.fromEntries(
             ))}
           </ul>
           <div class="dil__akce">
-            <a class="odkaz-dal" href={odkazDilu(d)}>{d.instagram ? 'Přehrát díl' : 'Na Instagramu'}</a>
-            <button type="button" class="dil__globus" data-zeme-kod={d.a3}>Ukázat na glóbusu</button>
+            <a class="odkaz-dal" href={odkazDilu(d)}>{d.instagram ? t('Přehrát díl', 'Watch (in Czech)') : t('Na Instagramu', 'On Instagram')}</a>
+            <button type="button" class="dil__globus" data-zeme-kod={d.a3}>{t('Ukázat na glóbusu', 'Show on the globe')}</button>
           </div>
         </li>
       ))}
     </ul>
-    <p class="drobne">Srovnání používá pro všechny země stejné zdroje: Světová banka (obyvatelé 2025, rozloha 2023, HDP na obyvatele v paritě kupní síly 2025, naděje dožití 2024). Čísla ve videích můžou vycházet z jiného ročníku.</p>
+    <p class="drobne">{t('Srovnání používá pro všechny země stejné zdroje: Světová banka (obyvatelé 2025, rozloha 2023, HDP na obyvatele v paritě kupní síly 2025, naděje dožití 2024). Čísla ve videích můžou vycházet z jiného ročníku.', 'The comparison uses the same sources for every country: World Bank (population 2025, area 2023, GDP per capita at purchasing power parity 2025, life expectancy 2024). Figures in the videos may come from a different year.')}</p>
   </section>
 
   <section class="obal sekce--mala" id="hlasovani">
@@ -471,6 +472,7 @@ const czPoradi = Object.fromEntries(
   import { SVET_VRSTVY, ZVLASTNI, ZEME, zebricek, pocet, hodnota, rok, poradiZeme, jmeno, vlajka, vrstvaPodleId, cislo, type SvetVrstva } from '../lib/svet';
   import { STATY, STATY_PORADI, NAZEV_UROVNE, STAV, REEL, type StatVKonfliktu } from '../data/konflikty';
   import { naseptavac } from '../lib/naseptavac';
+  import { t, radova, datumEn } from '../lib/jazyk';
   import { pruzina, setrvacnost, merickoRychlosti, gumove, zpetGumove } from '../lib/pohyb';
 
   type Zeme ={ type: 'Feature'; id?: string; properties: { n: string; a2?: string }; geometry: any };
@@ -482,7 +484,7 @@ const czPoradi = Object.fromEntries(
   // Vrstva Konflikty: válka, válka roku 2026 (pruhy), ozbrojený konflikt, zamrzlý konflikt
   const VALKA = 'var(--valka)', VALKA26 = 'url(#p-valka-2026)', KONFLIKT = 'var(--konflikt)', ZAMRZLY = 'var(--zamrzly)';
   const barvaKonfliktu = (k: StatVKonfliktu) => (k.uroven === 'valka' ? (k.rok2026 ? VALKA26 : VALKA) : k.uroven === 'konflikt' ? KONFLIKT : ZAMRZLY);
-  const urovenText = (k: StatVKonfliktu) => (k.uroven === 'valka' && k.rok2026 && !k.konflikty.some((x) => x.uroven === 'valka' && !x.rok2026) ? 'válka v roce 2026' : NAZEV_UROVNE[k.uroven]);
+  const urovenText = (k: StatVKonfliktu) => (k.uroven === 'valka' && k.rok2026 && !k.konflikty.some((x) => x.uroven === 'valka' && !x.rok2026) ? t('válka v roce 2026', 'war in 2026') : NAZEV_UROVNE[k.uroven]);
   const klidne = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   const $ = <T extends Element>(s: string) => document.querySelector<T>(s)!;
@@ -508,7 +510,7 @@ const czPoradi = Object.fromEntries(
     i.alt = ''; i.loading = 'lazy';
     return i;
   };
-  const poradiText = (v: SvetVrstva, r: number) => `${r}. ${v.poradiSlovo} z ${pocet(v.id)}`;
+  const poradiText = (v: SvetVrstva, r: number) => t(`${r}. ${v.poradiSlovo} z ${pocet(v.id)}`, `${radova(r)} ${v.poradiSlovo} of ${pocet(v.id)}`);
 
   // --- stav (z odkazu: #v=tisk&z=BOL)
   const par = new URLSearchParams(location.hash.slice(1));
@@ -640,7 +642,9 @@ const czPoradi = Object.fromEntries(
     kamera();
     svg.classList.toggle('scena__svg--globus', r === 'globus');
     svg.classList.toggle('scena__svg--mapa', r === 'mapa');
-    $<HTMLElement>('[data-napoveda]').textContent = r === 'globus' ? 'Táhni myší nebo prstem a glóbus se otočí. Přiblížíš tlačítkem +, dvojklikem nebo sevřením prstů.' : 'Klikni na stát a uvidíš ho vedle Česka. Přiblížíš tlačítkem +, dvojklikem nebo sevřením prstů.';
+    $<HTMLElement>('[data-napoveda]').textContent = r === 'globus'
+      ? t('Táhni myší nebo prstem a glóbus se otočí. Přiblížíš tlačítkem +, dvojklikem nebo sevřením prstů.', 'Drag with your mouse or finger to spin the globe. Zoom with the + button, a double click or a pinch.')
+      : t('Klikni na stát a uvidíš ho vedle Česka. Přiblížíš tlačítkem +, dvojklikem nebo sevřením prstů.', 'Click a country to see it next to Czechia. Zoom with the + button, a double click or a pinch.');
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-rezim]')) b.setAttribute('aria-pressed', String(b.dataset.rezim === r));
     kresli();
   }
@@ -730,20 +734,20 @@ const czPoradi = Object.fromEntries(
     const ul = $<HTMLElement>('[data-legenda]');
     const polozky: [string, string][] = [];
     if (vrstva.id === 'epizody') {
-      polozky.push([ORANZ, 'Česko'], [NAVY, 'má díl Česko vs. svět']);
+      polozky.push([ORANZ, t('Česko', 'Czechia')], [NAVY, t('má díl Česko vs. svět', 'has a Czechia vs. the World episode')]);
     } else if (vrstva.id === 'konflikty') {
-      polozky.push([VALKA, 'válka'], ['valka26', 'válka v roce 2026 (podle zpráv)'], [KONFLIKT, 'ozbrojený konflikt'], [ZAMRZLY, 'zamrzlý konflikt']);
+      polozky.push([VALKA, t('válka', 'war')], ['valka26', t('válka v roce 2026 (podle zpráv)', 'war in 2026 (news reports)')], [KONFLIKT, t('ozbrojený konflikt', 'armed conflict')], [ZAMRZLY, t('zamrzlý konflikt', 'frozen conflict')]);
     } else {
       const f = vrstva.kratce ?? vrstva.format;
       const n = hr.length + 1;
-      polozky.push([ORANZ, 'Česko']);
+      polozky.push([ORANZ, t('Česko', 'Czechia')]);
       for (let i = 0; i < n; i++) {
-        const t = i === 0 ? `do ${f(hr[0])}` : i === n - 1 ? `nad ${f(hr[n - 2])}` : `${f(hr[i - 1])} až ${f(hr[i])}`;
-        polozky.push([barvaTridy(i), t]);
+        const txt = i === 0 ? t(`do ${f(hr[0])}`, `up to ${f(hr[0])}`) : i === n - 1 ? t(`nad ${f(hr[n - 2])}`, `over ${f(hr[n - 2])}`) : t(`${f(hr[i - 1])} až ${f(hr[i])}`, `${f(hr[i - 1])} to ${f(hr[i])}`);
+        polozky.push([barvaTridy(i), txt]);
       }
-      polozky.push(['bez', 'bez dat']);
+      polozky.push(['bez', t('bez dat', 'no data')]);
     }
-    ul.replaceChildren(...polozky.map(([b, t]) => {
+    ul.replaceChildren(...polozky.map(([b, txt]) => {
       const li = el('li');
       const tecka = el('span', 'legenda__tecka');
       tecka.style.borderRadius = '4px';
@@ -751,7 +755,7 @@ const czPoradi = Object.fromEntries(
       tecka.style.boxShadow = 'inset 0 0 0 1px color-mix(in srgb, var(--navy) 12%, transparent)';
       tecka.style.background = b === 'bez' ? 'repeating-linear-gradient(45deg, var(--bez-dat-1) 0 3px, var(--bez-dat-2) 3px 5px)'
         : b === 'valka26' ? 'repeating-linear-gradient(45deg, var(--valka) 0 4px, var(--teal) 4px 6.5px)' : b;
-      li.append(tecka, t);
+      li.append(tecka, txt);
       return li;
     }));
   }
@@ -759,17 +763,17 @@ const czPoradi = Object.fromEntries(
   // --- žebříček vedle glóbusu
   function zebricekPanel() {
     $<HTMLElement>('[data-titul]').textContent = vrstva.nazev;
-    $<HTMLElement>('[data-popis]').textContent = vrstva.popis + (vrstva.obdobi ? ` Období: ${vrstva.obdobi}.` : '');
+    $<HTMLElement>('[data-popis]').textContent = vrstva.popis + (vrstva.obdobi ? t(` Období: ${vrstva.obdobi}.`, ` Period: ${vrstva.obdobi}.`) : '');
     const zdroj = $<HTMLElement>('[data-zdroj]');
     const a = el('a', undefined, vrstva.zdroj) as HTMLAnchorElement;
     a.href = vrstva.zdrojUrl;
-    zdroj.replaceChildren('Zdroj: ', a);
+    zdroj.replaceChildren(t('Zdroj: ', 'Source: '), a);
 
     if (vrstva.id === 'konflikty') {
       czKarta.hidden = true;
-      const reel = el('a', undefined, 'reelu') as HTMLAnchorElement;
+      const reel = el('a', undefined, t('reelu', 'reel')) as HTMLAnchorElement;
       reel.href = REEL;
-      zdroj.append(`. Stav k ${STAV}, podle našeho `, reel, '.');
+      zdroj.append(t(`. Stav k ${STAV}, podle našeho `, `. As of ${datumEn(STAV)}, based on our `), reel, '.');
       seznam.replaceChildren(...STATY_PORADI.map((k) => {
         const li = el('li');
         const b = el('button') as HTMLButtonElement;
@@ -783,7 +787,7 @@ const czPoradi = Object.fromEntries(
         const stred = el('span', 'stred');
         const hlavni = k.konflikty[0];
         const dalsi = k.konflikty.length - 1;
-        stred.append(el('span', 'jm', jmeno(k.a3)), el('span', 'datum', `${urovenText(k)} · ${hlavni.nazev}${dalsi ? ` a ${dalsi} ${dalsi <= 4 ? 'další' : 'dalších'}` : ''}`));
+        stred.append(el('span', 'jm', jmeno(k.a3)), el('span', 'datum', `${urovenText(k)} · ${hlavni.nazev}${dalsi ? t(` a ${dalsi} ${dalsi <= 4 ? 'další' : 'dalších'}`, ` and ${dalsi} more`) : ''}`));
         b.append(vzorek, obrVlajka(k.a3), stred, el('span', 'hod', k.obeti ? cislo(k.obeti) : ''));
         if (k.a3 === vybrana) b.classList.add('radek--vybrany');
         li.append(b);
@@ -802,7 +806,7 @@ const czPoradi = Object.fromEntries(
         b.dataset.kod = e.a3;
         b.style.alignItems = 'start';
         const stred = el('span', 'stred');
-        stred.append(el('span', 'jm', `Díl ${e.dil}: ${e.nazev}`), el('span', 'datum', e.popis));
+        stred.append(el('span', 'jm', `${t('Díl', 'Episode')} ${e.dil}: ${e.nazev}`), el('span', 'datum', e.popis));
         b.append(el('span', 'poz', `${e.dil}.`), obrVlajka(e.a3), stred, el('span', 'hod', ''));
         if (e.a3 === vybrana) b.classList.add('radek--vybrany');
         li.append(b);
@@ -821,7 +825,7 @@ const czPoradi = Object.fromEntries(
     if (cz) {
       const txt = el('span');
       txt.style.display = 'flex'; txt.style.flexDirection = 'column';
-      txt.append(el('span', 'velke', `${cz.r}. místo`), el('span', 'male', `Česko je ${cz.r}. ${vrstva.poradiSlovo} z ${pocet(vrstva.id)}`));
+      txt.append(el('span', 'velke', t(`${cz.r}. místo`, `${radova(cz.r)} place`)), el('span', 'male', t(`Česko je ${cz.r}. ${vrstva.poradiSlovo} z ${pocet(vrstva.id)}`, `Czechia is ${radova(cz.r)} ${vrstva.poradiSlovo} of ${pocet(vrstva.id)}`)));
       czKarta.replaceChildren(obrVlajka('CZE', ''), txt, el('span', 'hodnota', vrstva.format(cz.v)));
     }
     seznam.replaceChildren(...z.map((x, i) => {
@@ -840,7 +844,7 @@ const czPoradi = Object.fromEntries(
       pruh.style.animationDelay = `${Math.min(i, 25) * 30}ms`;
       draha.append(pruh);
       stred.append(el('span', 'jm', jmeno(x.a3)), draha);
-      b.append(el('span', 'poz', `${x.r}.`), obrVlajka(x.a3), stred, el('span', 'hod', f(x.v)));
+      b.append(el('span', 'poz', t(`${x.r}.`, String(x.r))), obrVlajka(x.a3), stred, el('span', 'hod', f(x.v)));
       li.append(b);
       return li;
     }));
@@ -873,7 +877,7 @@ const czPoradi = Object.fromEntries(
     pohledStat.hidden = false;
     pohledStat.replaceChildren();
     const a3 = vybrana;
-    const zpet = el('button', 'zpet', '← Zpět na žebříček') as HTMLButtonElement;
+    const zpet = el('button', 'zpet', t('← Zpět na žebříček', '← Back to the ranking')) as HTMLButtonElement;
     zpet.type = 'button';
     zpet.addEventListener('click', () => vyber(null));
     const hlava = el('div', 'hlava');
@@ -884,9 +888,9 @@ const czPoradi = Object.fromEntries(
     if (vrstva.id === 'konflikty') {
       const box = el('div', 'hlavni');
       const n = konf?.konflikty.length ?? 0;
-      const kolik = n === 1 ? 'probíhá 1 konflikt' : n <= 4 ? `probíhají ${n} konflikty` : `probíhá ${n} konfliktů`;
-      const nadpis = konf ? urovenText(konf) : 'bez konfliktu';
-      box.append(el('strong', undefined, nadpis[0].toUpperCase() + nadpis.slice(1)), el('span', undefined, konf ? `Na území státu ${kolik}, stav k ${STAV}.` : `Podle UCDP se tu v roce 2025 nebojovalo, stav k ${STAV}.`));
+      const kolik = t(n === 1 ? 'probíhá 1 konflikt' : n <= 4 ? `probíhají ${n} konflikty` : `probíhá ${n} konfliktů`, n === 1 ? '1 conflict is going on' : `${n} conflicts are going on`);
+      const nadpis = konf ? urovenText(konf) : t('bez konfliktu', 'no conflict');
+      box.append(el('strong', undefined, nadpis[0].toUpperCase() + nadpis.slice(1)), el('span', undefined, konf ? t(`Na území státu ${kolik}, stav k ${STAV}.`, `On the country's territory ${kolik}, as of ${datumEn(STAV)}.`) : t(`Podle UCDP se tu v roce 2025 nebojovalo, stav k ${STAV}.`, `According to UCDP there was no fighting here in 2025, as of ${datumEn(STAV)}.`)));
       pohledStat.append(box);
     } else if (vrstva.id !== 'epizody') {
       const v = hodnota(vrstva.id, a3);
@@ -894,8 +898,8 @@ const czPoradi = Object.fromEntries(
       if (v !== undefined) {
         const r = poradiZeme(vrstva.id, a3)!;
         const y = rok(vrstva.id, a3);
-        box.append(el('strong', undefined, vrstva.format(v)), el('span', undefined, `${vrstva.nazev}: ${poradiText(vrstva, r)}${y ? `, rok ${y}` : ''}`));
-      } else box.append(el('strong', undefined, 'Bez dat'), el('span', undefined, `${vrstva.nazev} pro tuto zemi v datech není.`));
+        box.append(el('strong', undefined, vrstva.format(v)), el('span', undefined, `${vrstva.nazev}: ${poradiText(vrstva, r)}${y ? t(`, rok ${y}`, `, year ${y}`) : ''}`));
+      } else box.append(el('strong', undefined, t('Bez dat', 'No data')), el('span', undefined, t(`${vrstva.nazev} pro tuto zemi v datech není.`, `${vrstva.nazev}: no data for this country.`)));
       pohledStat.append(box);
     }
 
@@ -903,7 +907,7 @@ const czPoradi = Object.fromEntries(
       const box = el('div', 'konflikt');
       const hlava = el('span', 'stitek');
       hlava.innerHTML = `<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${MECE}"></path></svg>`;
-      hlava.append(vrstva.id === 'konflikty' ? 'Konflikty na území státu' : `Zrovna tu probíhá ${urovenText(konf)}`);
+      hlava.append(vrstva.id === 'konflikty' ? t('Konflikty na území státu', 'Conflicts on its territory') : t(`Zrovna tu probíhá ${urovenText(konf)}`, `Currently: ${urovenText(konf)}`));
       const ul = el('ul');
       for (const k of konf.konflikty.slice(0, 5)) {
         const li = el('li');
@@ -911,16 +915,16 @@ const czPoradi = Object.fromEntries(
         const t = el('i', 'konf-vzorek');
         t.style.background = k.rok2026 ? 'repeating-linear-gradient(45deg, var(--valka) 0 3px, var(--teal) 3px 5px)' : k.uroven === 'valka' ? VALKA : k.uroven === 'konflikt' ? KONFLIKT : ZAMRZLY;
         r.append(t, el('strong', undefined, k.nazev));
-        const info = [`${NAZEV_UROVNE[k.uroven]} od ${k.od}`, k.strany];
-        if (k.obeti) info.push(`${cislo(k.obeti)} obětí v boji za rok 2025`);
+        const info = [t(`${NAZEV_UROVNE[k.uroven]} od ${k.od}`, `${NAZEV_UROVNE[k.uroven]} since ${k.od}`), k.strany];
+        if (k.obeti) info.push(t(`${cislo(k.obeti)} obětí v boji za rok 2025`, `${cislo(k.obeti)} battle deaths in 2025`));
         li.append(r, el('span', 'k-info', info.join(' · ')));
         if (k.pozn) li.append(el('span', 'k-pozn', k.pozn));
         ul.append(li);
       }
       box.append(hlava, ul);
-      if (konf.konflikty.length > 5) box.append(el('span', 'k-pozn', `a ${konf.konflikty.length - 5} dalších`));
+      if (konf.konflikty.length > 5) box.append(el('span', 'k-pozn', t(`a ${konf.konflikty.length - 5} dalších`, `and ${konf.konflikty.length - 5} more`)));
       if (vrstva.id !== 'konflikty') {
-        const a = el('a', 'k-odkaz', 'Všechny konflikty na glóbusu →') as HTMLAnchorElement;
+        const a = el('a', 'k-odkaz', t('Všechny konflikty na glóbusu →', 'All conflicts on the globe →')) as HTMLAnchorElement;
         a.href = '#v=konflikty';
         a.addEventListener('click', (e) => { e.preventDefault(); prepniVrstvu('konflikty'); });
         box.append(a);
@@ -931,10 +935,10 @@ const czPoradi = Object.fromEntries(
     const ep = epMapa.get(a3);
     if (ep) {
       const box = el('div', 'video');
-      box.append(el('span', 'stitek', `Česko vs. svět, díl ${ep.dil}`), el('p', undefined, ep.popis));
-      const odkaz = el('a', 'tlacitko tlacitko--male tlacitko--plny', 'Přehrát díl') as HTMLAnchorElement;
+      box.append(el('span', 'stitek', t(`Česko vs. svět, díl ${ep.dil}`, `Czechia vs. the World, episode ${ep.dil}`)), el('p', undefined, ep.popis));
+      const odkaz = el('a', 'tlacitko tlacitko--male tlacitko--plny', t('Přehrát díl', 'Watch (in Czech)')) as HTMLAnchorElement;
       odkaz.href = odkazDilu(ep);
-      if (!ep.instagram) odkaz.textContent = 'Na Instagramu';
+      if (!ep.instagram) odkaz.textContent = t('Na Instagramu', 'On Instagram');
       odkaz.style.alignSelf = 'flex-start';
       box.append(odkaz);
       pohledStat.append(box);
@@ -942,19 +946,19 @@ const czPoradi = Object.fromEntries(
 
     const ul = el('ul', 'srovnani');
     if (a3 === 'CZE') {
-      pohledStat.append(el('span', 'podnadpis', 'Česko ve světových žebříčcích'));
+      pohledStat.append(el('span', 'podnadpis', t('Česko ve světových žebříčcích', 'Czechia in world rankings')));
       for (const v of SVET_VRSTVY) {
         if (ZVLASTNI.has(v.id) || v.id === 'km') continue;
         const h = hodnota(v.id, 'CZE');
         if (h === undefined) continue;
         const r = poradiZeme(v.id, 'CZE')!;
         const n = pocet(v.id);
-        ul.append(radekSrovnani(v.nazev, `${r}. ${v.poradiSlovo} z ${n}`, [['Česko', n - r + 1, v.format(h), ORANZ]]));
+        ul.append(radekSrovnani(v.nazev, poradiText(v, r), [[t('Česko', 'Czechia'), n - r + 1, v.format(h), ORANZ]]));
       }
     } else {
-      pohledStat.append(el('span', 'podnadpis', `Česko vs. ${jmeno(a3)}`));
+      pohledStat.append(el('span', 'podnadpis', `${t('Česko vs.', 'Czechia vs.')} ${jmeno(a3)}`));
       const km = hodnota('km', a3);
-      if (km !== undefined) ul.append(radekSrovnani('Vzdálenost od Prahy', 'vzdušnou čarou', [[jmeno(a3), km, `${cislo(km)} km`, NAVY]]));
+      if (km !== undefined) ul.append(radekSrovnani(t('Vzdálenost od Prahy', 'Distance from Prague'), t('vzdušnou čarou', 'as the crow flies'), [[jmeno(a3), km, `${cislo(km)} km`, NAVY]]));
       for (const v of SVET_VRSTVY) {
         if (ZVLASTNI.has(v.id) || v.id === 'km') continue;
         const cz = hodnota(v.id, 'CZE');
@@ -964,12 +968,12 @@ const czPoradi = Object.fromEntries(
         let pozn: string;
         if (v.id === 'pop' || v.id === 'area') {
           const p = x / cz;
-          pozn = p >= 1.1 ? `${cislo(p, p >= 10 ? 0 : 1)}× víc než Česko` : p <= 1 / 1.1 ? `${cislo(1 / p, 1 / p >= 10 ? 0 : 1)}× méně než Česko` : 'skoro stejně';
+          pozn = p >= 1.1 ? t(`${cislo(p, p >= 10 ? 0 : 1)}× víc než Česko`, `${cislo(p, p >= 10 ? 0 : 1)}× Czechia`) : p <= 1 / 1.1 ? t(`${cislo(1 / p, 1 / p >= 10 ? 0 : 1)}× méně než Česko`, `${cislo(1 / p, 1 / p >= 10 ? 0 : 1)}× less than Czechia`) : t('skoro stejně', 'about the same');
         } else {
           const rx = poradiZeme(v.id, a3)!, rc = poradiZeme(v.id, 'CZE')!;
-          pozn = rx === rc ? 'stejné místo' : rx < rc ? `${jmeno(a3)} je výš` : 'Česko je výš';
+          pozn = rx === rc ? t('stejné místo', 'same place') : rx < rc ? t(`${jmeno(a3)} je výš`, `${jmeno(a3)} ranks higher`) : t('Česko je výš', 'Czechia ranks higher');
         }
-        ul.append(radekSrovnani(v.nazev, pozn, [['Česko', cz, f(cz), ORANZ], [jmeno(a3), x, f(x), NAVY]]));
+        ul.append(radekSrovnani(v.nazev, pozn, [[t('Česko', 'Czechia'), cz, f(cz), ORANZ], [jmeno(a3), x, f(x), NAVY]]));
       }
     }
     pohledStat.append(ul);
@@ -977,11 +981,11 @@ const czPoradi = Object.fromEntries(
 
   // --- tooltip, otáčení a výběr
   function textTooltipu(kod: string) {
-    if (vrstva.id === 'epizody') return epMapa.has(kod) ? `${jmeno(kod)}: díl ${epMapa.get(kod)!.dil}` : jmeno(kod);
+    if (vrstva.id === 'epizody') return epMapa.has(kod) ? `${jmeno(kod)}: ${t('díl', 'episode')} ${epMapa.get(kod)!.dil}` : jmeno(kod);
     if (vrstva.id === 'konflikty') { const k = STATY.get(kod); return k ? `${jmeno(kod)}: ${urovenText(k)}` : jmeno(kod); }
     const v = hodnota(vrstva.id, kod);
-    if (v === undefined) return `${jmeno(kod)}: bez dat`;
-    return `${poradiZeme(vrstva.id, kod)}. ${jmeno(kod)}: ${vrstva.format(v)}`;
+    if (v === undefined) return `${jmeno(kod)}: ${t('bez dat', 'no data')}`;
+    return `${t(`${poradiZeme(vrstva.id, kod)}.`, `#${poradiZeme(vrstva.id, kod)}`)} ${jmeno(kod)}: ${vrstva.format(v)}`;
   }
 
   let rotace: [number, number] = [-15, -35];
@@ -1274,7 +1278,7 @@ const czPoradi = Object.fromEntries(
   const kody = new Set(zeme.map((f) => f.id).filter(Boolean));
   const polozkyStatu = Object.keys(ZEME)
     .filter((a3) => a3 !== 'EUZ' && (kody.has(a3) || hodnota('pop', a3) !== undefined))
-    .map((a3) => ({ kod: a3, nazev: jmeno(a3), vlajka: vlajka(a3), popis: epMapa.has(a3) ? `Česko vs. svět, díl ${epMapa.get(a3)!.dil}` : undefined }));
+    .map((a3) => ({ kod: a3, nazev: jmeno(a3), vlajka: vlajka(a3), popis: epMapa.has(a3) ? t(`Česko vs. svět, díl ${epMapa.get(a3)!.dil}`, `Czechia vs. the World, episode ${epMapa.get(a3)!.dil}`) : undefined }));
   naseptavac($<HTMLInputElement>('[data-hledat-stat]'), $<HTMLElement>('[data-naseptavac]'), polozkyStatu, (p) => {
     vyber(p.kod, true, true);
     if (matchMedia('(max-width: 1020px)').matches) svg.scrollIntoView({ behavior: klidne ? 'auto' : 'smooth', block: 'center' });

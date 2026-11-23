@@ -13,10 +13,13 @@
 //          ukáže jako válku 2026 (pruhy).
 // obeti: oběti v boji za rok 2025, nejlepší odhad UCDP
 
+import { dvojjazycne } from '../lib/jazyk';
+
 export type Uroven = 'valka' | 'konflikt' | 'zamrzly';
 export type Konflikt = {
   nazev: string; zeme: string[]; uroven: Uroven; od: number; strany: string;
   obeti?: number; rok2026?: boolean; pozn?: string;
+  en?: Partial<Konflikt>;
 };
 
 export const STAV = '1. 10. 2026';
@@ -26,7 +29,88 @@ export const ZDROJE = [
   { nazev: 'CFR Global Conflict Tracker (zamrzlé konflikty)', url: 'https://www.cfr.org/global-conflict-tracker' },
 ];
 
-export const KONFLIKTY: Konflikt[] = [
+
+// Anglické texty pro anglickou verzi webu (klíč = český název konfliktu). Nový konflikt sem připiš taky.
+const EN: Record<string, Partial<Konflikt>> = {
+  "Rusko–Ukrajina": {"nazev": "Russia–Ukraine", "strany": "Russia (+ North Korean troops) × Ukraine", "pozn": "The world's deadliest conflict for the third year in a row. Fighting also in the Russian border area."},
+  "Izrael–Gaza": {"nazev": "Israel–Gaza", "strany": "Israel × Hamas, PIJ", "pozn": "Formal ceasefire since 10 Oct 2025, strikes continue."},
+  "Súdán: občanská válka": {"nazev": "Sudan: civil war", "strany": "SAF army × RSF", "pozn": "Plus tens of thousands of civilian deaths after the fall of El Fasher."},
+  "DR Kongo: M23": {"nazev": "DR Congo: M23", "strany": "government × AFC/M23 (+ Rwanda)", "pozn": "The UCDP high estimate is 21,297 deaths."},
+  "Etiopie: Amhara": {"nazev": "Ethiopia: Amhara", "strany": "government × Fano"},
+  "Somálsko: aš-Šabáb": {"nazev": "Somalia: al-Shabaab", "strany": "government (+ AU mission, USA) × al-Shabaab"},
+  "Burkina Faso: JNIM": {"nazev": "Burkina Faso: JNIM", "strany": "government × JNIM"},
+  "Pákistán: TTP": {"nazev": "Pakistan: TTP", "strany": "government × TTP"},
+  "Nigérie: Islámský stát": {"nazev": "Nigeria: Islamic State", "strany": "government × ISWAP"},
+  "Myanmar: občanská válka": {"nazev": "Myanmar: civil war", "strany": "junta × NUG"},
+  "Írán–Izrael": {"nazev": "Iran–Israel", "strany": "Israel (+ USA) × Iran", "pozn": "A twelve-day war in 2025."},
+  "Haiti: gangy": {"nazev": "Haiti: gangs", "strany": "government × Viv Ansanm gangs", "pozn": "The first war in the Americas since 2005."},
+  "Mali: JNIM": {"nazev": "Mali: JNIM", "strany": "government (+ Russia) × JNIM"},
+  "Írán: Balúčistán": {"nazev": "Iran: Baluchistan", "strany": "government × Jaish al-Adl"},
+  "Irák: Islámský stát": {"nazev": "Iraq: Islamic State", "strany": "government (+ France, UK, USA) × IS"},
+  "Izrael–Sýrie": {"nazev": "Israel–Syria", "strany": "Israel × Syria"},
+  "Izrael–Jemen": {"nazev": "Israel–Yemen", "strany": "Israel × Houthis"},
+  "Izrael–Hizballáh": {"nazev": "Israel–Hezbollah", "strany": "Israel × Hezbollah"},
+  "Sýrie: Asadovi loajalisté": {"nazev": "Syria: Assad loyalists", "strany": "government × Military Council for the Liberation of Syria"},
+  "Sýrie: Islámský stát": {"nazev": "Syria: Islamic State", "strany": "government (+ USA) × IS"},
+  "Sýrie: Rojava": {"nazev": "Syria: Rojava", "strany": "government (+ Turkey) × SDF"},
+  "Turecko: Kurdistán": {"nazev": "Turkey: Kurdistan", "strany": "government × PKK", "pozn": "The PKK announced its dissolution in May 2025."},
+  "Rudé moře": {"nazev": "Red Sea", "strany": "USA, UK and others × Houthis"},
+  "Jemen: vláda": {"nazev": "Yemen: government", "strany": "Houthis × Presidential Council (+ Saudi Arabia, UAE)"},
+  "Jemen: Jižní Jemen": {"nazev": "Yemen: South Yemen", "strany": "Houthis × STC"},
+  "Afghánistán: NRF": {"nazev": "Afghanistan: NRF", "strany": "Taliban × NRF"},
+  "Afghánistán: Islámský stát": {"nazev": "Afghanistan: Islamic State", "strany": "Taliban × IS (ISKP)"},
+  "Afghánistán–Pákistán": {"nazev": "Afghanistan–Pakistan", "strany": "Pakistan × Afghanistan"},
+  "Kambodža–Thajsko": {"nazev": "Cambodia–Thailand", "strany": "Cambodia × Thailand", "pozn": "Border dispute, active for the first time since 2011."},
+  "Indie–Pákistán": {"nazev": "India–Pakistan", "strany": "India × Pakistan", "pozn": "Clash in May 2025."},
+  "Indie: maoisté": {"nazev": "India: Maoists", "strany": "government × CPI-Maoist"},
+  "Indie: Kašmír": {"nazev": "India: Kashmir", "strany": "government × Kashmiri insurgents"},
+  "Indie: severovýchod": {"nazev": "India: Northeast", "strany": "government × UNLFW"},
+  "Indonésie: Západní Papua": {"nazev": "Indonesia: West Papua", "strany": "government × OPM"},
+  "Myanmar: Arakan": {"nazev": "Myanmar: Arakan", "strany": "junta × Arakan Army"},
+  "Myanmar: Kačjinsko": {"nazev": "Myanmar: Kachin", "strany": "junta × KIO"},
+  "Myanmar: Karenové": {"nazev": "Myanmar: Karen", "strany": "junta × KNU"},
+  "Myanmar: Karenni": {"nazev": "Myanmar: Karenni", "strany": "junta × KNPP"},
+  "Pákistán: Balúčistán": {"nazev": "Pakistan: Baluchistan", "strany": "government × BRAS"},
+  "Pákistán: Islámský stát": {"nazev": "Pakistan: Islamic State", "strany": "government × IS"},
+  "Filipíny: komunisté": {"nazev": "Philippines: communists", "strany": "government × CPP (NPA)"},
+  "Thajsko: Patani": {"nazev": "Thailand: Patani", "strany": "government × Patani insurgents"},
+  "Angola: Cabinda": {"nazev": "Angola: Cabinda", "strany": "government × FLEC-FAC"},
+  "Benin: JNIM": {"nazev": "Benin: JNIM", "strany": "government × JNIM"},
+  "Burkina Faso: Islámský stát": {"nazev": "Burkina Faso: Islamic State", "strany": "government × IS"},
+  "Kamerun: Ambazonie": {"nazev": "Cameroon: Ambazonia", "strany": "government × Ambazonian separatists"},
+  "Kamerun: Boko Haram": {"nazev": "Cameroon: Boko Haram", "strany": "government (+ Chad) × Boko Haram"},
+  "Kamerun: Islámský stát": {"nazev": "Cameroon: Islamic State", "strany": "government (+ Nigeria) × IS"},
+  "Středoafrická republika": {"nazev": "Central African Republic", "strany": "government (+ MINUSCA, Russian Africa Corps) × CPC"},
+  "DR Kongo: Islámský stát": {"nazev": "DR Congo: Islamic State", "strany": "government (+ Uganda) × IS (ADF)"},
+  "Etiopie: Oromie": {"nazev": "Ethiopia: Oromia", "strany": "government × OLA"},
+  "Keňa: aš-Šabáb": {"nazev": "Kenya: al-Shabaab", "strany": "government × al-Shabaab"},
+  "Mali: Islámský stát": {"nazev": "Mali: Islamic State", "strany": "government (+ Russia) × IS"},
+  "Mali: Azavad": {"nazev": "Mali: Azawad", "strany": "government (+ Russia) × FLA (Tuareg)"},
+  "Mosambik: Islámský stát": {"nazev": "Mozambique: Islamic State", "strany": "government (+ Rwanda) × IS"},
+  "Mosambik: Naparama": {"nazev": "Mozambique: Naparama", "strany": "government × Naparama"},
+  "Niger: JNIM": {"nazev": "Niger: JNIM", "strany": "government × JNIM"},
+  "Niger: Islámský stát": {"nazev": "Niger: Islamic State", "strany": "government × IS"},
+  "Nigérie: Boko Haram": {"nazev": "Nigeria: Boko Haram", "strany": "government (+ Chad, Niger) × Boko Haram"},
+  "Nigérie: Biafra": {"nazev": "Nigeria: Biafra", "strany": "government × IPOB"},
+  "Rwanda: FDLR": {"nazev": "Rwanda: FDLR", "strany": "government × FDLR", "pozn": "Fighting mostly on the territory of DR Congo."},
+  "Somálsko: Islámský stát": {"nazev": "Somalia: Islamic State", "strany": "government (+ USA) × IS"},
+  "Jižní Súdán": {"nazev": "South Sudan", "strany": "government × SPLM/A-IO"},
+  "Togo: JNIM": {"nazev": "Togo: JNIM", "strany": "government × JNIM"},
+  "Kolumbie": {"nazev": "Colombia", "strany": "government × ELN, FARC-EMC"},
+  "Korejský poloostrov": {"nazev": "Korean Peninsula", "strany": "North Korea × South Korea (+ USA)", "pozn": "Armistice from 1953, a peace treaty was never signed."},
+  "Kypr": {"nazev": "Cyprus", "strany": "Republic of Cyprus × Northern Cyprus (+ Turkey)", "pozn": "The island is divided by a UN buffer zone."},
+  "Podněstří": {"nazev": "Transnistria", "strany": "Moldova × separatists (+ Russian troops)"},
+  "Abcházie a Jižní Osetie": {"nazev": "Abkhazia and South Ossetia", "strany": "Georgia × separatists (+ Russia)", "pozn": "War in 2008."},
+  "Kosovo–Srbsko": {"nazev": "Kosovo–Serbia", "strany": "Kosovo × Serbia", "pozn": "War in 1998–1999, tensions persist."},
+  "Indie–Čína: himálajská hranice": {"nazev": "India–China: Himalayan border", "strany": "India × China", "pozn": "Border dispute in Ladakh, the last major clash in the Galwan Valley in 2020."},
+  "Západní Sahara": {"nazev": "Western Sahara", "strany": "Morocco × Polisario", "pozn": "The 1991 ceasefire collapsed in 2020."},
+  "Válka USA a Izraele s Íránem": {"nazev": "US and Israeli war with Iran", "strany": "USA, Israel × Iran", "pozn": "Since 28 Feb 2026, ceasefire on 8 Apr, fighting resumed on 8 Jul."},
+  "Válka v Libanonu": {"nazev": "War in Lebanon", "strany": "Israel × Hezbollah", "pozn": "Since 2 Mar 2026, formally a temporary ceasefire since 16 Apr."},
+  "Pákistán–Afghánistán: otevřená válka": {"nazev": "Pakistan–Afghanistan: open war", "strany": "Pakistan × Taliban", "pozn": "Pakistan declared open war on 27 Feb 2026."},
+  "Jemen: obnovená válka": {"nazev": "Yemen: renewed war", "strany": "Houthis × government (+ Saudi Arabia)", "pozn": "Since July 2026, Saudi air strikes."},
+};
+
+export const KONFLIKTY: Konflikt[] = ([
   // --- války (UCDP 2025)
   { nazev: 'Rusko–Ukrajina', zeme: ['UKR'], uroven: 'valka', od: 2022, strany: 'Rusko (+ vojáci KLDR) × Ukrajina', obeti: 94741, pozn: 'Nejsmrtelnější konflikt světa třetí rok po sobě. Boje i v ruském příhraničí.' },
   { nazev: 'Izrael–Gaza', zeme: ['PSE', 'ISR'], uroven: 'valka', od: 2023, strany: 'Izrael × Hamás, PIJ', obeti: 14434, pozn: 'Formální příměří od 10. 10. 2025, údery pokračují.' },
@@ -110,10 +194,10 @@ export const KONFLIKTY: Konflikt[] = [
   { nazev: 'Válka v Libanonu', zeme: ['LBN'], uroven: 'valka', od: 2026, strany: 'Izrael × Hizballáh', rok2026: true, pozn: 'Od 2. 3. 2026, formálně dočasné příměří od 16. 4.' },
   { nazev: 'Pákistán–Afghánistán: otevřená válka', zeme: ['AFG', 'PAK'], uroven: 'valka', od: 2026, strany: 'Pákistán × Tálibán', rok2026: true, pozn: 'Pákistán vyhlásil otevřenou válku 27. 2. 2026.' },
   { nazev: 'Jemen: obnovená válka', zeme: ['YEM'], uroven: 'valka', od: 2026, strany: 'Húsíové × vláda (+ Saúdská Arábie)', rok2026: true, pozn: 'Od července 2026, saúdské nálety.' },
-];
+] as Konflikt[]).map((k) => dvojjazycne({ ...k, en: EN[k.nazev] }));
 
 const PORADI: Record<Uroven, number> = { valka: 0, konflikt: 1, zamrzly: 2 };
-export const NAZEV_UROVNE: Record<Uroven, string> = { valka: 'válka', konflikt: 'ozbrojený konflikt', zamrzly: 'zamrzlý konflikt' };
+export const NAZEV_UROVNE: Record<Uroven, string> = dvojjazycne({ valka: 'válka', konflikt: 'ozbrojený konflikt', zamrzly: 'zamrzlý konflikt', en: { valka: 'war', konflikt: 'armed conflict', zamrzly: 'frozen conflict' } } as Record<Uroven, string>);
 
 export type StatVKonfliktu = { a3: string; uroven: Uroven; rok2026: boolean; konflikty: Konflikt[]; obeti: number };
 

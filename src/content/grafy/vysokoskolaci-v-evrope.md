@@ -40,6 +40,16 @@ polozky:
   - { nazev: "Finsko", hodnota: 38.2 }
   - { nazev: "Slovensko", hodnota: 36.3 }
   - { nazev: "Česko", hodnota: 36.0, kategorie: "Česko" }
+en:
+  titul: "University graduates in Europe"
+  perex: "36.0% of Czechs aged 25 to 34 have a university degree. That is 24th place out of 27 EU countries; the EU average is 45%."
+  popisGrafu: "Share of people aged 25 to 34 with a university degree, 2025"
+  metodika: "Share of people aged 25 to 34 with tertiary education (ISCED 5–8) according to the Labour Force Survey. The trend over time shows all 27 EU countries from 2004 to 2025, with data downloaded from Eurostat on 9 Oct 2026 (the source last updated it on 10 Sep 2026, which changed Luxembourg's 2025 figure from 65.0 to 65.2%). The series has methodological breaks in 2011, 2014 and 2021. In 2025, only Hungary, Italy and Romania are below Czechia."
+  polozky: ["Ireland", "Luxembourg", "Lithuania", "Cyprus", "Netherlands", "France", "Sweden", "Belgium", "Denmark", "Spain", "Malta", "Poland", "Latvia", "Estonia", "Austria", "Greece", "Slovenia", "Portugal", "Croatia", "Bulgaria", "Germany", "Finland", "Slovakia", "Czechia"]
+  text: |
+    The share of young Czechs with a university degree has almost tripled in twenty years, from 12.9% in 2004 to 36.0% in 2025. Even so, Czechia is still below the EU average.
+
+    Ireland is highest with 66.8%. Slovakia has 36.3%, just 0.3 percentage points more than Czechia.
 ---
 
 Podíl mladých Čechů s vysokou školou se za dvacet let skoro ztrojnásobil, z 12,9 % v roce 2004 na 36,0 % v roce 2025. Přesto je Česko pořád pod průměrem EU.

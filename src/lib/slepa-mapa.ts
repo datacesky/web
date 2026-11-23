@@ -12,6 +12,7 @@
 import { geoNaturalEarth1, geoNaturalEarth1Raw, geoDistance } from 'd3-geo';
 import { pruzina, setrvacnost, merickoRychlosti } from './pohyb';
 import { barva } from './tema';
+import { t } from './jazyk';
 
 /** 0 = ještě nehádaný, 1–3 = nalezen na tolikátý pokus, 4 = nenalezen */
 export type StavStatu = 0 | 1 | 2 | 3 | 4;
@@ -589,7 +590,10 @@ export function slepaMapa(obal: HTMLElement, o: Volby) {
       const km = geoDistance(a, b) * 6371;
       // Směr podle toho, kam se hráč na mapě dívá (ne podle ortodromy, ta by z Kanady do Konga vedla „na severovýchod“)
       const azimut = ((Math.atan2(bx - mx, my - by) * 180) / Math.PI + 360) % 360;
-      const SMERY = ['severně', 'severovýchodně', 'východně', 'jihovýchodně', 'jižně', 'jihozápadně', 'západně', 'severozápadně'];
+      const SMERY = t(
+        ['severně', 'severovýchodně', 'východně', 'jihovýchodně', 'jižně', 'jihozápadně', 'západně', 'severozápadně'],
+        ['north', 'north-east', 'east', 'south-east', 'south', 'south-west', 'west', 'north-west'],
+      );
       return { km, smer: SMERY[Math.round(azimut / 45) % 8] };
     },
     /** Obdélník mapy, který zabírají dané státy (bez obřích přesahů) */

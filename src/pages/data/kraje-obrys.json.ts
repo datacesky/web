@@ -1,6 +1,6 @@
 // Obrys krajů v zeměpisných souřadnicích pro mapu supermarketů: ukáže se, jen když se nenačte podklad mapy.
 // Vzniká z SVG mapy Česka (src/data/kraje.json) zpětným přepočtem projekce.
-import geo from '../../data/kraje.json';
+import { geo } from '../../lib/kraje';
 import podklad from '../../data/cesko-mapa.json';
 
 export function GET() {

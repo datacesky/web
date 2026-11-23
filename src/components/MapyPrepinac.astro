@@ -2,17 +2,18 @@
 // Přepínač Svět / Česko nahoře na stránkách Svět a Mapa Česka.
 // Na telefonu je Mapa Česka ve spodní liště schovaná pod Světem, tudy se na ni přepíná.
 interface Props { aktivni: 'svet' | 'cesko' }
+import { t, odkaz } from '../lib/jazyk';
 const { aktivni } = Astro.props;
 const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11.5 3a17 17 0 0 0 0 18 M12.5 3a17 17 0 0 1 0 18';
 const MAPA = 'M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z M9 4v13 M15 7v13';
 ---
 
-<nav class="mapy-prepinac" aria-label="Svět, nebo Česko">
-  <a href="/svet/" aria-current={aktivni === 'svet' ? 'page' : undefined}>
-    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={GLOBUS} /></svg>Svět
+<nav class="mapy-prepinac" aria-label={t('Svět, nebo Česko', 'World or Czechia')}>
+  <a href={odkaz('/svet/')} aria-current={aktivni === 'svet' ? 'page' : undefined}>
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={GLOBUS} /></svg>{t('Svět', 'World')}
   </a>
-  <a href="/mapa/" aria-current={aktivni === 'cesko' ? 'page' : undefined}>
-    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={MAPA} /></svg>Česko
+  <a href={odkaz('/mapa/')} aria-current={aktivni === 'cesko' ? 'page' : undefined}>
+    <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={MAPA} /></svg>{t('Česko', 'Czechia')}
   </a>
 </nav>
 

@@ -1,0 +1,12 @@
+---
+// Anglická verze grafů: jen grafy s blokem `en:` (mapa supermarketů zůstává jen česky).
+import { getCollection } from 'astro:content';
+import Stranka from '../../grafy/[slug].astro';
+import { maAnglictinu } from '../../../lib/grafy';
+
+export async function getStaticPaths() {
+  const grafy = (await getCollection('grafy')).filter(maAnglictinu);
+  return grafy.map((graf) => ({ params: { slug: graf.id }, props: { graf } }));
+}
+---
+<Stranka {...Astro.props} />

@@ -1,4 +1,5 @@
 ---
+import { t } from '../../lib/jazyk';
 // Statický glóbus pro úvodní stránku: Česko oranžově, země ze série Česko vs. svět modře,
 // oblouky z Prahy ke každé z nich. Vykreslí se už při sestavení webu, bez JavaScriptu. Je vidět, než se
 // načte živý glóbus (src/lib/globus.ts), který ho pak plynule nahradí, a když JavaScript nejde.
@@ -35,7 +36,7 @@ const oblouky = epizody
 const [px, py] = proj(PRAHA)!;
 ---
 
-<svg class="hg" viewBox="0 0 600 640" role="img" aria-label="Glóbus: Česko a země ze série Česko vs. svět">
+<svg class="hg" viewBox="0 0 600 640" role="img" aria-label={t('Glóbus: Česko a země ze série Česko vs. svět', 'Globe: Czechia and the countries from Czechia vs. the World')}>
   <defs>
     <radialGradient id="hg-more" cx="40%" cy="34%" r="72%">
       <stop offset="0%" style="stop-color: var(--globus-1);" />

@@ -25,7 +25,9 @@ const RUST = new THREE.Color('#F08829');
 const POKLES = new THREE.Color('#6E7C96');
 const DESKA = 5;
 const CX = 500, CZ = 289;
-const fmt = (v: number, d = 0) => new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v).replace('-', '−');
+const EN = typeof document !== 'undefined' && document.documentElement.lang === 'en';
+const tt = <T,>(cs: T, en: T) => (EN ? en : cs);
+const fmt = (v: number, d = 0) => new Intl.NumberFormat(EN ? 'en-GB' : 'cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v).replace('-', '−');
 
 // "M1,2L3,4Z M5,6…" → kruhy bodů
 function kruhy(d: string): [number, number][][] {
@@ -66,12 +68,16 @@ const kvantily = (h: number[]) => {
 };
 const trida = (v: number, hr: number[]) => { let i = 0; while (i < hr.length && v > hr[i]) i++; return i; };
 const plynule = (t: number) => 1 - Math.pow(1 - t, 3);
-const KRATCE: Record<string, string> = {
+const KRATCE: Record<string, string> = EN ? {
+  praha: 'Prague', stredocesky: 'Central Bohemia', jihocesky: 'South Bohemia', plzensky: 'Plzeň', karlovarsky: 'Karlovy Vary', ustecky: 'Ústí',
+  liberecky: 'Liberec', kralovehradecky: 'Hradec Králové', pardubicky: 'Pardubice', vysocina: 'Vysočina', jihomoravsky: 'South Moravia',
+  olomoucky: 'Olomouc', zlinsky: 'Zlín', moravskoslezsky: 'Moravia-Silesia',
+} : {
   praha: 'Praha', stredocesky: 'Středočeský', jihocesky: 'Jihočeský', plzensky: 'Plzeňský', karlovarsky: 'Karlovarský', ustecky: 'Ústecký',
   liberecky: 'Liberecký', kralovehradecky: 'Královéhradecký', pardubicky: 'Pardubický', vysocina: 'Vysočina', jihomoravsky: 'Jihomoravský',
   olomoucky: 'Olomoucký', zlinsky: 'Zlínský', moravskoslezsky: 'Moravskoslezský',
 };
-const fmtKratce = (v: number, d: number) => (Math.abs(v) >= 1e6 ? `${fmt(v / 1e6, 2)} mil.` : Math.abs(v) >= 1e4 ? `${fmt(v / 1e3, 0)} tis.` : fmt(v, d));
+const fmtKratce = (v: number, d: number) => (Math.abs(v) >= 1e6 ? `${fmt(v / 1e6, 2)}${tt(' mil.', ' M')}` : Math.abs(v) >= 1e4 ? `${fmt(v / 1e3, 0)}${tt(' tis.', 'k')}` : fmt(v, d));
 
 export function spust(scena: HTMLElement, platno: HTMLCanvasElement, data: Data3D, vrstvy: VrstvaKraju[], naInfo: (i: Info, x: number, y: number) => void) {
   const klid = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -408,24 +414,24 @@ export function spust(scena: HTMLElement, platno: HTMLCanvasElement, data: Data3
       if (i < 0) return null;
       const [jm, okres] = data.obce.n[i].split('|');
       const p = data.obce.p[i];
-      const radky = [`${fmt(p[ri])} obyvatel (${rok})`];
+      const radky = [tt(`${fmt(p[ri])} obyvatel (${rok})`, `${fmt(p[ri])} people (${rok})`)];
       if (p[0] && rok !== roky[0]) {
         const z = p[ri] - p[0];
-        radky.push(`${z > 0 ? '+' : ''}${fmt(z)} od roku ${roky[0]} (${z > 0 ? '+' : ''}${fmt((z / p[0]) * 100, 1)} %)`);
+        radky.push(tt(`${z > 0 ? '+' : ''}${fmt(z)} od roku ${roky[0]} (${z > 0 ? '+' : ''}${fmt((z / p[0]) * 100, 1)} %)`, `${z > 0 ? '+' : ''}${fmt(z)} since ${roky[0]} (${z > 0 ? '+' : ''}${fmt((z / p[0]) * 100, 1)}%)`));
       }
-      return { titul: okres && okres !== jm ? `${jm} · okres ${okres}` : jm, radky };
+      return { titul: okres && okres !== jm ? tt(`${jm} · okres ${okres}`, `${jm} · ${okres} district`) : jm, radky };
     }
     if (zvyrazneno >= 0) { zvyrazneno = -1; obarviObce(); pozadej(); }
     if (rezim === 'hustota') {
       const h = paprsek.intersectObject(bunky)[0];
       if (h?.instanceId === undefined) return null;
-      return { titul: `Čtverec ${fmt(data.meta.bunka_km, 0)} × ${fmt(data.meta.bunka_km, 0)} km`, radky: [`${fmt(data.mrizka.hustota[h.instanceId])} obyvatel na km² (${roky[roky.length - 1]})`] };
+      return { titul: tt(`Čtverec ${fmt(data.meta.bunka_km, 0)} × ${fmt(data.meta.bunka_km, 0)} km`, `Square ${fmt(data.meta.bunka_km, 0)} × ${fmt(data.meta.bunka_km, 0)} km`), radky: [tt(`${fmt(data.mrizka.hustota[h.instanceId])} obyvatel na km² (${roky[roky.length - 1]})`, `${fmt(data.mrizka.hustota[h.instanceId])} people per km² (${roky[roky.length - 1]})`)] };
     }
     const h = paprsek.intersectObjects(krajeMesh)[0];
     if (!h) return null;
     const m = h.object as THREE.Mesh;
     const v = vrstva.hodnoty[m.userData.id];
-    return { titul: m.userData.nazev, radky: [`${vrstva.nazev}: ${fmt(v, vrstva.desetinna ?? 0)}${vrstva.jednotka ? ' ' + vrstva.jednotka : ''}`, vrstva.obdobi] };
+    return { titul: EN ? KRATCE[m.userData.id] ?? m.userData.nazev : m.userData.nazev, radky: [`${vrstva.nazev}: ${fmt(v, vrstva.desetinna ?? 0)}${vrstva.jednotka ? ' ' + vrstva.jednotka : ''}`, vrstva.obdobi] };
   }
   let cekajici: PointerEvent | null = null;
   platno.addEventListener('pointermove', (e) => {

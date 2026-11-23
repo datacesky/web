@@ -1,4 +1,5 @@
 ---
+import { t } from '../../lib/jazyk';
 // Rozcestník na kraji obrazovky (jen na širokém počítači): tečka za každou část stránky,
 // aktivní je protažená do oranžové. Po najetí myší ukáže názvy, klik dojede na místo.
 interface Props {
@@ -7,7 +8,7 @@ interface Props {
 const { polozky } = Astro.props;
 ---
 
-<nav class="rozcestnik" aria-label="Části stránky" data-rozcestnik>
+<nav class="rozcestnik" aria-label={t('Části stránky', 'Page sections')} data-rozcestnik>
   <ol>
     {polozky.map((p) => (
       <li><a href={`#${p.id}`} data-cil={p.id}><span class="rozcestnik__nazev">{p.nazev}</span><i aria-hidden="true"></i></a></li>

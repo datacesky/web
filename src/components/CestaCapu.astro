@@ -4,7 +4,24 @@
 import { geoMercator, geoPath } from 'd3-geo';
 import { feature } from 'topojson-client';
 import svet from '../data/svet.json';
-import capi from '../data/capi.json';
+import capiCs from '../data/capi.json';
+import capiEn from '../data/capi-en.json';
+import { t, jeEn, datumEn, odkaz } from '../lib/jazyk';
+import { ZEME } from '../lib/svet';
+
+// Anglická verze: místa, zimoviště a druhy z src/data/capi-en.json, data ve tvaru „14 Sep 1995“
+const en = jeEn();
+const P = capiEn.preklady as Record<string, string>;
+const pr = (x: string) => (en ? P[x] ?? x : x);
+const capi = {
+  zdroj: en ? capiEn.zdroj : capiCs.zdroj,
+  pozn: en ? capiEn.pozn : capiCs.pozn,
+  ptaci: capiCs.ptaci.map((b) => ({
+    ...b, druh: pr(b.druh), domov: pr(b.domov), zimoviste: b.zimoviste.map(pr),
+    body: b.body.map((x) => ({ ...x, nazev: pr(x.nazev), datum: en ? datumEn(x.datum) : x.datum })),
+  })),
+};
+const JMENO_A2 = new Map(Object.values(ZEME).map((z) => [z[1], z[0]]));
 
 const REEL = 'https://www.instagram.com/reel/Deb-U4ZBFvc/';
 const DNU = 302;
@@ -17,35 +34,35 @@ const H = Math.round(by1 - by0);
 const [tx, ty] = proj.translate();
 proj.translate([tx, ty - by0]).clipExtent([[0, 0], [W, H]]);
 const zeme = ((feature(svet.topo as any, (svet.topo as any).objects.countries) as any).features as any[])
-  .map((f) => ({ a2: f.properties.a2 as string, n: f.properties.n as string, d: cesta(f) ?? '' }))
+  .map((f) => ({ a2: f.properties.a2 as string, n: (JMENO_A2.get(f.properties.a2) ?? f.properties.n) as string, d: cesta(f) ?? '' }))
   .filter((z) => z.d && z.d.length > 10);
 const p = (lat: number, lon: number) => proj([lon, lat])!.map((v) => Math.round(v * 10) / 10);
 const ptaci = capi.ptaci.map((b) => ({ ...b, body: b.body.map((x) => ({ ...x, xy: p(x.lat, x.lon) })) }));
 const BARVA: Record<string, string> = { zapad: 'var(--orange)', vychod: 'var(--navy)', odhad: 'var(--teal)' };
-const MESICE = ['srp', 'zář', 'říj', 'lis', 'pro', 'led', 'úno', 'bře', 'dub', 'kvě'];
+const MESICE = t(['srp', 'zář', 'říj', 'lis', 'pro', 'led', 'úno', 'bře', 'dub', 'kvě'], ['Aug', 'Sep', 'Oct', 'Nov', 'Dec', 'Jan', 'Feb', 'Mar', 'Apr', 'May']);
 const ZACATKY = [0, 31, 61, 92, 122, 153, 184, 212, 243, 273];
 // úseky pro kalendář: mezi sousedními body, barva podle fáze
 const useky = (b: (typeof ptaci)[number]) => b.body.slice(1).map((x, i) => ({
   od: b.body[i].d, do: x.d, faze: x.faze === 'winter' && b.body[i].faze === 'winter' ? 'zima' : 'cesta', gap: x.gap,
 })).filter((u) => u.do > u.od);
-const konecText: Record<string, string> = { domov: 'zpět doma', ztracen: 'vysílačka utichla', uhynul: 'uhynul' };
+const konecText: Record<string, string> = t({ domov: 'zpět doma', ztracen: 'vysílačka utichla', uhynul: 'uhynul' }, { domov: 'back home', ztracen: 'transmitter went silent', uhynul: 'died' });
 const data = JSON.stringify({ ptaci: ptaci.map((b) => ({ k: b.klic, j: b.jmeno, s: b.strana, konec: b.konec, body: b.body.map((x) => [x.xy[0], x.xy[1], x.d, x.faze === 'winter' ? 1 : 0, x.gap ? 1 : 0, x.a2]) })) });
 ---
 
 <section class="obal sekce--mala sloupec cc" id="capi" style="gap: 1.25rem; --obal: 1320px;" data-capi={data}>
   <div class="cc__hlava">
     <div class="sloupec" style="gap: 0.5rem; max-width: 64ch;">
-      <span class="nadhlavi">Cesty na mapě · nově</span>
-      <h2 class="cc__titul">Kam letí čeští čápi na zimu</h2>
-      <p class="perex">Satelitní vysílačky ukázaly, že čápi ze stejné části Čech letí na zimu opačnými směry. Jedni přes Gibraltar do západní Afriky, druzí přes Izrael až do Etiopie. Devět čápů z let 1995 až 2021 tu letí v jednom kalendáři od srpna do května.</p>
+      <span class="nadhlavi">{t('Cesty na mapě · nově', 'Journeys on the map · new')}</span>
+      <h2 class="cc__titul">{t('Kam letí čeští čápi na zimu', 'Where Czech storks fly for the winter')}</h2>
+      <p class="perex">{t('Satelitní vysílačky ukázaly, že čápi ze stejné části Čech letí na zimu opačnými směry. Jedni přes Gibraltar do západní Afriky, druzí přes Izrael až do Etiopie. Devět čápů z let 1995 až 2021 tu letí v jednom kalendáři od srpna do května.', 'Satellite transmitters showed that storks from the same part of Bohemia fly in opposite directions for the winter. Some cross Gibraltar to West Africa, others fly over Israel all the way to Ethiopia. Nine storks from 1995 to 2021 fly here in one calendar from August to May.')}</p>
     </div>
-    <a class="odkaz-dal" href={REEL}>Video na Instagramu</a>
+    <a class="odkaz-dal" href={REEL}>{t('Video na Instagramu', 'Video on Instagram')}</a>
   </div>
 
   <div class="cc__mrizka">
     <div class="cc__mapa-karta">
       <div class="cc__mapa">
-        <svg viewBox={`0 0 ${W} ${H}`} class="cc-svg" role="img" aria-label="Mapa Evropy a Afriky s trasami čápů" data-cc-svg>
+        <svg viewBox={`0 0 ${W} ${H}`} class="cc-svg" role="img" aria-label={t('Mapa Evropy a Afriky s trasami čápů', 'Map of Europe and Africa with the storks’ routes')} data-cc-svg>
           <rect width={W} height={H} class="cc-more" />
           <g class="cc-zeme">
             {zeme.map((z) => <path d={z.d} data-a2={z.a2} class:list={{ 'je-cesko': z.a2 === 'cz' }}><title>{z.n}</title></path>)}
@@ -58,20 +75,20 @@ const data = JSON.stringify({ ptaci: ptaci.map((b) => ({ k: b.klic, j: b.jmeno, 
           <g data-cc-ulet aria-hidden="true"></g>
           <g data-cc-ptaci></g>
         </svg>
-        <div class="cc__datum" aria-live="off"><span data-cc-datum>1. srpna</span><small data-cc-pocet>Všichni jsou zatím doma</small></div>
-        <ul class="cc__legenda" aria-label="Legenda">
-          <li><i style="background: var(--orange);"></i>Západní trasa přes Gibraltar</li>
-          <li><i style="background: var(--navy);"></i>Východní trasa přes Izrael</li>
-          <li><i class="cc__leg-odhad"></i>Trasa je odhad</li>
-          <li><i class="cc__leg-signal"></i>Bez signálu</li>
+        <div class="cc__datum" aria-live="off"><span data-cc-datum>{t('1. srpna', '1 August')}</span><small data-cc-pocet>{t('Všichni jsou zatím doma', 'Everyone is still at home')}</small></div>
+        <ul class="cc__legenda" aria-label={t('Legenda', 'Legend')}>
+          <li><i style="background: var(--orange);"></i>{t('Západní trasa přes Gibraltar', 'Western route via Gibraltar')}</li>
+          <li><i style="background: var(--navy);"></i>{t('Východní trasa přes Izrael', 'Eastern route via Israel')}</li>
+          <li><i class="cc__leg-odhad"></i>{t('Trasa je odhad', 'Estimated route')}</li>
+          <li><i class="cc__leg-signal"></i>{t('Bez signálu', 'No signal')}</li>
         </ul>
       </div>
       <div class="cc__ovladani">
-        <button type="button" class="cc__prehrat" data-cc-prehrat aria-label="Přehrát sezónu">
+        <button type="button" class="cc__prehrat" data-cc-prehrat aria-label={t('Přehrát sezónu', 'Play the season')}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>
         </button>
         <div class="cc__osa">
-          <input type="range" min="0" max={DNU} step="0.5" value="0" data-cc-posuvnik aria-label="Den sezóny" />
+          <input type="range" min="0" max={DNU} step="0.5" value="0" data-cc-posuvnik aria-label={t('Den sezóny', 'Day of the season')} />
           <div class="cc__mesice" aria-hidden="true">{MESICE.map((m, i) => <span style={`left: ${(ZACATKY[i] / DNU) * 100}%;`}>{m}</span>)}</div>
         </div>
       </div>
@@ -79,20 +96,20 @@ const data = JSON.stringify({ ptaci: ptaci.map((b) => ({ k: b.klic, j: b.jmeno, 
 
     <aside class="cc__panel">
       <ul class="cc__cisla">
-        <li><strong data-cc-n="doma">9</strong><span>v Česku</span></li>
-        <li><strong data-cc-n="cesta">0</strong><span>na cestě</span></li>
-        <li><strong data-cc-n="zima">0</strong><span>na zimovišti</span></li>
-        <li><strong data-cc-n="ztraceno">0</strong><span>nevrátili se</span></li>
+        <li><strong data-cc-n="doma">9</strong><span>{t('v Česku', 'in Czechia')}</span></li>
+        <li><strong data-cc-n="cesta">0</strong><span>{t('na cestě', 'on the way')}</span></li>
+        <li><strong data-cc-n="zima">0</strong><span>{t('na zimovišti', 'wintering')}</span></li>
+        <li><strong data-cc-n="ztraceno">0</strong><span>{t('nevrátili se', 'did not return')}</span></li>
       </ul>
       <div class="cc__detail" data-cc-detail aria-live="polite">
-        <span class="cc__maly">Devět čápů, šest návratů</span>
-        <strong class="cc__jmeno">Klepni na čápa</strong>
-        <p>V kalendáři pod mapou nebo přímo na mapě. Ukážu jeho trasu, zimoviště a všechny zaznamenané polohy.</p>
+        <span class="cc__maly">{t('Devět čápů, šest návratů', 'Nine storks, six returns')}</span>
+        <strong class="cc__jmeno">{t('Klepni na čápa', 'Tap a stork')}</strong>
+        <p>{t('V kalendáři pod mapou nebo přímo na mapě. Ukážu jeho trasu, zimoviště a všechny zaznamenané polohy.', 'In the calendar below the map or right on the map. You will see its route, wintering grounds and every recorded position.')}</p>
       </div>
     </aside>
   </div>
 
-  <div class="cc__kalendar" role="list" aria-label="Kalendář čápů">
+  <div class="cc__kalendar" role="list" aria-label={t('Kalendář čápů', 'Stork calendar')}>
     <div class="cc__kal-osa" aria-hidden="true">
       <span></span>
       <div>{MESICE.map((m, i) => <span style={`left: ${(ZACATKY[i] / DNU) * 100}%;`}>{m}</span>)}</div>
@@ -101,7 +118,7 @@ const data = JSON.stringify({ ptaci: ptaci.map((b) => ({ k: b.klic, j: b.jmeno, 
       <button type="button" class="cc__radek" role="listitem" data-cc-radek={b.klic} aria-pressed="false" style={`--b: ${BARVA[b.strana]};`}>
         <span class="cc__radek-jmeno"><b>{b.jmeno}</b><small>{b.druh}, {b.sezona}</small></span>
         <span class="cc__radek-osa">
-          {b.nezname.map(([a, z]) => <i class="cc__nezname" style={`left: ${(a / DNU) * 100}%; width: ${((z - a) / DNU) * 100}%;`} title="Časování bez přesných dat"></i>)}
+          {b.nezname.map(([a, z]) => <i class="cc__nezname" style={`left: ${(a / DNU) * 100}%; width: ${((z - a) / DNU) * 100}%;`} title={t('Časování bez přesných dat', 'Timing without exact dates')}></i>)}
           {useky(b).map((u) => (
             <i class:list={['cc__usek', `cc__usek--${u.faze}`, { 'cc__usek--gap': u.gap, 'cc__usek--odhad': b.odhad }]} style={`left: ${(u.od / DNU) * 100}%; width: ${((u.do - u.od) / DNU) * 100}%;`}></i>
           ))}
@@ -113,31 +130,31 @@ const data = JSON.stringify({ ptaci: ptaci.map((b) => ({ k: b.klic, j: b.jmeno, 
   </div>
   <div class="cc__pata">
     <ul class="cc__kal-legenda" aria-hidden="true">
-      <li><i class="cc__usek cc__usek--cesta" style="--b: var(--navy);"></i>let</li>
-      <li><i class="cc__usek cc__usek--zima" style="--b: var(--navy);"></i>zimoviště</li>
-      <li><i class="cc__usek cc__usek--gap" style="--b: var(--navy);"></i>bez signálu</li>
-      <li><i class="cc__nezname"></i>bez přesných dat</li>
-      <li><i class="cc__konec cc__konec--domov"></i>doma</li>
-      <li><i class="cc__konec cc__konec--ztracen"></i>konec signálu</li>
+      <li><i class="cc__usek cc__usek--cesta" style="--b: var(--navy);"></i>{t('let', 'flight')}</li>
+      <li><i class="cc__usek cc__usek--zima" style="--b: var(--navy);"></i>{t('zimoviště', 'wintering grounds')}</li>
+      <li><i class="cc__usek cc__usek--gap" style="--b: var(--navy);"></i>{t('bez signálu', 'no signal')}</li>
+      <li><i class="cc__nezname"></i>{t('bez přesných dat', 'no exact dates')}</li>
+      <li><i class="cc__konec cc__konec--domov"></i>{t('doma', 'home')}</li>
+      <li><i class="cc__konec cc__konec--ztracen"></i>{t('konec signálu', 'end of signal')}</li>
     </ul>
-    <p class="drobne">Zdroj: {capi.zdroj}. {capi.pozn} U Kryštofa nejsou data cesty na zimu zveřejněná a Mírova trasa je celá odhad, obojí je označené tyrkysově.</p>
+    <p class="drobne">{t('Zdroj', 'Source')}: {capi.zdroj}. {capi.pozn} {t('U Kryštofa nejsou data cesty na zimu zveřejněná a Mírova trasa je celá odhad, obojí je označené tyrkysově.', 'Kryštof’s autumn journey data have not been published and Míra’s route is entirely estimated; both are marked in teal.')}</p>
   </div>
 
   <template data-cc-sablona>
     {ptaci.map((b) => (
       <div data-cc-info={b.klic}>
-        <span class="cc__maly">{b.druh} · sezóna {b.sezona}</span>
+        <span class="cc__maly">{b.druh} · {t('sezóna', 'season')} {b.sezona}</span>
         <strong class="cc__jmeno">{b.jmeno}</strong>
         <p class="cc__fakta">
-          Domov: {b.domov}.{' '}
-          {b.strana === 'odhad' ? 'Trasa je celá odhad.' : b.strana === 'zapad' ? 'Západní trasa přes Gibraltar.' : 'Východní trasa přes Izrael.'}{' '}
-          {b.zimoviste.length ? `Zimoviště: ${b.zimoviste.join(' → ')}.` : ''}
+          {t('Domov', 'Home')}: {b.domov}.{' '}
+          {b.strana === 'odhad' ? t('Trasa je celá odhad.', 'The whole route is estimated.') : b.strana === 'zapad' ? t('Západní trasa přes Gibraltar.', 'Western route via Gibraltar.') : t('Východní trasa přes Izrael.', 'Eastern route via Israel.')}{' '}
+          {b.zimoviste.length ? `${t('Zimoviště', 'Wintering grounds')}: ${b.zimoviste.join(' → ')}.` : ''}
         </p>
         <ol class="cc__body">
           {b.body.filter((x) => x.datum).map((x) => <li data-d={x.d}><b>{x.datum.replace(/ \d{4}$/, '')}</b><span>{x.nazev}</span></li>)}
         </ol>
         <p class="cc__vysledek">
-          {b.klic === 'tereza' ? 'Uhynula v marockém Antiatlasu.' : b.klic === 'jakub' ? 'Vysílačka utichla v Nigérii, dál se ho sledovat nepodařilo.' : b.klic === 'mira' ? 'Vysílačka utichla pod Kilimandžárem 8. 3. 2020. Zdroj neuvádí stát, trasa je odhad.' : b.klic === 'krystof' ? 'Data cesty na zimu nejsou zveřejněná, v kalendáři jsou odhadem. Po návratu se ukázalo, že Kryštof je samice.' : `Zpět doma ${b.body.at(-1)!.datum}.`}
+          {b.klic === 'tereza' ? t('Uhynula v marockém Antiatlasu.', 'Died in the Anti-Atlas in Morocco.') : b.klic === 'jakub' ? t('Vysílačka utichla v Nigérii, dál se ho sledovat nepodařilo.', 'The transmitter went silent in Nigeria; he could not be tracked any further.') : b.klic === 'mira' ? t('Vysílačka utichla pod Kilimandžárem 8. 3. 2020. Zdroj neuvádí stát, trasa je odhad.', 'The transmitter went silent below Kilimanjaro on 8 Mar 2020. The source does not name the country; the route is estimated.') : b.klic === 'krystof' ? t('Data cesty na zimu nejsou zveřejněná, v kalendáři jsou odhadem. Po návratu se ukázalo, že Kryštof je samice.', 'The autumn journey data have not been published, so the calendar shows an estimate. After the return it turned out that Kryštof is a female.') : t(`Zpět doma ${b.body.at(-1)!.datum}.`, `Back home on ${b.body.at(-1)!.datum}.`)}
         </p>
       </div>
     ))}
@@ -296,13 +313,14 @@ const data = JSON.stringify({ ptaci: ptaci.map((b) => ({ k: b.klic, j: b.jmeno, 
     const klidne = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const IKONA_PLAY = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
     const IKONA_PAUZA = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 5h3.5v14H7z M13.5 5H17v14h-3.5z" fill="currentColor"/></svg>';
-    const MESIC = ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
+    const EN = document.documentElement.lang === 'en';
+    const MESIC = EN ? ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'] : ['ledna', 'února', 'března', 'dubna', 'května', 'června', 'července', 'srpna', 'září', 'října', 'listopadu', 'prosince'];
     const NS = 'http://www.w3.org/2000/svg';
     // Barvy přes style, aby fungovaly CSS proměnné (tmavý režim) ve všech prohlížečích
     const el = (tag: string, a: Record<string, string | number> = {}) => { const e = document.createElementNS(NS, tag); for (const [k, v] of Object.entries(a)) { if ((k === 'fill' || k === 'stroke') && String(v).startsWith('var(')) e.style.setProperty(k, String(v)); else e.setAttribute(k, String(v)); } return e; };
 
     let t = 0, hraje = false, vybrany: string | null = null, posledni = 0, snimek = 0;
-    const datum = (d: number) => { const x = new Date(Date.UTC(2001, 7, 1) + Math.floor(d) * 86400000); return `${x.getUTCDate()}. ${MESIC[x.getUTCMonth()]}`; };
+    const datum = (d: number) => { const x = new Date(Date.UTC(2001, 7, 1) + Math.floor(d) * 86400000); return EN ? `${x.getUTCDate()} ${MESIC[x.getUTCMonth()]}` : `${x.getUTCDate()}. ${MESIC[x.getUTCMonth()]}`; };
 
     // značky ptáků
     const znacky = ptaci.map((b) => {
@@ -369,7 +387,9 @@ const data = JSON.stringify({ ptaci: ptaci.map((b) => ({ k: b.klic, j: b.jmeno, 
       for (const [a2, p] of zemeEl) p.classList.toggle('je-zimoviste', zimuje.has(a2));
       for (const [k, v] of Object.entries(pocty)) $<HTMLElement>(`[data-cc-n="${k}"]`).textContent = String(v);
       $<HTMLElement>('[data-cc-datum]').textContent = datum(t);
-      $<HTMLElement>('[data-cc-pocet]').textContent = pocty.doma === 9 && t < 40 ? 'Všichni jsou zatím doma' : pocty.zima ? `${pocty.zima} ${pocty.zima === 1 ? 'čáp zimuje' : pocty.zima < 5 ? 'čápi zimují' : 'čápů zimuje'} v Africe a Španělsku` : `${pocty.cesta} na cestě`;
+      $<HTMLElement>('[data-cc-pocet]').textContent = EN
+        ? (pocty.doma === 9 && t < 40 ? 'Everyone is still at home' : pocty.zima ? `${pocty.zima} ${pocty.zima === 1 ? 'stork is' : 'storks are'} wintering in Africa and Spain` : `${pocty.cesta} on the way`)
+        : (pocty.doma === 9 && t < 40 ? 'Všichni jsou zatím doma' : pocty.zima ? `${pocty.zima} ${pocty.zima === 1 ? 'čáp zimuje' : pocty.zima < 5 ? 'čápi zimují' : 'čápů zimuje'} v Africe a Španělsku` : `${pocty.cesta} na cestě`);
       posuvnik.value = String(t);
       kurzor.style.setProperty('--x', `${(t / DNU) * 100}%`);
       for (const li of detail.querySelectorAll<HTMLElement>('.cc__body li')) li.classList.toggle('je-hotovo', Number(li.dataset.d) <= t);
@@ -383,7 +403,7 @@ const data = JSON.stringify({ ptaci: ptaci.map((b) => ({ k: b.klic, j: b.jmeno, 
       if (k) {
         const info = sablona.content.querySelector<HTMLElement>(`[data-cc-info="${k}"]`)!.cloneNode(true) as HTMLElement;
         const zrusit = document.createElement('button');
-        zrusit.type = 'button'; zrusit.textContent = 'Ukázat všechny čápy';
+        zrusit.type = 'button'; zrusit.textContent = EN ? 'Show all storks' : 'Ukázat všechny čápy';
         zrusit.addEventListener('click', () => vyber(null));
         detail.replaceChildren(...Array.from(info.childNodes), zrusit);
       } else {
@@ -402,8 +422,8 @@ const data = JSON.stringify({ ptaci: ptaci.map((b) => ({ k: b.klic, j: b.jmeno, 
       if (t >= DNU) { zastav(); return; }
       snimek = requestAnimationFrame(smycka);
     }
-    function hraj() { if (t >= DNU) t = 0; hraje = true; posledni = performance.now(); prehrat.innerHTML = IKONA_PAUZA; prehrat.setAttribute('aria-label', 'Zastavit'); snimek = requestAnimationFrame(smycka); }
-    function zastav() { hraje = false; cancelAnimationFrame(snimek); prehrat.innerHTML = IKONA_PLAY; prehrat.setAttribute('aria-label', 'Přehrát sezónu'); }
+    function hraj() { if (t >= DNU) t = 0; hraje = true; posledni = performance.now(); prehrat.innerHTML = IKONA_PAUZA; prehrat.setAttribute('aria-label', EN ? 'Pause' : 'Zastavit'); snimek = requestAnimationFrame(smycka); }
+    function zastav() { hraje = false; cancelAnimationFrame(snimek); prehrat.innerHTML = IKONA_PLAY; prehrat.setAttribute('aria-label', EN ? 'Play the season' : 'Přehrát sezónu'); }
     prehrat.addEventListener('click', () => (hraje ? zastav() : hraj()));
     posuvnik.addEventListener('input', () => { zastav(); t = Number(posuvnik.value); kresli(); });
 

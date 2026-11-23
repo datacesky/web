@@ -3,10 +3,12 @@
 // Bubliny se nesmí překrývat, proto se od sídla mírně odsunou (tenká čára vede k přesnému místu).
 // Nová firma v grafu potřebuje řádek v SIDLA (název přesně jako v grafu, město, zeměpisná délka, šířka, barva značky)
 // a logo v public/loga/ (název bez diakritiky, třeba skoda-auto.png).
-import geo from '../data/kraje.json';
+import { geo } from '../lib/kraje';
 import podklad from '../data/cesko-mapa.json';
 import { logo } from '../lib/loga';
 import { cislo } from '../lib/format';
+import { t, radova } from '../lib/jazyk';
+const mestoEn = (m: string) => t(m, m === 'Praha' ? 'Prague' : m);
 
 interface Props { polozky: { nazev: string; hodnota: number }[]; jednotka: string }
 const { polozky, jednotka } = Astro.props;
@@ -65,13 +67,13 @@ const [prahaX, prahaY] = xy(14.4378, 50.0755);
 
 <section class="fm" id="mapa-firem" data-fm>
   <div class="fm__hlava">
-    <span class="nadhlavi">Mapa sídel</span>
-    <h2 class="fm__titul"><span class="fm__velke">{vPraze.length} z {uzly.length}</span> největších firem sídlí v Praze</h2>
-    <p class="drobne fm__perex">Dohromady mají {podilPrahy}&nbsp;% tržeb celé desítky. Velikost bubliny odpovídá tržbám, čára vede k přesnému místu sídla. Mimo Prahu sídlí hlavně výrobci.</p>
+    <span class="nadhlavi">{t('Mapa sídel', 'Headquarters map')}</span>
+    <h2 class="fm__titul"><span class="fm__velke">{vPraze.length} {t('z', 'of')} {uzly.length}</span> {t('největších firem sídlí v Praze', 'largest companies are based in Prague')}</h2>
+    <p class="drobne fm__perex">{t(`Dohromady mají ${podilPrahy}\u00a0% tržeb celé desítky. Velikost bubliny odpovídá tržbám, čára vede k přesnému místu sídla. Mimo Prahu sídlí hlavně výrobci.`, `Together they account for ${podilPrahy}% of the top ten's revenue. Bubble size matches revenue, the line leads to the exact headquarters. Outside Prague it is mostly manufacturers.`)}</p>
   </div>
 
   <div class="fm__mapa">
-    <svg viewBox={`0 0 ${geo.sirka} ${geo.vyska}`} class="fm-svg" role="img" aria-label="Mapa sídel největších českých firem">
+    <svg viewBox={`0 0 ${geo.sirka} ${geo.vyska}`} class="fm-svg" role="img" aria-label={t('Mapa sídel největších českých firem', 'Map of the headquarters of the largest Czech companies')}>
       <defs>
         <filter id="fm-stin" x="-30%" y="-30%" width="160%" height="170%"><feDropShadow dx="0" dy="4" stdDeviation="5" flood-color="#1B2A4A" flood-opacity="0.25" /></filter>
         <radialGradient id="fm-praha" cx="50%" cy="50%" r="50%">
@@ -109,12 +111,12 @@ const [prahaX, prahaY] = xy(14.4378, 50.0755);
                   <text y="5" text-anchor="middle" class="fm-b__cislo">{u.poradi}</text>
                 </g>
               </g>
-              <title>{u.poradi}. {u.nazev}: {cislo(u.hodnota, 1)} {jednotka}, sídlo {u.mesto}</title>
+              <title>{t(`${u.poradi}. ${u.nazev}: ${cislo(u.hodnota, 1)} ${jednotka}, sídlo ${u.mesto}`, `${radova(u.poradi)} ${u.nazev}: ${cislo(u.hodnota, 1)} ${jednotka}, based in ${mestoEn(u.mesto)}`)}</title>
             </g>
           );
         })}
       </g>
-      <text x={(prahaX - 150).toFixed(1)} y={(prahaY + 140).toFixed(1)} class="fm-praha-popis">Praha</text>
+      <text x={(prahaX - 150).toFixed(1)} y={(prahaY + 140).toFixed(1)} class="fm-praha-popis">{mestoEn('Praha')}</text>
     </svg>
   </div>
 
@@ -125,14 +127,14 @@ const [prahaX, prahaY] = xy(14.4378, 50.0755);
         <span class:list={['fm__logo', { 'fm__logo--tmave': u.logo?.tmave }]}>{u.logo ? <img src={u.logo.src} alt="" loading="lazy" /> : null}</span>
         <span class="fm__text">
           <strong>{u.nazev}</strong>
-          <small>{u.mesto}</small>
+          <small>{mestoEn(u.mesto)}</small>
         </span>
-        <span class="fm__h">{cislo(u.hodnota, 1)}<small> mld.</small></span>
+        <span class="fm__h">{cislo(u.hodnota, 1)}<small>{t(' mld.', ' bn')}</small></span>
         <span class="fm__pruh" aria-hidden="true"><i style={`width: ${(u.hodnota / max) * 100}%;`}></i></span>
       </li>
     ))}
   </ol>
-  <p class="drobne fm__zdroj">Tržby za rok 2024 v {jednotka}: CZECH TOP 100, 31. ročník. Sídla podle obchodního rejstříku.</p>
+  <p class="drobne fm__zdroj">{t(`Tržby za rok 2024 v ${jednotka}: CZECH TOP 100, 31. ročník. Sídla podle obchodního rejstříku.`, `Revenue for 2024 in ${jednotka}: CZECH TOP 100, 31st edition. Headquarters according to the Czech business register.`)}</p>
 </section>
 
 <style>

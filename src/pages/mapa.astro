@@ -1,10 +1,11 @@
 ---
 import Base from '../layouts/Base.astro';
 import MapyPrepinac from '../components/MapyPrepinac.astro';
-import geo from '../data/kraje.json';
+import { geo } from '../lib/kraje';
 import podklad from '../data/cesko-mapa.json';
 import mestaData from '../data/mesta.json';
-import { vrstvy } from '../data/vrstvy';
+import { vrstvy, nazevSkupiny } from '../data/vrstvy';
+import { t, jeEn, lokal } from '../lib/jazyk';
 import { hranice, barvaKraje } from '../lib/mapa';
 import Cesko3D from '../components/Cesko3D.astro';
 import Vlaky from '../components/Vlaky.astro';
@@ -14,7 +15,7 @@ const prvni = vrstvy[0];
 const hr = prvni.typ === 'ciselna' ? hranice(Object.values(prvni.hodnoty).map(Number)) : [];
 // Praha se kreslí jako poslední, aby byla vidět nad Středočeským krajem.
 const kraje = [...geo.kraje].sort((a, b) => Number(a.id === 'praha') - Number(b.id === 'praha'));
-const abecedne = [...geo.kraje].sort((a, b) => a.nazev.localeCompare(b.nazev, 'cs'));
+const abecedne = [...geo.kraje].sort((a, b) => a.nazev.localeCompare(b.nazev, t('cs', 'en')));
 const skupiny = [...new Set(vrstvy.map((v) => v.skupina))];
 const KRATCE: Record<string, [string, string]> = {
   praha: ['Praha', 'PHA'], stredocesky: ['Středočeský', 'STČ'], jihocesky: ['Jihočeský', 'JHČ'], plzensky: ['Plzeňský', 'PLK'],
@@ -22,9 +23,20 @@ const KRATCE: Record<string, [string, string]> = {
   pardubicky: ['Pardubický', 'PAK'], vysocina: ['Vysočina', 'VYS'], jihomoravsky: ['Jihomoravský', 'JHM'], olomoucky: ['Olomoucký', 'OLK'],
   zlinsky: ['Zlínský', 'ZLK'], moravskoslezsky: ['Moravskoslezský', 'MSK'],
 };
+// Krátké anglické názvy krajů v mapě
+const KRATCE_EN: Record<string, string> = {
+  praha: 'Prague', stredocesky: 'Central Bohemia', jihocesky: 'South Bohemia', plzensky: 'Plzeň', karlovarsky: 'Karlovy Vary',
+  ustecky: 'Ústí', liberecky: 'Liberec', kralovehradecky: 'Hradec Králové', pardubicky: 'Pardubice', vysocina: 'Vysočina',
+  jihomoravsky: 'South Moravia', olomoucky: 'Olomouc', zlinsky: 'Zlín', moravskoslezsky: 'Moravia-Silesia',
+};
+if (jeEn()) for (const k of Object.keys(KRATCE)) KRATCE[k] = [KRATCE_EN[k], KRATCE[k][1]];
+// Sousední státy na okraji mapy
+const SOUSEDE_EN: Record<string, string> = { 'NĚMECKO': 'GERMANY', 'POLSKO': 'POLAND', 'RAKOUSKO': 'AUSTRIA', 'SLOVENSKO': 'SLOVAKIA', 'Německo': 'Germany', 'Polsko': 'Poland', 'Rakousko': 'Austria', 'Slovensko': 'Slovakia' };
+const soused = (n: string) => (jeEn() ? SOUSEDE_EN[n] ?? n : n);
+const mesto = (n: string) => (jeEn() && n === 'Praha' ? 'Prague' : n);
 // Krajská města pro orientaci (Praha je zároveň sídlem Středočeského kraje)
 const KRAJSKA = ['Praha', 'Brno', 'Ostrava', 'Plzeň', 'Liberec', 'Olomouc', 'České Budějovice', 'Hradec Králové', 'Pardubice', 'Ústí nad Labem', 'Zlín', 'Jihlava', 'Karlovy Vary'];
-const mesta = mestaData.mesta.map((m, i) => ({ ...m, i, krajske: KRAJSKA.includes(m.n) }));
+const mesta = mestaData.mesta.map((m, i) => ({ ...m, i, krajske: KRAJSKA.includes(m.n), jmeno: mesto(m.n) }));
 // 50 km v souřadnicích mapy (Mercator na 49,8° s. š.)
 const KM50 = (podklad.projekce.k / (6371 * Math.cos((49.8 * Math.PI) / 180))) * 50;
 
@@ -32,7 +44,7 @@ const data = JSON.stringify({
   vrstvy,
   kraje: Object.fromEntries(geo.kraje.map((k) => [k.id, k.nazev])),
   kratce: KRATCE,
-  mesta: mestaData,
+  mesta: jeEn() ? { ...mestaData, mesta: mestaData.mesta.map((m) => ({ ...m, n: mesto(m.n) })) } : mestaData,
   sirka: geo.sirka,
   vyska: geo.vyska,
 });
@@ -40,35 +52,35 @@ const data = JSON.stringify({
 
 <Base
   obrazek="/og/mapa.png"
-  titul="Mapa Česka po krajích — data.cesky"
-  popis="Interaktivní mapa Česka: obyvatelé, hustota, věk, plodnost, mzdy, ceny bytů, HDP a 40 největších měst od roku 1971. Nově všech 9 143 vlaků jednoho dne a 3D model všech 6 254 obcí."
+  titul={t('Mapa Česka po krajích — data.cesky', 'Map of Czechia by region — data.cesky')}
+  popis={t('Interaktivní mapa Česka: obyvatelé, hustota, věk, plodnost, mzdy, ceny bytů, HDP a 40 největších měst od roku 1971. Nově všech 9 143 vlaků jednoho dne a 3D model všech 6 254 obcí.', 'Interactive map of Czechia: population, density, age, fertility, wages, flat prices, GDP and the 40 largest cities since 1971. Plus all 9,143 trains of one day and a 3D model of all 6,254 municipalities.')}
 >
   <section class="obal sekce--mala sloupec mapa-stranka" style="gap: 1.25rem; --obal: 1320px;">
     <div class="mapa-hlava">
       <div class="sloupec" style="gap: 0.5rem; max-width: 62ch;">
         <MapyPrepinac aktivni="cesko" />
-        <h1 class="mapa-titul">Mapa Česka</h1>
-        <p class="perex">Vyber, co chceš vidět: kraje se přebarví, u měst naskočí bubliny. Jde to i na satelitu.</p>
+        <h1 class="mapa-titul">{t('Mapa Česka', 'Map of Czechia')}</h1>
+        <p class="perex">{t('Vyber, co chceš vidět: kraje se přebarví, u měst naskočí bubliny. Jde to i na satelitu.', 'Pick what you want to see: the regions change colour and bubbles pop up over cities. Works on the satellite view too.')}</p>
         <div class="mapa-odkazy">
-          <a class="mapa-3d-odkaz" href="#v=vlaky" data-vlaky-odkaz><span>Nově</span>Vlaky za 24 hodin: každá tečka je jeden vlak</a>
-          <a class="mapa-3d-odkaz mapa-3d-odkaz--svetly" href="#cesko-3d">Česko ve 3D: všech 6 254 obcí ↓</a>
+          <a class="mapa-3d-odkaz" href="#v=vlaky" data-vlaky-odkaz><span>{t('Nově', 'New')}</span>{t('Vlaky za 24 hodin: každá tečka je jeden vlak', 'Trains in 24 hours: every dot is one train')}</a>
+          <a class="mapa-3d-odkaz mapa-3d-odkaz--svetly" href="#cesko-3d">{t('Česko ve 3D: všech 6 254 obcí ↓', 'Czechia in 3D: all 6,254 municipalities ↓')}</a>
         </div>
       </div>
       <div class="mapa-hlava__nastroje">
         <div class="nastroj">
-          <span class="nastroj__popisek" aria-hidden="true">Hledat</span>
+          <span class="nastroj__popisek" aria-hidden="true">{t('Hledat', 'Search')}</span>
           <div class="hledani" style="width: min(100%, 290px);">
           <div class="hledani__pole">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6" /></svg>
-            <input type="search" enterkeyhint="search" placeholder="Najdi kraj nebo město" aria-label="Najdi kraj nebo město" data-hledat />
+            <input type="search" enterkeyhint="search" placeholder={t('Najdi kraj nebo město', 'Find a region or city')} aria-label={t('Najdi kraj nebo město', 'Find a region or city')} data-hledat />
           </div>
           <ul class="naseptavac" data-naseptavac hidden></ul>
           </div>
         </div>
         <label class="nastroj">
-          <span class="nastroj__popisek">Můj kraj</span>
+          <span class="nastroj__popisek">{t('Můj kraj', 'My region')}</span>
           <select data-muj>
-            <option value="">Nevybráno</option>
+            <option value="">{t('Nevybráno', 'Not selected')}</option>
             {abecedne.map((k) => <option value={k.id}>{k.nazev}</option>)}
           </select>
         </label>
@@ -77,10 +89,10 @@ const data = JSON.stringify({
 
     <div class="mc">
       <div class="mc__karta">
-        <div class="mc__vyber" role="group" aria-label="Co zobrazit">
+        <div class="mc__vyber" role="group" aria-label={t('Co zobrazit', 'What to show')}>
           {skupiny.map((s) => (
             <div class="mc__skupina">
-              <span class="mc__skupina-nazev">{s}</span>
+              <span class="mc__skupina-nazev">{nazevSkupiny(s)}</span>
               <div class="mc__dlazdice">
                 {vrstvy.filter((v) => v.skupina === s).map((v) => (
                   <button type="button" class="dlazdice" data-vrstva={v.id} aria-pressed={v.id === prvni.id ? 'true' : 'false'}>
@@ -92,11 +104,11 @@ const data = JSON.stringify({
             </div>
           ))}
           <div class="mc__skupina">
-            <span class="mc__skupina-nazev">Doprava</span>
+            <span class="mc__skupina-nazev">{t('Doprava', 'Transport')}</span>
             <div class="mc__dlazdice">
               <button type="button" class="dlazdice dlazdice--nove" data-vlaky aria-pressed="false">
                 <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d={IKONY.vlak} /></svg>
-                <span class="dlazdice__nazev">Vlaky za 24 hodin</span>
+                <span class="dlazdice__nazev">{t('Vlaky za 24 hodin', 'Trains in 24 hours')}</span>
               </button>
             </div>
           </div>
@@ -109,14 +121,14 @@ const data = JSON.stringify({
             <h2 class="mc__titul" data-titul>{prvni.nazev}</h2>
             <p class="drobne" data-popis>{prvni.popis}, {prvni.obdobi}</p>
           </div>
-          <div class="segment" role="group" aria-label="Podklad mapy">
-            <button type="button" data-podklad="mapa" aria-pressed="true">Mapa</button>
-            <button type="button" data-podklad="satelit" aria-pressed="false">Satelit</button>
+          <div class="segment" role="group" aria-label={t('Podklad mapy', 'Base map')}>
+            <button type="button" data-podklad="mapa" aria-pressed="true">{t('Mapa', 'Map')}</button>
+            <button type="button" data-podklad="satelit" aria-pressed="false">{t('Satelit', 'Satellite')}</button>
           </div>
         </div>
 
         <div class="mc__platno" data-obal>
-          <svg viewBox={`0 0 ${geo.sirka} ${geo.vyska}`} class="mc-svg ukaz-popisky" data-svg role="group" aria-label="Mapa Česka" data-podklad="mapa">
+          <svg viewBox={`0 0 ${geo.sirka} ${geo.vyska}`} class="mc-svg ukaz-popisky" data-svg role="group" aria-label={t('Mapa Česka', 'Map of Czechia')} data-podklad="mapa">
             <defs>
               <clipPath id="mc-orez"><rect x="0" y="0" width={geo.sirka} height={geo.vyska} rx="14" /></clipPath>
               <filter id="mc-stin" x="-10%" y="-10%" width="120%" height="130%">
@@ -130,7 +142,7 @@ const data = JSON.stringify({
                   <path class="mc-satelit__zaclona" d={`M-50,-50H1050V630H-50Z${podklad.obrys}`} fill-rule="evenodd" />
                 </g>
                 <g class="mc-sousede" aria-hidden="true">
-                  {podklad.sousede.map((s) => <text x={s.x} y={s.y}>{s.n}</text>)}
+                  {podklad.sousede.map((s) => <text x={s.x} y={s.y}>{soused(s.n)}</text>)}
                 </g>
                 <path class="mc-podstin" d={podklad.obrys} filter="url(#mc-stin)" aria-hidden="true" />
                 <g data-kraje>
@@ -158,7 +170,7 @@ const data = JSON.stringify({
                     <g class="mc-vrchol" transform={`translate(${v.x} ${v.y})`}>
                       <g class="mc-skaluj">
                         <path d="M0,-6.5L6,4H-6Z" />
-                        <text x={v.vlevo ? -9 : 9} y="4" text-anchor={v.vlevo ? 'end' : 'start'}><tspan class="n">{v.n}</tspan> {v.m.toLocaleString('cs-CZ')} m</text>
+                        <text x={v.vlevo ? -9 : 9} y="4" text-anchor={v.vlevo ? 'end' : 'start'}><tspan class="n">{v.n}</tspan> {v.m.toLocaleString(lokal())} m</text>
                       </g>
                     </g>
                   ))}
@@ -175,7 +187,7 @@ const data = JSON.stringify({
                       <circle class="mesto__bublina" r="1" />
                       <g class="mc-skaluj">
                         <circle class="mesto__tecka" r="3.4" />
-                        <text class="mesto__jmeno" x="6.5" y="4">{m.n}</text>
+                        <text class="mesto__jmeno" x="6.5" y="4">{m.jmeno}</text>
                       </g>
                     </g>
                   ))}
@@ -197,31 +209,31 @@ const data = JSON.stringify({
             </g>
           </svg>
           <div class="mapa__tooltip" data-tooltip hidden></div>
-          <div class="zoom-ovladani" role="group" aria-label="Přiblížení mapy">
-            <button type="button" data-zoom-plus aria-label="Přiblížit">+</button>
-            <button type="button" data-zoom-minus aria-label="Oddálit">−</button>
-            <button type="button" data-zoom-reset aria-label="Zobrazit celé Česko" title="Celé Česko">
+          <div class="zoom-ovladani" role="group" aria-label={t('Přiblížení mapy', 'Map zoom')}>
+            <button type="button" data-zoom-plus aria-label={t('Přiblížit', 'Zoom in')}>+</button>
+            <button type="button" data-zoom-minus aria-label={t('Oddálit', 'Zoom out')}>−</button>
+            <button type="button" data-zoom-reset aria-label={t('Zobrazit celé Česko', 'Show all of Czechia')} title={t('Celé Česko', 'All of Czechia')}>
               <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5" /></svg>
             </button>
           </div>
-          <div class="zoom-napoveda" data-napoveda hidden>Přiblížíš podržením Ctrl a kolečkem</div>
+          <div class="zoom-napoveda" data-napoveda hidden>{t('Přiblížíš podržením Ctrl a kolečkem', 'Hold Ctrl and scroll to zoom')}</div>
         </div>
 
         <div class="mc__ovladani">
           <ul class="legenda" data-legenda></ul>
-          <div class="mc__prepinace" role="group" aria-label="Co ukázat v mapě">
-            <button type="button" class="prepinac-pilulka" data-prepni="popisky" aria-pressed="true">Názvy krajů</button>
-            <button type="button" class="prepinac-pilulka" data-prepni="mesta" aria-pressed="false">Krajská města</button>
-            <button type="button" class="prepinac-pilulka" data-prepni="reky" aria-pressed="false">Řeky a hory</button>
+          <div class="mc__prepinace" role="group" aria-label={t('Co ukázat v mapě', 'Map labels')}>
+            <button type="button" class="prepinac-pilulka" data-prepni="popisky" aria-pressed="true">{t('Názvy krajů', 'Region names')}</button>
+            <button type="button" class="prepinac-pilulka" data-prepni="mesta" aria-pressed="false">{t('Krajská města', 'Regional capitals')}</button>
+            <button type="button" class="prepinac-pilulka" data-prepni="reky" aria-pressed="false">{t('Řeky a hory', 'Rivers and mountains')}</button>
           </div>
         </div>
 
         <div class="mc__cas" data-cas hidden>
-          <button type="button" class="mc__prehrat" data-prehrat aria-label="Přehrát vývoj v čase">
+          <button type="button" class="mc__prehrat" data-prehrat aria-label={t('Přehrát vývoj v čase', 'Play over time')}>
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>
           </button>
           <div class="mc__osa">
-            <input type="range" data-posuvnik aria-label="Rok" />
+            <input type="range" data-posuvnik aria-label={t('Rok', 'Year')} />
             <div class="mc__osa-popisky"><span data-rok-od></span><span data-rok-do></span></div>
           </div>
           <strong class="mc__rok" data-rok></strong>
@@ -230,8 +242,8 @@ const data = JSON.stringify({
         <div class="mc__pata">
           <span class="drobne" data-zdroj></span>
           <div class="rada" style="gap: 0.5rem;">
-            <button type="button" class="tlacitko tlacitko--male" data-sdilet>Kopírovat odkaz</button>
-            <button type="button" class="tlacitko tlacitko--male tlacitko--plny" data-stahnout>Stáhnout PNG</button>
+            <button type="button" class="tlacitko tlacitko--male" data-sdilet>{t('Kopírovat odkaz', 'Copy link')}</button>
+            <button type="button" class="tlacitko tlacitko--male tlacitko--plny" data-stahnout>{t('Stáhnout PNG', 'Download PNG')}</button>
           </div>
         </div>
       </div>
@@ -240,7 +252,7 @@ const data = JSON.stringify({
         <Vlaky cast="panel" />
         <div class="mapa__detail" aria-live="polite" data-detail></div>
         <div class="mc__poradi-karta">
-          <h2 class="mc__poradi-titul" data-poradi-titul>Pořadí krajů</h2>
+          <h2 class="mc__poradi-titul" data-poradi-titul>{t('Pořadí krajů', 'Regions ranked')}</h2>
           <ol class="poradi" data-poradi></ol>
         </div>
       </aside>
@@ -249,13 +261,13 @@ const data = JSON.stringify({
 
   <section class="obal sloupec mapa-dalsi" style="gap: 1rem; --obal: 1320px;">
     <details class="karta">
-      <summary style="font-weight: 800; cursor: pointer;">Všechna čísla v tabulce</summary>
+      <summary style="font-weight: 800; cursor: pointer;">{t('Všechna čísla v tabulce', 'All figures in a table')}</summary>
       <div class="tabulka-obal" style="margin-top: 1rem;">
         <table>
           <thead>
             <tr>
-              <th scope="col" data-hlavicka-nazev>Kraj</th>
-              <th scope="col" class="cislo" data-hlavicka-hodnota>Hodnota</th>
+              <th scope="col" data-hlavicka-nazev>{t('Kraj', 'Region')}</th>
+              <th scope="col" class="cislo" data-hlavicka-hodnota>{t('Hodnota', 'Value')}</th>
             </tr>
           </thead>
           <tbody data-tabulka></tbody>
@@ -263,8 +275,8 @@ const data = JSON.stringify({
       </div>
     </details>
     <p class="drobne">
-      Podklad: kraje a řeky Natural Earth, satelitní snímek NASA Blue Marble (s jemným stínováním reliéfu). Nejvyšší vrcholy a nejnižší bod Česka podle ČÚZK.
-      Čísla u každé vrstvy mají svůj zdroj a rok, najdeš je pod mapou.
+      {t('Podklad: kraje a řeky Natural Earth, satelitní snímek NASA Blue Marble (s jemným stínováním reliéfu). Nejvyšší vrcholy a nejnižší bod Česka podle ČÚZK.', 'Base map: regions and rivers from Natural Earth, satellite image NASA Blue Marble (with subtle relief shading). Highest peaks and the lowest point of Czechia according to ČÚZK.')}{' '}
+      {t('Čísla u každé vrstvy mají svůj zdroj a rok, najdeš je pod mapou.', 'Every layer lists its source and year below the map.')}
     </p>
   </section>
 
@@ -510,6 +522,7 @@ const data = JSON.stringify({
   import { hranice, barvaKraje, barvaTridy, trida, svetlaBarva, BEZ_DAT, type Vrstva } from '../lib/mapa';
   import { zoomSkupiny } from '../lib/zoom';
   import { naseptavac, type Polozka } from '../lib/naseptavac';
+  import { t, lokal, jeEn } from '../lib/jazyk';
 
   type Mesta = { roky: number[]; mesta: { n: string; kraj: string; x: number; y: number; h: number[] }[] };
   const { vrstvy, kraje, kratce, mesta: M, sirka, vyska } = JSON.parse(document.getElementById('mapa-data')!.dataset.json!) as {
@@ -534,10 +547,13 @@ const data = JSON.stringify({
   const IKONA_PLAY = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>';
   const IKONA_PAUZA = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 5h3.5v14H7z M13.5 5H17v14h-3.5z" fill="currentColor"/></svg>';
 
-  const cislo = (v: number, d = 0) => new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: d, minimumFractionDigits: d }).format(v);
-  const kratceCislo = (v: number) => (v >= 1e6 ? `${cislo(v / 1e6, 2)} mil.` : v >= 1e4 ? `${cislo(v / 1e3, 0)} tis.` : cislo(v));
-  const vKrajich = (n: number) => (n === 1 ? 'v 1 kraji' : `v ${n} krajích`);
-  const krajuText = (n: number) => (n === 1 ? '1 kraj' : n >= 2 && n <= 4 ? `${n} kraje` : `${n} krajů`);
+  const cislo = (v: number, d = 0) => new Intl.NumberFormat(lokal(), { maximumFractionDigits: d, minimumFractionDigits: d }).format(v);
+  const kratceCislo = (v: number) => (v >= 1e6 ? `${cislo(v / 1e6, 2)}${t(' mil.', ' M')}` : v >= 1e4 ? `${cislo(v / 1e3, 0)}${t(' tis.', 'k')}` : cislo(v));
+  const vKrajich = (n: number) => t(n === 1 ? 'v 1 kraji' : `v ${n} krajích`, n === 1 ? 'in 1 region' : `in ${n} regions`);
+  const krajuText = (n: number) => t(n === 1 ? '1 kraj' : n >= 2 && n <= 4 ? `${n} kraje` : `${n} krajů`, n === 1 ? '1 region' : `${n} regions`);
+  // procenta: „36 %“ česky, „36%“ anglicky
+  const PROC = t(' %', '%');
+  const jeObyvatel = (v: Vrstva) => v.id === 'obyvatele';
   const el = (tag: string, trida?: string, text?: string) => {
     const e = document.createElement(tag);
     if (trida) e.className = trida;
@@ -572,14 +588,14 @@ const data = JSON.stringify({
   const aktRok = (v: Vrstva) => { const r = roky(v); return rok && r.includes(rok) ? rok : r.at(-1) ?? ''; };
   const hodnoty = (v: Vrstva): Record<string, number | string> => (v.roky ? v.roky[aktRok(v)] : v.hodnoty);
   const text = (v: Vrstva, h: number | string | undefined) => {
-    if (h === undefined) return 'bez dat';
+    if (h === undefined) return t('bez dat', 'no data');
     return typeof h === 'number' ? `${cislo(h, v.desetinna ?? 0)}${v.jednotka ? ' ' + v.jednotka : ''}` : String(h);
   };
   const obdobi = (v: Vrstva) => (roky(v).length ? aktRok(v) : v.obdobi);
   const serazene = (v: Vrstva, h: Record<string, number | string>) => {
     const ids = Object.keys(kraje);
     if (v.typ === 'ciselna') return ids.sort((a, b) => Number(h[b] ?? -Infinity) - Number(h[a] ?? -Infinity));
-    return ids.sort((a, b) => String(h[a]).localeCompare(String(h[b]), 'cs') || kraje[a].localeCompare(kraje[b], 'cs'));
+    return ids.sort((a, b) => String(h[a]).localeCompare(String(h[b]), t('cs', 'en')) || kraje[a].localeCompare(kraje[b], t('cs', 'en')));
   };
   // Města: index roku a pořadí
   const iRoku = () => Math.max(0, M.roky.indexOf(Number(aktRok(vrstva))));
@@ -609,32 +625,32 @@ const data = JSON.stringify({
     box.replaceChildren();
     const zobrazeny = vybrany ?? muj;
     if (zobrazeny) {
-      box.append(el('span', 'maly', zobrazeny === muj && !vybrany ? 'Můj kraj' : `${v.nazev}, ${obdobi(v)}`), el('span', 'jmeno', kraje[zobrazeny]), el('span', 'velky', text(v, h[zobrazeny])));
+      box.append(el('span', 'maly', zobrazeny === muj && !vybrany ? t('Můj kraj', 'My region') : `${v.nazev}, ${obdobi(v)}`), el('span', 'jmeno', kraje[zobrazeny]), el('span', 'velky', text(v, h[zobrazeny])));
       if (v.typ === 'ciselna') {
-        box.append(el('span', 'radek', `${poradi.indexOf(zobrazeny) + 1}. místo ze ${pocet} krajů`));
+        box.append(el('span', 'radek', t(`${poradi.indexOf(zobrazeny) + 1}. místo ze ${pocet} krajů`, `Ranked ${poradi.indexOf(zobrazeny) + 1} of ${pocet} regions`)));
         if (v.soucet) {
           const celkem = Object.values(h).reduce<number>((s, x) => s + Number(x), 0);
-          box.append(el('span', 'radek', `${cislo((Number(h[zobrazeny]) / celkem) * 100, 1)} % z celého Česka`));
+          box.append(el('span', 'radek', t(`${cislo((Number(h[zobrazeny]) / celkem) * 100, 1)} % z celého Česka`, `${cislo((Number(h[zobrazeny]) / celkem) * 100, 1)}% of all of Czechia`)));
         }
         const r = roky(v);
         if (r.length > 1 && v.roky) {
           const prvniRok = r[0];
           const a = Number(v.roky[prvniRok][zobrazeny]), b = Number(h[zobrazeny]);
-          if (Number.isFinite(a) && aktRok(v) !== prvniRok) box.append(el('span', 'radek', `V roce ${prvniRok}: ${text(v, a)}`));
+          if (Number.isFinite(a) && aktRok(v) !== prvniRok) box.append(el('span', 'radek', t(`V roce ${prvniRok}: ${text(v, a)}`, `In ${prvniRok}: ${text(v, a)}`)));
           if (Number.isFinite(a) && Number.isFinite(b)) box.append(krivka(r.map((y) => Number(v.roky![y][zobrazeny])), r, r.indexOf(aktRok(v))));
         }
         if (muj && zobrazeny !== muj && h[muj] !== undefined) {
           const rozdil = Number(h[zobrazeny]) - Number(h[muj]);
           const proc = (rozdil / Number(h[muj])) * 100;
-          const smer = rozdil > 0 ? 'víc' : 'míň';
-          box.append(el('span', 'srovnani', rozdil === 0 ? `Stejně jako ${kraje[muj]}` : `O ${text(v, Math.abs(rozdil))} ${smer} než ${kraje[muj]} (${proc > 0 ? '+' : '−'}${cislo(Math.abs(proc), 1)} %)`));
+          const smer = rozdil > 0 ? t('víc', 'more') : t('míň', 'less');
+          box.append(el('span', 'srovnani', rozdil === 0 ? t(`Stejně jako ${kraje[muj]}`, `Same as ${kraje[muj]}`) : t(`O ${text(v, Math.abs(rozdil))} ${smer} než ${kraje[muj]} (${proc > 0 ? '+' : '−'}${cislo(Math.abs(proc), 1)} %)`, `${text(v, Math.abs(rozdil))} ${smer} than ${kraje[muj]} (${proc > 0 ? '+' : '−'}${cislo(Math.abs(proc), 1)}%)`)));
         }
       } else {
         const stejne = Object.values(h).filter((x) => x === h[zobrazeny]).length;
-        box.append(el('span', 'radek', `Stejná hodnota ${vKrajich(stejne)}`));
+        box.append(el('span', 'radek', t(`Stejná hodnota ${vKrajich(stejne)}`, `Same value ${vKrajich(stejne)}`)));
       }
       if (vybrany) {
-        const zrusit = el('button', undefined, 'Zrušit výběr') as HTMLButtonElement;
+        const zrusit = el('button', undefined, t('Zrušit výběr', 'Clear selection')) as HTMLButtonElement;
         zrusit.type = 'button';
         zrusit.addEventListener('click', () => { vybrany = null; vykresli(); });
         box.append(zrusit);
@@ -644,19 +660,19 @@ const data = JSON.stringify({
     if (v.typ === 'ciselna') {
       if (v.soucet) {
         const celkem = Object.values(h).reduce<number>((s, x) => s + Number(x), 0);
-        box.append(el('span', 'maly', `Česko celkem, ${obdobi(v)}`), el('span', 'velky', text(v, celkem)));
+        box.append(el('span', 'maly', t(`Česko celkem, ${obdobi(v)}`, `Czechia total, ${obdobi(v)}`)), el('span', 'velky', text(v, celkem)));
       } else box.append(el('span', 'maly', `${v.nazev}, ${obdobi(v)}`));
       box.append(
-        el('span', 'radek', `Nejvíc: ${kraje[poradi[0]]} (${text(v, h[poradi[0]])})`),
-        el('span', 'radek', `Nejméně: ${kraje[poradi.at(-1)!]} (${text(v, h[poradi.at(-1)!])})`),
+        el('span', 'radek', `${t('Nejvíc', 'Highest')}: ${kraje[poradi[0]]} (${text(v, h[poradi[0]])})`),
+        el('span', 'radek', `${t('Nejméně', 'Lowest')}: ${kraje[poradi.at(-1)!]} (${text(v, h[poradi.at(-1)!])})`),
       );
     } else {
       const pocty = new Map<string, number>();
       for (const x of Object.values(h)) pocty.set(String(x), (pocty.get(String(x)) ?? 0) + 1);
       const [nej, n] = [...pocty.entries()].sort((a, b) => b[1] - a[1])[0];
-      box.append(el('span', 'maly', 'Nejčastěji'), el('span', 'velky', nej), el('span', 'radek', `vede ${vKrajich(n)} ze ${pocet}`));
+      box.append(el('span', 'maly', t('Nejčastěji', 'Most common')), el('span', 'velky', nej), el('span', 'radek', t(`vede ${vKrajich(n)} ze ${pocet}`, `leads ${vKrajich(n)} of ${pocet}`)));
     }
-    box.append(el('span', 'radek', 'Klikni na kraj v mapě, nebo si nahoře nastav ten svůj.'));
+    box.append(el('span', 'radek', t('Klikni na kraj v mapě, nebo si nahoře nastav ten svůj.', 'Click a region on the map, or set your own at the top.')));
   }
 
   // Malý spojnicový graf vývoje v detailu
@@ -692,32 +708,32 @@ const data = JSON.stringify({
     const zobrazene = vybraneMesto;
     if (zobrazene !== null) {
       const m = M.mesta[zobrazene];
-      box.append(el('span', 'maly', `${kraje[m.kraj]}, ${r}`), el('span', 'jmeno', m.n), el('span', 'velky', `${cislo(m.h[i])} obyvatel`));
-      box.append(el('span', 'radek', `${poradi.indexOf(zobrazene) + 1}. největší ze 40 měst v roce ${r}`));
+      box.append(el('span', 'maly', `${kraje[m.kraj]}, ${r}`), el('span', 'jmeno', m.n), el('span', 'velky', t(`${cislo(m.h[i])} obyvatel`, `${cislo(m.h[i])} people`)));
+      box.append(el('span', 'radek', t(`${poradi.indexOf(zobrazene) + 1}. největší ze 40 měst v roce ${r}`, `${poradi.indexOf(zobrazene) + 1} of the 40 largest cities in ${r}`)));
       const z = m.h[0], zmena = ((m.h[i] - z) / z) * 100;
-      if (i > 0) box.append(el('span', 'radek', `Od roku ${M.roky[0]}: ${zmena >= 0 ? '+' : '−'}${cislo(Math.abs(zmena), 1)} % (tehdy ${cislo(z)})`));
+      if (i > 0) box.append(el('span', 'radek', t(`Od roku ${M.roky[0]}: ${zmena >= 0 ? '+' : '−'}${cislo(Math.abs(zmena), 1)} % (tehdy ${cislo(z)})`, `Since ${M.roky[0]}: ${zmena >= 0 ? '+' : '−'}${cislo(Math.abs(zmena), 1)}% (then ${cislo(z)})`)));
       box.append(krivka(m.h, M.roky.map(String), i));
-      const zrusit = el('button', undefined, 'Zrušit výběr') as HTMLButtonElement;
+      const zrusit = el('button', undefined, t('Zrušit výběr', 'Clear selection')) as HTMLButtonElement;
       zrusit.type = 'button';
       zrusit.addEventListener('click', () => { vybraneMesto = null; vykresli(); });
       box.append(zrusit);
       return;
     }
     const celkem = M.mesta.reduce((s, m) => s + m.h[i], 0);
-    box.append(el('span', 'maly', `40 největších měst, ${r}`), el('span', 'velky', `${cislo(celkem)} lidí`));
+    box.append(el('span', 'maly', t(`40 největších měst, ${r}`, `40 largest cities, ${r}`)), el('span', 'velky', t(`${cislo(celkem)} lidí`, `${cislo(celkem)} people`)));
     const zmeny = M.mesta.map((m, k) => ({ k, z: (m.h[i] - m.h[0]) / m.h[0] })).sort((a, b) => b.z - a.z);
     if (i > 0) {
       box.append(
-        el('span', 'radek', `Nejvíc vyrostla od roku ${M.roky[0]}: ${M.mesta[zmeny[0].k].n} (+${cislo(zmeny[0].z * 100, 0)} %)`),
-        el('span', 'radek', `Nejvíc lidí ubylo: ${M.mesta[zmeny.at(-1)!.k].n} (${zmeny.at(-1)!.z >= 0 ? '+' : '−'}${cislo(Math.abs(zmeny.at(-1)!.z) * 100, 0)} %)`),
+        el('span', 'radek', t(`Nejvíc vyrostla od roku ${M.roky[0]}: ${M.mesta[zmeny[0].k].n} (+${cislo(zmeny[0].z * 100, 0)} %)`, `Grew most since ${M.roky[0]}: ${M.mesta[zmeny[0].k].n} (+${cislo(zmeny[0].z * 100, 0)}%)`)),
+        el('span', 'radek', t(`Nejvíc lidí ubylo: ${M.mesta[zmeny.at(-1)!.k].n} (${zmeny.at(-1)!.z >= 0 ? '+' : '−'}${cislo(Math.abs(zmeny.at(-1)!.z) * 100, 0)} %)`, `Lost most people: ${M.mesta[zmeny.at(-1)!.k].n} (${zmeny.at(-1)!.z >= 0 ? '+' : '−'}${cislo(Math.abs(zmeny.at(-1)!.z) * 100, 0)}%)`)),
       );
     }
-    box.append(el('span', 'radek', 'Klikni na bublinu a uvidíš vývoj města.'));
+    box.append(el('span', 'radek', t('Klikni na bublinu a uvidíš vývoj města.', 'Click a bubble to see how the city changed.')));
   }
 
   function poradiKraju(v: Vrstva, h: Record<string, number | string>, poradi: string[], hr: number[]) {
     const ol = $<HTMLElement>('[data-poradi]');
-    $<HTMLElement>('[data-poradi-titul]').textContent = `Pořadí krajů, ${obdobi(v)}`;
+    $<HTMLElement>('[data-poradi-titul]').textContent = t(`Pořadí krajů, ${obdobi(v)}`, `Regions ranked, ${obdobi(v)}`);
     const max = v.typ === 'ciselna' ? Math.max(...poradi.map((id) => Number(h[id]))) : 1;
     ol.replaceChildren(...poradi.map((id, i) => {
       const li = el('li');
@@ -729,7 +745,7 @@ const data = JSON.stringify({
       const pruh = el('span', 'p-pruh');
       pruh.style.width = v.typ === 'ciselna' ? `${Math.max(3, (Number(h[id]) / max) * 100)}%` : '100%';
       pruh.style.background = barvaKraje({ ...v, hodnoty: h }, id, hr);
-      jmeno.append(el('span', undefined, kraje[id] + (id === muj ? ' (můj)' : '')), pruh);
+      jmeno.append(el('span', undefined, kraje[id] + (id === muj ? t(' (můj)', ' (mine)') : '')), pruh);
       b.append(el('span', 'p-poz', v.typ === 'ciselna' ? `${i + 1}.` : ''), jmeno, el('span', 'p-hodnota', typeof h[id] === 'number' ? cislo(Number(h[id]), v.desetinna ?? 0) : String(h[id] ?? '')));
       li.append(b);
       return li;
@@ -739,7 +755,7 @@ const data = JSON.stringify({
   function poradiMestPanel() {
     const ol = $<HTMLElement>('[data-poradi]');
     const i = iRoku();
-    $<HTMLElement>('[data-poradi-titul]').textContent = `Pořadí měst, ${aktRok(vrstva)}`;
+    $<HTMLElement>('[data-poradi-titul]').textContent = t(`Pořadí měst, ${aktRok(vrstva)}`, `Cities ranked, ${aktRok(vrstva)}`);
     const poradi = poradiMest();
     const max = M.mesta[poradi[0]].h[i];
     ol.replaceChildren(...poradi.map((k, p) => {
@@ -764,13 +780,13 @@ const data = JSON.stringify({
     const ul = $<HTMLElement>('[data-legenda]');
     legendaPolozky = [];
     if (jeMesta(v)) {
-      for (const [val, t] of [[1000000, '1 mil.'], [300000, '300 tis.'], [50000, '50 tis.']] as [number, string][]) legendaPolozky.push({ barva: 'var(--navy)', text: t, kruh: polomer(val) });
+      for (const [val, popis] of (jeEn() ? [[1000000, '1 M'], [300000, '300k'], [50000, '50k']] : [[1000000, '1 mil.'], [300000, '300 tis.'], [50000, '50 tis.']]) as [number, string][]) legendaPolozky.push({ barva: 'var(--navy)', text: popis, kruh: polomer(val) });
     } else if (v.typ === 'ciselna') {
       const n = hr.length + 1;
       const d = v.desetinna ?? 0;
       for (let i = 0; i < n; i++) {
-        const t = i === 0 ? `do ${cislo(hr[0], d)}` : i === n - 1 ? `nad ${cislo(hr[n - 2], d)}` : `${cislo(hr[i - 1], d)} až ${cislo(hr[i], d)}`;
-        legendaPolozky.push({ barva: barvaTridy(i, n), text: t });
+        const txt = i === 0 ? t(`do ${cislo(hr[0], d)}`, `up to ${cislo(hr[0], d)}`) : i === n - 1 ? t(`nad ${cislo(hr[n - 2], d)}`, `over ${cislo(hr[n - 2], d)}`) : t(`${cislo(hr[i - 1], d)} až ${cislo(hr[i], d)}`, `${cislo(hr[i - 1], d)} to ${cislo(hr[i], d)}`);
+        legendaPolozky.push({ barva: barvaTridy(i, n), text: txt });
       }
     } else {
       for (const [k, barva] of Object.entries(v.barvy ?? {})) {
@@ -832,7 +848,7 @@ const data = JSON.stringify({
   function popiskyKraju(v: Vrstva, h: Record<string, number | string>, hr: number[]) {
     for (const [id, t] of popisky) {
       const hod = t.querySelector<SVGTSpanElement>('.kp-hodnota')!;
-      hod.textContent = v.typ === 'ciselna' && h[id] !== undefined ? (v.jednotka === 'obyvatel' ? kratceCislo(Number(h[id])) : `${cislo(Number(h[id]), v.desetinna ?? 0)}${v.jednotka === '%' || v.jednotka === '% průměru EU' ? ' %' : ''}`) : '';
+      hod.textContent = v.typ === 'ciselna' && h[id] !== undefined ? (jeObyvatel(v) ? kratceCislo(Number(h[id])) : `${cislo(Number(h[id]), v.desetinna ?? 0)}${v.id === 'seniori' || v.id === 'hdp-eu' ? PROC : ''}`) : '';
       const tmave = podklad === 'mapa' && v.typ === 'ciselna' && h[id] !== undefined && trida(Number(h[id]), hr) >= Math.ceil((hr.length + 1) * 0.6);
       t.classList.toggle('kraj-popisek--tmave', tmave);
     }
@@ -876,7 +892,7 @@ const data = JSON.stringify({
     const zdroj = $<HTMLElement>('[data-zdroj]');
     const odkaz = el('a', undefined, v.zdroj) as HTMLAnchorElement;
     odkaz.href = v.zdrojUrl;
-    zdroj.replaceChildren('Zdroj: ', odkaz, roky(v).length ? `, ${roky(v)[0]}–${roky(v).at(-1)}` : `, ${v.obdobi}`);
+    zdroj.replaceChildren(t('Zdroj: ', 'Source: '), odkaz, roky(v).length ? `, ${roky(v)[0]}–${roky(v).at(-1)}` : `, ${v.obdobi}`);
 
     const r = roky(v);
     elCas.hidden = r.length < 2;
@@ -902,8 +918,8 @@ const data = JSON.stringify({
     }
 
     const tbody = $<HTMLElement>('[data-tabulka]');
-    $<HTMLElement>('[data-hlavicka-nazev]').textContent = mestaRezim ? 'Město' : 'Kraj';
-    $<HTMLElement>('[data-hlavicka-hodnota]').textContent = mestaRezim ? `Obyvatel, ${aktRok(v)}` : v.typ === 'ciselna' ? `${v.nazev}${v.jednotka ? ` (${v.jednotka})` : ''}, ${obdobi(v)}` : v.nazev;
+    $<HTMLElement>('[data-hlavicka-nazev]').textContent = mestaRezim ? t('Město', 'City') : t('Kraj', 'Region');
+    $<HTMLElement>('[data-hlavicka-hodnota]').textContent = mestaRezim ? t(`Obyvatel, ${aktRok(v)}`, `Population, ${aktRok(v)}`) : v.typ === 'ciselna' ? `${v.nazev}${v.jednotka ? ` (${v.jednotka})` : ''}, ${obdobi(v)}` : v.nazev;
     const radky: [string, string][] = mestaRezim
       ? poradiMest().map((k) => [M.mesta[k].n, cislo(M.mesta[k].h[iRoku()])])
       : poradi.map((id) => [kraje[id], typeof h[id] === 'number' ? cislo(Number(h[id]), v.desetinna ?? 0) : String(h[id] ?? '')]);
@@ -1008,14 +1024,14 @@ const data = JSON.stringify({
     vykresli();
   });
   elPosuvnik.addEventListener('input', () => { rok = roky(vrstva)[Number(elPosuvnik.value)]; vykresli(); });
-  function zastav() { if (prehravani) { clearInterval(prehravani); prehravani = null; } elPrehrat.innerHTML = IKONA_PLAY; elPrehrat.setAttribute('aria-label', 'Přehrát vývoj v čase'); }
+  function zastav() { if (prehravani) { clearInterval(prehravani); prehravani = null; } elPrehrat.innerHTML = IKONA_PLAY; elPrehrat.setAttribute('aria-label', t('Přehrát vývoj v čase', 'Play over time')); }
   elPrehrat.addEventListener('click', () => {
     if (prehravani) return zastav();
     const r = roky(vrstva);
     let i = r.indexOf(aktRok(vrstva));
     if (i >= r.length - 1) i = -1;
     elPrehrat.innerHTML = IKONA_PAUZA;
-    elPrehrat.setAttribute('aria-label', 'Zastavit');
+    elPrehrat.setAttribute('aria-label', t('Zastavit', 'Pause'));
     const krok = Math.max(220, Math.min(900, 9000 / r.length));
     prehravani = window.setInterval(() => {
       i++;
@@ -1028,7 +1044,7 @@ const data = JSON.stringify({
   // --- vyhledávání kraje nebo města
   const polozky: Polozka[] = [
     ...Object.entries(kraje).map(([id, n]) => ({ kod: `k:${id}`, nazev: n, popis: 'kraj' })),
-    ...M.mesta.map((m, i) => ({ kod: `m:${i}`, nazev: m.n, popis: `město, ${kraje[m.kraj]}` })),
+    ...M.mesta.map((m, i) => ({ kod: `m:${i}`, nazev: m.n, popis: t(`město, ${kraje[m.kraj]}`, `city, ${kraje[m.kraj]}`) })),
   ];
   naseptavac($<HTMLInputElement>('[data-hledat]'), $<HTMLElement>('[data-naseptavac]'), polozky, (p) => {
     const [typ, id] = p.kod.split(':');
@@ -1051,9 +1067,9 @@ const data = JSON.stringify({
 
   const sdilet = $<HTMLButtonElement>('[data-sdilet]');
   sdilet.addEventListener('click', async () => {
-    try { await navigator.clipboard.writeText(location.href); sdilet.textContent = 'Odkaz zkopírován'; }
-    catch { sdilet.textContent = 'Zkopíruj adresu z prohlížeče'; }
-    setTimeout(() => (sdilet.textContent = 'Kopírovat odkaz'), 2500);
+    try { await navigator.clipboard.writeText(location.href); sdilet.textContent = t('Odkaz zkopírován', 'Link copied'); }
+    catch { sdilet.textContent = t('Zkopíruj adresu z prohlížeče', 'Copy the address from your browser'); }
+    setTimeout(() => (sdilet.textContent = t('Kopírovat odkaz', 'Copy link')), 2500);
   });
 
   // --- stažení mapy jako PNG (s legendou, zdrojem a značkou)
@@ -1108,7 +1124,7 @@ const data = JSON.stringify({
       lx += sirky[i];
     });
     x.fillStyle = '#56627A'; x.font = '500 22px Montserrat, sans-serif';
-    x.fillText(`Zdroj: ${vrstva.zdroj} · datacesky.cz · CC BY 4.0`, 100, 1170);
+    x.fillText(`${t('Zdroj', 'Source')}: ${vrstva.zdroj} · datacesky.cz · CC BY 4.0`, 100, 1170);
     x.font = '800 26px Montserrat, sans-serif';
     const w1 = x.measureText('@data').width, w2 = x.measureText('.cesky').width;
     const bw = w1 + w2 + 44, bx = W - 100 - bw;

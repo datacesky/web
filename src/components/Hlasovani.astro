@@ -1,14 +1,15 @@
 ---
 // Hlasování o zemi pro další díl Česko vs. svět. Celá logika odesílání je v src/lib/hlasy.ts.
-import { ZEME, hodnota } from '../lib/svet';
+import { ZEME, hodnota, jmenoCesky } from '../lib/svet';
+import { t } from '../lib/jazyk';
 import { epizody } from '../data/epizody';
 import { hlasovani, hlasovaniZapnute } from '../data/hlasovani';
 
 const hotove = new Set(epizody.map((e) => e.a3));
 const moznosti = Object.entries(ZEME)
   .filter(([a3]) => a3 !== 'CZE' && a3 !== 'EUZ' && !hotove.has(a3))
-  .map(([a3, [n, a2]]) => ({ a3, n, a2, pop: hodnota('pop', a3) ?? null, area: hodnota('area', a3) ?? null, km: hodnota('km', a3) ?? null }))
-  .sort((a, b) => a.n.localeCompare(b.n, 'cs'));
+  .map(([a3, [n, a2]]) => ({ a3, n, cs: jmenoCesky(a3), a2, pop: hodnota('pop', a3) ?? null, area: hodnota('area', a3) ?? null, km: hodnota('km', a3) ?? null }))
+  .sort((a, b) => a.n.localeCompare(b.n, t('cs', 'en')));
 const cz = { pop: hodnota('pop', 'CZE')!, area: hodnota('area', 'CZE')! };
 const dalsiDil = epizody.length + 1;
 const nastaveni = JSON.stringify({ ...hlasovani, zapnute: hlasovaniZapnute, moznosti, cz, hotove: [...hotove], kolo: dalsiDil });
@@ -19,41 +20,41 @@ const nastaveni = JSON.stringify({ ...hlasovani, zapnute: hlasovaniZapnute, mozn
     <div class="hledani hl__hledani">
       <div class="hledani__pole">
         <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6" /></svg>
-        <input type="search" enterkeyhint="search" placeholder="Napiš zemi, třeba Kanada" aria-label="Země pro další díl" autocomplete="off" data-vstup />
+        <input type="search" enterkeyhint="search" placeholder={t('Napiš zemi, třeba Kanada', 'Type a country, e.g. Canada')} aria-label={t('Země pro další díl', 'Country for the next episode')} autocomplete="off" data-vstup />
       </div>
       <ul class="naseptavac" data-seznam hidden></ul>
     </div>
 
     <div class="hl__rychle" data-rychle hidden>
-      <span class="hl__rychle-titul">Lidé nejčastěji chtějí</span>
+      <span class="hl__rychle-titul">{t('Lidé nejčastěji chtějí', 'Most wanted')}</span>
       <div class="hl__chipy" data-chipy></div>
     </div>
 
     <div class="hl__karta" data-karta hidden>
       <img class="hl__vlajka" data-k-vlajka alt="" />
       <div class="hl__karta-text">
-        <span class="hl__karta-stitek">Díl {dalsiDil}: Česko vs.</span>
+        <span class="hl__karta-stitek">{t(`Díl ${dalsiDil}: Česko vs.`, `Episode ${dalsiDil}: Czechia vs.`)}</span>
         <strong class="hl__karta-jmeno" data-k-jmeno></strong>
         <span class="hl__karta-fakta" data-k-fakta></span>
       </div>
-      <button type="button" class="hl__zrusit" data-zrusit aria-label="Vybrat jinou zemi">×</button>
+      <button type="button" class="hl__zrusit" data-zrusit aria-label={t('Vybrat jinou zemi', 'Pick another country')}>×</button>
     </div>
 
-    <button type="button" class="tlacitko tlacitko--oranzovy hl__odeslat" data-odeslat disabled>Vyber zemi</button>
+    <button type="button" class="tlacitko tlacitko--oranzovy hl__odeslat" data-odeslat disabled>{t('Vyber zemi', 'Pick a country')}</button>
     <p class="hl__stav" data-stav aria-live="polite"></p>
-    <button type="button" class="tlacitko tlacitko--male" data-sdilet hidden>Sdílet hlasování</button>
+    <button type="button" class="tlacitko tlacitko--male" data-sdilet hidden>{t('Sdílet hlasování', 'Share the vote')}</button>
     {!hlasovaniZapnute && <p class="drobne hl__pozn">Náhled: hlasování se zapne, až doplníš odkaz v src/data/hlasovani.ts.</p>}
   </div>
 
   <div class="hl__vysledky">
     <div class="rada rada--mezi">
-      <h3>Zatím vedou</h3>
+      <h3>{t('Zatím vedou', 'Leading so far')}</h3>
       <span class="drobne" data-celkem></span>
     </div>
     <ol class="hl__poradi" data-poradi>
-      <li class="drobne">Načítám hlasy…</li>
+      <li class="drobne">{t('Načítám hlasy…', 'Loading votes…')}</li>
     </ol>
-    <p class="drobne hl__pata">Hlasovat jde jednou za díl. Vítěz dostane vlastní díl.</p>
+    <p class="drobne hl__pata">{t('Hlasovat jde jednou za díl. Vítěz dostane vlastní díl.', 'You can vote once per episode. The winner gets its own episode.')}</p>
   </div>
 </div>
 
@@ -103,8 +104,10 @@ const nastaveni = JSON.stringify({ ...hlasovani, zapnute: hlasovaniZapnute, mozn
 <script>
   import { naseptavac, bezDiakritiky } from '../lib/naseptavac';
   import { nactiVysledky, odesliHlas, mujHlas, ulozMujHlas, nastavKolo, type Vysledky } from '../lib/hlasy';
+  import { t, lokal } from '../lib/jazyk';
 
-  type Moznost = { a3: string; n: string; a2: string; pop: number | null; area: number | null; km: number | null };
+  // n = název v jazyce stránky, cs = český název (podle něj se párují ručně psané hlasy z formuláře)
+  type Moznost = { a3: string; n: string; cs: string; a2: string; pop: number | null; area: number | null; km: number | null };
   const koren = document.querySelector<HTMLElement>('[data-hlasovani]');
   if (koren) {
     const N = JSON.parse(koren.dataset.nastaveni!) as {
@@ -113,7 +116,7 @@ const nastaveni = JSON.stringify({ ...hlasovani, zapnute: hlasovaniZapnute, mozn
     };
     nastavKolo(N.kolo);
     const podleKodu = new Map(N.moznosti.map((m) => [m.a3, m]));
-    const podleJmena = new Map(N.moznosti.map((m) => [bezDiakritiky(m.n), m.a3]));
+    const podleJmena = new Map(N.moznosti.flatMap((m) => [[bezDiakritiky(m.cs), m.a3], [bezDiakritiky(m.n), m.a3]] as [string, string][]));
     const $ = <T extends Element>(s: string) => koren.querySelector<T>(s)!;
     const odeslat = $<HTMLButtonElement>('[data-odeslat]');
     const stav = $<HTMLElement>('[data-stav]');
@@ -121,7 +124,7 @@ const nastaveni = JSON.stringify({ ...hlasovani, zapnute: hlasovaniZapnute, mozn
     const celkemEl = $<HTMLElement>('[data-celkem]');
     const karta = $<HTMLElement>('[data-karta]');
     const sdilet = $<HTMLButtonElement>('[data-sdilet]');
-    const cislo = (v: number, d = 0) => new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+    const cislo = (v: number, d = 0) => new Intl.NumberFormat(lokal(), { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
     let vybrana: Moznost | null = null;
     let vysledky: Vysledky = { pocty: new Map(), celkem: 0 };
     let odesila = false;
@@ -131,29 +134,29 @@ const nastaveni = JSON.stringify({ ...hlasovani, zapnute: hlasovaniZapnute, mozn
       i.src = `/vlajky/${a2}.svg`; i.alt = ''; i.className = trida; i.loading = 'lazy';
       return i;
     };
-    const hlasuText = (n: number) => `${cislo(n)} ${n === 1 ? 'hlas' : n >= 2 && n <= 4 ? 'hlasy' : 'hlasů'}`;
-    const krat = (p: number) => (p >= 1.1 ? `${cislo(p, p >= 10 ? 0 : 1)}× víc` : p <= 1 / 1.1 ? `${cislo(1 / p, 1 / p >= 10 ? 0 : 1)}× míň` : 'skoro stejně');
+    const hlasuText = (n: number) => t(`${cislo(n)} ${n === 1 ? 'hlas' : n >= 2 && n <= 4 ? 'hlasy' : 'hlasů'}`, `${cislo(n)} ${n === 1 ? 'vote' : 'votes'}`);
+    const krat = (p: number, vic = 'víc', min = 'míň', more = 'more', less = 'fewer') => (p >= 1.1 ? `${cislo(p, p >= 10 ? 0 : 1)}× ${t(vic, more)}` : p <= 1 / 1.1 ? `${cislo(1 / p, 1 / p >= 10 ? 0 : 1)}× ${t(min, less)}` : t('skoro stejně', 'about the same'));
 
     function fakta(m: Moznost) {
       const casti: string[] = [];
-      if (m.pop) casti.push(`${krat(m.pop / N.cz.pop)} lidí než Česko`);
-      if (m.area) casti.push(`rozloha ${krat(m.area / N.cz.area).replace('víc', 'větší').replace('míň', 'menší')}`);
-      if (m.km) casti.push(`${cislo(Math.round(m.km / 10) * 10)} km od Prahy`);
+      if (m.pop) casti.push(t(`${krat(m.pop / N.cz.pop)} lidí než Česko`, `${krat(m.pop / N.cz.pop)} people than Czechia`));
+      if (m.area) casti.push(t(`rozloha ${krat(m.area / N.cz.area, 'větší', 'menší')}`, `area ${krat(m.area / N.cz.area, '', '', 'larger', 'smaller')}`));
+      if (m.km) casti.push(t(`${cislo(Math.round(m.km / 10) * 10)} km od Prahy`, `${cislo(Math.round(m.km / 10) * 10)} km from Prague`));
       return casti.join(' · ');
     }
 
     function nastavTlacitko() {
       const m = mujHlas();
-      if (!N.zapnute) { odeslat.disabled = true; odeslat.textContent = 'Hlasování zatím není zapnuté'; return; }
+      if (!N.zapnute) { odeslat.disabled = true; odeslat.textContent = t('Hlasování zatím není zapnuté', 'Voting is not open yet'); return; }
       if (m) {
         odeslat.disabled = true;
-        odeslat.textContent = `Hlasoval(a) jsi pro ${podleKodu.get(m.a3)?.n ?? m.a3}`;
-        if (!stav.textContent) stav.textContent = `Znovu hlasovat půjde, až vyjde díl ${N.kolo}.`;
+        odeslat.textContent = t(`Hlasoval(a) jsi pro ${podleKodu.get(m.a3)?.n ?? m.a3}`, `You voted for ${podleKodu.get(m.a3)?.n ?? m.a3}`);
+        if (!stav.textContent) stav.textContent = t(`Znovu hlasovat půjde, až vyjde díl ${N.kolo}.`, `You can vote again when episode ${N.kolo} is out.`);
         sdilet.hidden = false;
         return;
       }
       odeslat.disabled = !vybrana || odesila;
-      odeslat.textContent = vybrana ? `Hlasovat pro ${vybrana.n}` : 'Vyber zemi';
+      odeslat.textContent = vybrana ? t(`Hlasovat pro ${vybrana.n}`, `Vote for ${vybrana.n}`) : t('Vyber zemi', 'Pick a country');
     }
 
     function vyber(m: Moznost | null) {
@@ -180,7 +183,7 @@ const nastaveni = JSON.stringify({ ...hlasovani, zapnute: hlasovaniZapnute, mozn
       const m = mujHlas();
       // Celkové počty ze všech kol, jen bez zemí, které už vlastní díl mají (třeba Japonsko).
       // Ty se nepočítají ani do součtu hlasů.
-      const data = [...vysledky.pocty.entries()].filter(([k]) => podleKodu.has(k)).sort((a, b) => b[1] - a[1] || podleKodu.get(a[0])!.n.localeCompare(podleKodu.get(b[0])!.n, 'cs'));
+      const data = [...vysledky.pocty.entries()].filter(([k]) => podleKodu.has(k)).sort((a, b) => b[1] - a[1] || podleKodu.get(a[0])!.cs.localeCompare(podleKodu.get(b[0])!.cs, 'cs'));
       const celkem = data.reduce((s, [, n]) => s + n, 0);
       celkemEl.textContent = celkem ? hlasuText(celkem) : '';
       // rychlá volba z nejčastějších návrhů
@@ -197,7 +200,7 @@ const nastaveni = JSON.stringify({ ...hlasovani, zapnute: hlasovaniZapnute, mozn
       if (!data.length) {
         const li = document.createElement('li');
         li.className = 'drobne';
-        li.textContent = 'Zatím nikdo nehlasoval. Buď první.';
+        li.textContent = t('Zatím nikdo nehlasoval. Buď první.', 'Nobody has voted yet. Be the first.');
         poradiEl.replaceChildren(li);
         return;
       }
@@ -209,7 +212,7 @@ const nastaveni = JSON.stringify({ ...hlasovani, zapnute: hlasovaniZapnute, mozn
         li.className = 'radek' + (i === 0 ? ' radek--prvni' : '');
         const poz = document.createElement('span'); poz.className = 'poz'; poz.textContent = `${i + 1}.`;
         const jm = document.createElement('span'); jm.className = 'jm'; jm.textContent = z.n;
-        if (m?.a3 === k) { const t = document.createElement('span'); t.className = 'tvuj'; t.textContent = 'tvůj hlas'; jm.append(t); }
+        if (m?.a3 === k) { const t = document.createElement('span'); t.className = 'tvuj'; t.textContent = window.document.documentElement.lang === 'en' ? 'your vote' : 'tvůj hlas'; jm.append(t); }
         const draha = document.createElement('span'); draha.className = 'draha';
         const pruh = document.createElement('span'); pruh.className = 'pruh'; pruh.style.width = `${(n / max) * 100}%`; pruh.style.animationDelay = `${i * 80}ms`;
         draha.append(pruh);
@@ -226,7 +229,7 @@ const nastaveni = JSON.stringify({ ...hlasovani, zapnute: hlasovaniZapnute, mozn
         vykresli();
       } catch (e) {
         console.warn('Hlasování: výsledky se nepodařilo načíst', e);
-        poradiEl.replaceChildren(Object.assign(document.createElement('li'), { className: 'drobne', textContent: 'Výsledky se teď nepodařilo načíst. Hlasovat ale jde.' }));
+        poradiEl.replaceChildren(Object.assign(document.createElement('li'), { className: 'drobne', textContent: t('Výsledky se teď nepodařilo načíst. Hlasovat ale jde.', 'Results could not be loaded right now. You can still vote.') }));
       }
     }
 
@@ -234,18 +237,18 @@ const nastaveni = JSON.stringify({ ...hlasovani, zapnute: hlasovaniZapnute, mozn
       if (!vybrana || !N.zapnute || mujHlas() || odesila) return;
       odesila = true;
       nastavTlacitko();
-      odeslat.textContent = 'Odesílám…';
+      odeslat.textContent = t('Odesílám…', 'Sending…');
       const z = vybrana;
       try {
         const o = await odesliHlas(N, z.a3);
         if (!o.ok && o.chyba === 'uz-hlasoval') {
           ulozMujHlas(z.a3);
-          stav.textContent = 'Z tohoto prohlížeče už hlas pro tenhle díl přišel.';
+          stav.textContent = t('Z tohoto prohlížeče už hlas pro tenhle díl přišel.', 'A vote for this episode has already come from this browser.');
         } else if (!o.ok) {
           throw new Error(o.chyba ?? 'chyba');
         } else {
           ulozMujHlas(z.a3);
-          stav.textContent = `Díky! Hlas pro ${z.n} je započítaný.`;
+          stav.textContent = t(`Díky! Hlas pro ${z.n} je započítaný.`, `Thanks! Your vote for ${z.n} has been counted.`);
           if (o.vysledky) vysledky = o.vysledky;
           else {
             vysledky.pocty.set(z.a3, (vysledky.pocty.get(z.a3) ?? 0) + 1);
@@ -256,7 +259,7 @@ const nastaveni = JSON.stringify({ ...hlasovani, zapnute: hlasovaniZapnute, mozn
         vykresli();
       } catch (e) {
         console.warn('Hlasování: odeslání selhalo', e);
-        stav.textContent = 'Hlas se nepodařilo odeslat. Zkus to prosím za chvíli.';
+        stav.textContent = t('Hlas se nepodařilo odeslat. Zkus to prosím za chvíli.', 'The vote could not be sent. Please try again in a moment.');
       } finally {
         odesila = false;
         nastavTlacitko();
@@ -264,11 +267,11 @@ const nastaveni = JSON.stringify({ ...hlasovani, zapnute: hlasovaniZapnute, mozn
     });
 
     sdilet.addEventListener('click', async () => {
-      const url = `${location.origin}/hlasovani/`;
-      const text = 'Vyber zemi pro další díl Česko vs. svět od @data.cesky';
+      const url = `${location.origin}${t('/hlasovani/', '/en/hlasovani/')}`;
+      const text = t('Vyber zemi pro další díl Česko vs. svět od @data.cesky', 'Pick the country for the next Czechia vs. the World episode by @data.cesky');
       try {
-        if (navigator.share) await navigator.share({ title: 'Hlasování · data.cesky', text, url });
-        else { await navigator.clipboard.writeText(url); sdilet.textContent = 'Odkaz zkopírován'; }
+        if (navigator.share) await navigator.share({ title: t('Hlasování · data.cesky', 'Vote · data.cesky'), text, url });
+        else { await navigator.clipboard.writeText(url); sdilet.textContent = t('Odkaz zkopírován', 'Link copied'); }
       } catch {}
     });
 

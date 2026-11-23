@@ -10,22 +10,24 @@ interface Props {
   coJeHodnota: string;
   poznamka: string;
 }
+import { t, lokal } from '../lib/jazyk';
 const { polozky, typ, coJeHodnota, poznamka } = Astro.props;
-const fmt = new Intl.NumberFormat('cs-CZ');
+const fmt = new Intl.NumberFormat(lokal());
+const obdobi = t(mzda.obdobi, mzda.obdobi.replace(/(\d)\. čtvrtletí (\d{4})/, 'Q$1 $2'));
 const data = JSON.stringify({ typ, polozky, coJeHodnota });
 ---
 
 <div class="pm" data-pm data-nastaveni={data}>
   <div class="pm__ovladani">
     <label class="pm__pole">
-      <span class="pm__popisek">Tvoje hrubá měsíční mzda</span>
+      <span class="pm__popisek">{t('Tvoje hrubá měsíční mzda', 'Your gross monthly wage')}</span>
       <span class="pm__vstup">
         <input type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" value={fmt.format(mzda.hodnota)} data-pm-mzda aria-describedby="pm-pozn" />
-        <span aria-hidden="true">Kč</span>
+        <span aria-hidden="true">{t('Kč', 'CZK')}</span>
       </span>
     </label>
     <label class="pm__pole">
-      <span class="pm__popisek">{typ === 'majetek' ? 'Porovnat s' : 'Firma'}</span>
+      <span class="pm__popisek">{typ === 'majetek' ? t('Porovnat s', 'Compare with') : t('Firma', 'Company')}</span>
       <select data-pm-kdo>
         {polozky.map((p, i) => <option value={i}>{p.nazev}</option>)}
       </select>
@@ -40,7 +42,7 @@ const data = JSON.stringify({ typ, polozky, coJeHodnota });
     {typ === 'trzby' && <p class="pm__pocitadlo" data-pm-pocitadlo></p>}
   </div>
   <p class="drobne" id="pm-pozn">
-    Předvyplněná je průměrná hrubá měsíční mzda v Česku za {mzda.obdobi} podle <a href={mzda.zdrojUrl}>ČSÚ</a>. Přepiš ji na svou. {poznamka}
+    {t('Předvyplněná je průměrná hrubá měsíční mzda v Česku za', 'Prefilled with the average gross monthly wage in Czechia for')} {obdobi} {t('podle', 'according to')} <a href={mzda.zdrojUrl}>{t('ČSÚ', 'the Czech Statistical Office')}</a>. {t('Přepiš ji na svou.', 'Replace it with yours.')} {poznamka}
   </p>
 </div>
 
@@ -64,10 +66,13 @@ const data = JSON.stringify({ typ, polozky, coJeHodnota });
 </style>
 
 <script>
-  const fmt = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0 });
-  const fmt1 = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 1 });
+  import { t, lokal, jeEn } from '../lib/jazyk';
+  const EN = jeEn();
+  const fmt = new Intl.NumberFormat(lokal(), { maximumFractionDigits: 0 });
+  const fmt1 = new Intl.NumberFormat(lokal(), { maximumFractionDigits: 1 });
+  // v angličtině jen jednotné a množné číslo (1 year, 2.5 years)
   const tvar = (n: number, jeden: string, dva: string, pet: string, desetinne: string) =>
-    !Number.isInteger(n) ? desetinne : n === 1 ? jeden : n >= 2 && n <= 4 ? dva : pet;
+    EN ? (n === 1 ? jeden : pet) : !Number.isInteger(n) ? desetinne : n === 1 ? jeden : n >= 2 && n <= 4 ? dva : pet;
 
   for (const koren of document.querySelectorAll<HTMLElement>('[data-pm]')) {
     const N = JSON.parse(koren.dataset.nastaveni!) as { typ: 'majetek' | 'trzby'; polozky: { nazev: string; hodnota: number }[]; coJeHodnota: string };
@@ -83,12 +88,12 @@ const data = JSON.stringify({ typ, polozky, coJeHodnota });
       const m = mzda();
       const castka = p.hodnota * 1e9;
       $<HTMLElement>('[data-pm-jmeno]').textContent = p.nazev;
-      $<HTMLElement>('[data-pm-hodnota]').textContent = `${fmt1.format(p.hodnota)} mld. Kč ${N.coJeHodnota}`;
+      $<HTMLElement>('[data-pm-hodnota]').textContent = t(`${fmt1.format(p.hodnota)} mld. Kč ${N.coJeHodnota}`, `CZK ${fmt1.format(p.hodnota)} bn ${N.coJeHodnota}`);
       const cislo = $<HTMLElement>('[data-pm-cislo]');
       const kontext = $<HTMLElement>('[data-pm-kontext]');
       const otazka = $<HTMLElement>('[data-pm-otazka]');
       if (m < 1000) {
-        otazka.textContent = 'Napiš svou hrubou měsíční mzdu v korunách.';
+        otazka.textContent = t('Napiš svou hrubou měsíční mzdu v korunách.', 'Enter your gross monthly wage in Czech crowns.');
         cislo.textContent = '–';
         kontext.textContent = '';
         return;
@@ -96,24 +101,24 @@ const data = JSON.stringify({ typ, polozky, coJeHodnota });
       if (N.typ === 'majetek') {
         const let_ = castka / (m * 12);
         const n = let_ >= 10 ? Math.round(let_) : Math.round(let_ * 10) / 10;
-        otazka.textContent = 'S tvou mzdou bys na to pracoval(a)';
-        cislo.textContent = `${n >= 10 ? fmt.format(n) : fmt1.format(n)} ${tvar(n, 'rok', 'roky', 'let', 'roku')}`;
+        otazka.textContent = t('S tvou mzdou bys na to pracoval(a)', 'On your wage, you would have to work');
+        cislo.textContent = `${n >= 10 ? fmt.format(n) : fmt1.format(n)} ${EN ? tvar(n, 'year', '', 'years', '') : tvar(n, 'rok', 'roky', 'let', 'roku')}`;
         const zivoty = let_ / 45;
         kontext.textContent = zivoty >= 2
-          ? `To je ${fmt.format(Math.round(zivoty))} pracovních životů po 45 letech. A celou dobu bys nesměl(a) nic utratit.`
-          : 'A celou dobu bys nesměl(a) nic utratit.';
+          ? t(`To je ${fmt.format(Math.round(zivoty))} pracovních životů po 45 letech. A celou dobu bys nesměl(a) nic utratit.`, `That is ${fmt.format(Math.round(zivoty))} working lives of 45 years each. Without spending a single crown.`)
+          : t('A celou dobu bys nesměl(a) nic utratit.', 'Without spending a single crown.');
       } else {
         const zaSekundu = castka / (365 * 24 * 3600);
         const s = (m * 12) / zaSekundu;
-        otazka.textContent = 'Tvou roční hrubou mzdu utrží za';
+        otazka.textContent = t('Tvou roční hrubou mzdu utrží za', 'It takes in your annual gross wage in');
         if (s < 90) {
           const n = s >= 10 ? Math.round(s) : Math.round(s * 10) / 10;
-          cislo.textContent = `${n >= 10 ? fmt.format(n) : fmt1.format(n)} ${tvar(n, 'sekundu', 'sekundy', 'sekund', 'sekundy')}`;
+          cislo.textContent = `${n >= 10 ? fmt.format(n) : fmt1.format(n)} ${EN ? tvar(n, 'second', '', 'seconds', '') : tvar(n, 'sekundu', 'sekundy', 'sekund', 'sekundy')}`;
         } else {
           const n = Math.round(s / 60);
-          cislo.textContent = `${fmt.format(n)} ${tvar(n, 'minutu', 'minuty', 'minut', 'minuty')}`;
+          cislo.textContent = `${fmt.format(n)} ${EN ? tvar(n, 'minute', '', 'minutes', '') : tvar(n, 'minutu', 'minuty', 'minut', 'minuty')}`;
         }
-        kontext.textContent = 'Tržby nejsou zisk. Z tržeb firma platí materiál, energie, mzdy i daně.';
+        kontext.textContent = t('Tržby nejsou zisk. Z tržeb firma platí materiál, energie, mzdy i daně.', 'Revenue is not profit. Out of revenue a company pays for materials, energy, wages and taxes.');
       }
     }
 
@@ -123,8 +128,8 @@ const data = JSON.stringify({ typ, polozky, coJeHodnota });
         const p = N.polozky[Number(kdo.value)];
         const kc = ((performance.now() - otevreno) / 1000) * ((p.hodnota * 1e9) / (365 * 24 * 3600));
         const b = document.createElement('b');
-        b.textContent = `${fmt.format(kc)} Kč`;
-        pocitadlo.replaceChildren('Od chvíle, kdy jsi otevřel(a) tuhle stránku, utržila tahle firma ', b, '.');
+        b.textContent = t(`${fmt.format(kc)} Kč`, `CZK ${fmt.format(kc)}`);
+        pocitadlo.replaceChildren(t('Od chvíle, kdy jsi otevřel(a) tuhle stránku, utržila tahle firma ', 'Since you opened this page, this company has taken in '), b, '.');
       };
       tik();
       setInterval(tik, matchMedia('(prefers-reduced-motion: reduce)').matches ? 1000 : 120);

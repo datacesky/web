@@ -2,61 +2,62 @@
 // Česko ve 3D: sloupce obcí podle počtu obyvatel, hustota ve čtvercích 3 × 3 km, změna od roku 2000 a kraje jako hranoly.
 // Model (three.js) a data (public/data/cesko3d.json, generuje skripty/data_3d.py) se načtou, až se sekce přiblíží.
 import { vrstvy } from '../data/vrstvy';
+import { t } from '../lib/jazyk';
 
 const vrstvyKraju = vrstvy
   .filter((v) => v.typ === 'ciselna')
   .map((v) => ({ id: v.id, nazev: v.nazev, jednotka: v.jednotka, desetinna: v.desetinna, obdobi: v.obdobi, zdroj: v.zdroj, hodnoty: v.hodnoty }));
 const REZIMY = [
-  { id: 'obce', nazev: 'Obyvatelé obcí', kratce: 'Obce' },
-  { id: 'hustota', nazev: 'Hustota', kratce: 'Hustota' },
-  { id: 'zmena', nazev: 'Změna od 2000', kratce: 'Změna' },
-  { id: 'kraje', nazev: 'Kraje', kratce: 'Kraje' },
+  { id: 'obce', nazev: t('Obyvatelé obcí', 'Municipality population'), kratce: t('Obce', 'Towns') },
+  { id: 'hustota', nazev: t('Hustota', 'Density'), kratce: t('Hustota', 'Density') },
+  { id: 'zmena', nazev: t('Změna od 2000', 'Change since 2000'), kratce: t('Změna', 'Change') },
+  { id: 'kraje', nazev: t('Kraje', 'Regions'), kratce: t('Kraje', 'Regions') },
 ];
 ---
 
 <section class="obal sekce--mala c3" id="cesko-3d" style="--obal: 1320px;">
   <div class="nadpis-sekce">
     <div class="nadpis">
-      <span class="nadhlavi nadhlavi--zive">Nově · 3D model</span>
-      <h2>Česko ve 3D</h2>
-      <p class="drobne" style="max-width: 60ch;">Každý sloupec je jedna z 6 254 obcí. Otáčej tažením, přibližuj kolečkem nebo dvěma prsty a najeď na sloupec.</p>
+      <span class="nadhlavi nadhlavi--zive">{t('Nově · 3D model', 'New · 3D model')}</span>
+      <h2>{t('Česko ve 3D', 'Czechia in 3D')}</h2>
+      <p class="drobne" style="max-width: 60ch;">{t('Každý sloupec je jedna z 6 254 obcí. Otáčej tažením, přibližuj kolečkem nebo dvěma prsty a najeď na sloupec.', 'Every column is one of 6,254 municipalities. Drag to rotate, zoom with the wheel or two fingers and hover over a column.')}</p>
     </div>
   </div>
 
   <div class="c3__panel" data-c3 data-vrstvy={JSON.stringify(vrstvyKraju)}>
     <div class="c3__lista">
-      <div class="segment" role="group" aria-label="Co model ukazuje">
+      <div class="segment" role="group" aria-label={t('Co model ukazuje', 'What the model shows')}>
         {REZIMY.map((r, i) => <button type="button" data-c3-rezim={r.id} aria-pressed={i === 0 ? 'true' : 'false'} aria-label={r.nazev}><span class="c3__dlouhe">{r.nazev}</span><span class="c3__kratke" aria-hidden="true">{r.kratce}</span></button>)}
       </div>
-      <select data-c3-vrstva aria-label="Údaj za kraje" hidden>
+      <select data-c3-vrstva aria-label={t('Údaj za kraje', 'Regional figure')} hidden>
         {vrstvyKraju.map((v) => <option value={v.id}>{v.nazev}</option>)}
       </select>
       <div class="c3__prepinace">
-        <button type="button" class="prepinac-pilulka" data-c3-prepni="zeleznice" aria-pressed="false">Železnice</button>
-        <button type="button" class="prepinac-pilulka" data-c3-prepni="silnice" aria-pressed="false">Dálnice</button>
-        <button type="button" class="prepinac-pilulka" data-c3-prepni="popisky" aria-pressed="true">Názvy</button>
-        <button type="button" class="prepinac-pilulka" data-c3-prepni="otacet" aria-pressed="true">Otáčet</button>
+        <button type="button" class="prepinac-pilulka" data-c3-prepni="zeleznice" aria-pressed="false">{t('Železnice', 'Railways')}</button>
+        <button type="button" class="prepinac-pilulka" data-c3-prepni="silnice" aria-pressed="false">{t('Dálnice', 'Motorways')}</button>
+        <button type="button" class="prepinac-pilulka" data-c3-prepni="popisky" aria-pressed="true">{t('Názvy', 'Labels')}</button>
+        <button type="button" class="prepinac-pilulka" data-c3-prepni="otacet" aria-pressed="true">{t('Otáčet', 'Rotate')}</button>
       </div>
     </div>
 
     <div class="c3__scena" data-c3-scena>
-      <canvas class="c3__platno" aria-label="3D model Česka" role="img"></canvas>
+      <canvas class="c3__platno" aria-label={t('3D model Česka', '3D model of Czechia')} role="img"></canvas>
       <div class="c3__popisky" data-c3-popisky aria-hidden="true"></div>
       <div class="c3__rok" data-c3-rok aria-hidden="true"></div>
       <div class="c3__tip" data-c3-tip hidden></div>
       <div class="c3__nacitani" data-c3-nacitani>
         <span class="c3__kolecko" aria-hidden="true"></span>
-        <span>Načítám 3D model…</span>
+        <span>{t('Načítám 3D model…', 'Loading the 3D model…')}</span>
       </div>
       <button type="button" class="c3__aktivace" data-c3-aktivace hidden>
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12c0 2.8-4 5-9 5s-9-2.2-9-5 4-5 9-5c2.6 0 4.9.6 6.5 1.5 M19 5l-.5 3.5L15 8" /></svg>
-        Ťukni a otáčej
+        {t('Ťukni a otáčej', 'Tap to rotate')}
       </button>
-      <button type="button" class="c3__hotovo" data-c3-hotovo hidden>Hotovo</button>
+      <button type="button" class="c3__hotovo" data-c3-hotovo hidden>{t('Hotovo', 'Done')}</button>
       <div class="zoom-ovladani" data-c3-zoom hidden>
-        <button type="button" data-c3-zoom-plus aria-label="Přiblížit">+</button>
-        <button type="button" data-c3-zoom-minus aria-label="Oddálit">−</button>
-        <button type="button" data-c3-zoom-reset aria-label="Výchozí pohled">
+        <button type="button" data-c3-zoom-plus aria-label={t('Přiblížit', 'Zoom in')}>+</button>
+        <button type="button" data-c3-zoom-minus aria-label={t('Oddálit', 'Zoom out')}>−</button>
+        <button type="button" data-c3-zoom-reset aria-label={t('Výchozí pohled', 'Default view')}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.3-5.6 M4 4v4h4" /></svg>
         </button>
       </div>
@@ -64,17 +65,17 @@ const REZIMY = [
 
     <div class="c3__spodek">
       <div class="c3__cas" data-c3-cas>
-        <button type="button" class="c3__prehrat" data-c3-prehrat aria-label="Přehrát vývoj od roku 2000">
+        <button type="button" class="c3__prehrat" data-c3-prehrat aria-label={t('Přehrát vývoj od roku 2000', 'Play the change since 2000')}>
           <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M8 5.5v13l10.5-6.5z" /></svg>
         </button>
-        <input type="range" data-c3-posuvnik aria-label="Rok" min="2000" max="2025" step="1" value="2025" />
+        <input type="range" data-c3-posuvnik aria-label={t('Rok', 'Year')} min="2000" max="2025" step="1" value="2025" />
         <span class="c3__cas-rok" data-c3-cas-rok>2025</span>
       </div>
       <div class="c3__legenda" data-c3-legenda></div>
-      <button type="button" class="tlacitko tlacitko--male" data-c3-obrazek disabled>Uložit obrázek</button>
+      <button type="button" class="tlacitko tlacitko--male" data-c3-obrazek disabled>{t('Uložit obrázek', 'Save image')}</button>
     </div>
     <p class="drobne c3__zdroj" data-c3-zdroj></p>
-    <noscript><p class="drobne">3D model potřebuje JavaScript.</p></noscript>
+    <noscript><p class="drobne">{t('3D model potřebuje JavaScript.', 'The 3D model needs JavaScript.')}</p></noscript>
   </div>
 </section>
 
@@ -132,6 +133,9 @@ const REZIMY = [
 
 <script>
   const koren = document.querySelector<HTMLElement>('[data-c3]');
+  const EN = document.documentElement.lang === 'en';
+  const tt = <T,>(cs: T, en: T) => (EN ? en : cs);
+  const n = (x: number) => x.toLocaleString(EN ? 'en-GB' : 'cs-CZ');
   if (koren) {
     const $ = <T extends Element = HTMLElement>(s: string) => koren.querySelector<T>(s)!;
     const scena = $('[data-c3-scena]');
@@ -145,7 +149,7 @@ const REZIMY = [
       if (spusteno) return;
       spusteno = true;
       const zkusWebGL = document.createElement('canvas').getContext('webgl2') || document.createElement('canvas').getContext('webgl');
-      if (!zkusWebGL) { nacitani.lastElementChild!.textContent = 'Tenhle prohlížeč neumí 3D grafiku (WebGL). Zkus 2D mapu nahoře.'; nacitani.firstElementChild?.remove(); return; }
+      if (!zkusWebGL) { nacitani.lastElementChild!.textContent = tt('Tenhle prohlížeč neumí 3D grafiku (WebGL). Zkus 2D mapu nahoře.', 'This browser does not support 3D graphics (WebGL). Try the 2D map above.'); nacitani.firstElementChild?.remove(); return; }
       try {
         const [{ spust }, data] = await Promise.all([import('../lib/cesko3d'), fetch('/data/cesko3d.json').then((r) => r.json())]);
         const roky: number[] = data.meta.roky;
@@ -179,18 +183,18 @@ const REZIMY = [
           vyberVrstvy.hidden = rezim !== 'kraje';
           const z = data.meta.zdroje;
           if (rezim === 'obce') {
-            legenda.innerHTML = `<span>Výška = počet obyvatel obce</span><span>${ctverec(PAL[0])}do 1 000</span><span>${ctverec(PAL[1])}do 5 000</span><span>${ctverec(PAL[2])}do 20 000</span><span>${ctverec(PAL[3])}do 100 000</span><span>${ctverec(PAL[4])}víc</span>`;
-            zdroj.textContent = `Zdroj: ${z.obyvatele}, ${r}. Obce v hranicích roku ${posledni}; obce, které mezitím zanikly nebo se sloučily, tu nejsou. Hranice: ${z.hranice}.`;
+            legenda.innerHTML = `<span>${tt('Výška = počet obyvatel obce', 'Height = municipality population')}</span><span>${ctverec(PAL[0])}${tt('do', 'up to')} ${n(1000)}</span><span>${ctverec(PAL[1])}${tt('do', 'up to')} ${n(5000)}</span><span>${ctverec(PAL[2])}${tt('do', 'up to')} ${n(20000)}</span><span>${ctverec(PAL[3])}${tt('do', 'up to')} ${n(100000)}</span><span>${ctverec(PAL[4])}${tt('víc', 'more')}</span>`;
+            zdroj.textContent = tt(`Zdroj: ${z.obyvatele}, ${r}. Obce v hranicích roku ${posledni}; obce, které mezitím zanikly nebo se sloučily, tu nejsou. Hranice: ${z.hranice}.`, `Source: ${z.obyvatele}, ${r}. Municipalities within ${posledni} boundaries; those that have since ceased to exist or merged are not shown. Boundaries: ${z.hranice}.`);
           } else if (rezim === 'zmena') {
-            legenda.innerHTML = `<span>Výška = o kolik lidí obec od roku ${roky[0]} přibyla nebo ubyla</span><span>${ctverec('#F08829')}přibylo</span><span>${ctverec('#6E7C96')}ubylo</span>`;
-            zdroj.textContent = `Zdroj: ${z.obyvatele}, ${roky[0]} a ${r}. Obce, které vznikly až po roce ${roky[0]}, změnu nemají.`;
+            legenda.innerHTML = `<span>${tt(`Výška = o kolik lidí obec od roku ${roky[0]} přibyla nebo ubyla`, `Height = how many people the municipality gained or lost since ${roky[0]}`)}</span><span>${ctverec('#F08829')}${tt('přibylo', 'gained')}</span><span>${ctverec('#6E7C96')}${tt('ubylo', 'lost')}</span>`;
+            zdroj.textContent = tt(`Zdroj: ${z.obyvatele}, ${roky[0]} a ${r}. Obce, které vznikly až po roce ${roky[0]}, změnu nemají.`, `Source: ${z.obyvatele}, ${roky[0]} and ${r}. Municipalities created after ${roky[0]} have no change.`);
           } else if (rezim === 'hustota') {
-            legenda.innerHTML = `<span>Výška = obyvatel na km², čtverce ${String(data.meta.bunka_km).replace('.', ',')} km</span><span>${ctverec(PAL[0])}nejřidší pětina</span><span>${ctverec(PAL[4])}nejhustší pětina</span>`;
-            zdroj.textContent = `Zdroj: ${z.obyvatele}, ${posledni}; ${z.hranice}. Obyvatelé každé obce jsou rozdělení rovnoměrně po její ploše, takže uvnitř velkých měst je hustota zprůměrovaná.`;
+            legenda.innerHTML = `<span>${tt(`Výška = obyvatel na km², čtverce ${String(data.meta.bunka_km).replace('.', ',')} km`, `Height = people per km², ${data.meta.bunka_km} km squares`)}</span><span>${ctverec(PAL[0])}${tt('nejřidší pětina', 'sparsest fifth')}</span><span>${ctverec(PAL[4])}${tt('nejhustší pětina', 'densest fifth')}</span>`;
+            zdroj.textContent = tt(`Zdroj: ${z.obyvatele}, ${posledni}; ${z.hranice}. Obyvatelé každé obce jsou rozdělení rovnoměrně po její ploše, takže uvnitř velkých měst je hustota zprůměrovaná.`, `Source: ${z.obyvatele}, ${posledni}; ${z.hranice}. Each municipality's population is spread evenly over its area, so density inside large cities is averaged.`);
           } else {
             const v = m.vrstva();
-            legenda.innerHTML = `<span>Výška a barva = ${v.nazev.toLowerCase()}${v.jednotka ? ` (${v.jednotka})` : ''}</span>`;
-            zdroj.textContent = `Zdroj: ${v.zdroj}, ${v.obdobi}.`;
+            legenda.innerHTML = `<span>${tt('Výška a barva', 'Height and colour')} = ${v.nazev.toLowerCase()}${v.jednotka ? ` (${v.jednotka})` : ''}</span>`;
+            zdroj.textContent = `${tt('Zdroj', 'Source')}: ${v.zdroj}, ${v.obdobi}.`;
           }
         };
         for (const b of koren.querySelectorAll<HTMLButtonElement>('[data-c3-rezim]')) b.addEventListener('click', () => {
@@ -219,13 +223,13 @@ const REZIMY = [
         const prehrat = $<HTMLButtonElement>('[data-c3-prehrat]');
         const IKONA_PLAY = prehrat.innerHTML;
         let casovac = 0;
-        function zastav() { clearInterval(casovac); casovac = 0; prehrat.classList.remove('hraje'); prehrat.innerHTML = IKONA_PLAY; prehrat.setAttribute('aria-label', 'Přehrát vývoj od roku 2000'); }
+        function zastav() { clearInterval(casovac); casovac = 0; prehrat.classList.remove('hraje'); prehrat.innerHTML = IKONA_PLAY; prehrat.setAttribute('aria-label', tt('Přehrát vývoj od roku 2000', 'Play the change since 2000')); }
         prehrat.addEventListener('click', () => {
           if (casovac) return zastav();
           if (Number(posuvnik.value) >= posledni) { posuvnik.value = String(roky[0]); m.nastavRok(roky[0]); popis(); }
           prehrat.classList.add('hraje');
           prehrat.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M7 5h4v14H7z M13 5h4v14h-4z"/></svg>';
-          prehrat.setAttribute('aria-label', 'Zastavit');
+          prehrat.setAttribute('aria-label', tt('Zastavit', 'Pause'));
           casovac = window.setInterval(() => {
             const r = Number(posuvnik.value) + 1;
             if (r > posledni) return zastav();
@@ -235,16 +239,18 @@ const REZIMY = [
 
         // Obrázek ke stažení
         $('[data-c3-obrazek]').addEventListener('click', () => {
-          const nadpisy: Record<string, string> = { obce: `Obyvatelé obcí, ${posuvnik.value}`, zmena: `Změna počtu obyvatel ${roky[0]}–${posuvnik.value}`, hustota: `Hustota zalidnění, ${posledni}`, kraje: m.vrstva().nazev };
+          const nadpisy: Record<string, string> = EN
+            ? { obce: `Municipality population, ${posuvnik.value}`, zmena: `Population change ${roky[0]}–${posuvnik.value}`, hustota: `Population density, ${posledni}`, kraje: m.vrstva().nazev }
+            : { obce: `Obyvatelé obcí, ${posuvnik.value}`, zmena: `Změna počtu obyvatel ${roky[0]}–${posuvnik.value}`, hustota: `Hustota zalidnění, ${posledni}`, kraje: m.vrstva().nazev };
           const a = document.createElement('a');
           const v = m.vrstva();
           const kratce: Record<string, string> = {
-            obce: `Zdroj: ČSÚ (OBY01B01), hranice obcí ČÚZK, ${posuvnik.value}`,
-            zmena: `Zdroj: ČSÚ (OBY01B01), hranice obcí ČÚZK, ${roky[0]} a ${posuvnik.value}`,
-            hustota: `Zdroj: ČSÚ (OBY01B01), hranice obcí ČÚZK, ${posledni}. Čtverce ${String(data.meta.bunka_km).replace('.', ',')} km`,
-            kraje: `Zdroj: ${v.zdroj}, ${v.obdobi}`,
+            obce: tt(`Zdroj: ČSÚ (OBY01B01), hranice obcí ČÚZK, ${posuvnik.value}`, `Source: Czech Statistical Office (OBY01B01), municipal boundaries ČÚZK, ${posuvnik.value}`),
+            zmena: tt(`Zdroj: ČSÚ (OBY01B01), hranice obcí ČÚZK, ${roky[0]} a ${posuvnik.value}`, `Source: Czech Statistical Office (OBY01B01), municipal boundaries ČÚZK, ${roky[0]} and ${posuvnik.value}`),
+            hustota: tt(`Zdroj: ČSÚ (OBY01B01), hranice obcí ČÚZK, ${posledni}. Čtverce ${String(data.meta.bunka_km).replace('.', ',')} km`, `Source: Czech Statistical Office (OBY01B01), municipal boundaries ČÚZK, ${posledni}. ${data.meta.bunka_km} km squares`),
+            kraje: `${tt('Zdroj', 'Source')}: ${v.zdroj}, ${v.obdobi}`,
           };
-          a.href = m.obrazek(`Česko ve 3D: ${nadpisy[rezim]}`, kratce[rezim]);
+          a.href = m.obrazek(`${tt('Česko ve 3D', 'Czechia in 3D')}: ${nadpisy[rezim]}`, kratce[rezim]);
           a.download = `cesko-3d-${rezim}.png`;
           a.click();
         });
@@ -260,7 +266,7 @@ const REZIMY = [
         popis();
       } catch (e) {
         console.error(e);
-        nacitani.lastElementChild!.textContent = 'Model se nepodařilo načíst. Zkus obnovit stránku.';
+        nacitani.lastElementChild!.textContent = tt('Model se nepodařilo načíst. Zkus obnovit stránku.', 'The model could not be loaded. Try reloading the page.');
         nacitani.firstElementChild?.remove();
       }
     };

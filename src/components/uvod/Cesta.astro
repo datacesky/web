@@ -7,7 +7,7 @@
 import HeroGlobus from './HeroGlobus.astro';
 import HlasovaniPozvanka from '../HlasovaniPozvanka.astro';
 import SouhrnPruhy from '../SouhrnPruhy.astro';
-import geo from '../../data/kraje.json';
+import { geo } from '../../lib/kraje';
 import podklad from '../../data/cesko-mapa.json';
 import { epizody, posledniDil, odkazDilu } from '../../data/epizody';
 import { noveNaWebu } from '../../data/nove-na-webu';
@@ -17,6 +17,10 @@ import { nezalomit } from '../../lib/format';
 import { logo } from '../../lib/loga';
 import { cislo } from '../../lib/format';
 import { nactiObchody, BARVY_RETEZCU, BARVY_RETEZCU_TMAVE } from '../../lib/obchody';
+import { t, jeEn, odkaz, radova } from '../../lib/jazyk';
+
+// Anglická verze: bez kapitol z Novinek (souhrn měsíce a Evropa), ty jsou jen česky
+const en = jeEn();
 
 const SUPERMARKETY = '/grafy/supermarkety-v-cesku/';
 
@@ -27,7 +31,7 @@ const zemeHledani = JSON.stringify(Object.entries(ZEME).filter(([a3]) => a3 !== 
 const dily = [...epizody].reverse();
 
 // „z 27 zemí“, „ze 147 zemí“
-const zZe = (n: number) => { const s = String(n); if (n >= 100) return '1467'.includes(s[0]) ? 'ze' : 'z'; if (n >= 10 && n <= 19) return [14, 16, 17].includes(n) ? 'ze' : 'z'; return '467'.includes(s[0]) ? 'ze' : 'z'; };
+const zZe = (n: number) => { if (en) return 'of'; const s = String(n); if (n >= 100) return '1467'.includes(s[0]) ? 'ze' : 'z'; if (n >= 10 && n <= 19) return [14, 16, 17].includes(n) ? 'ze' : 'z'; return '467'.includes(s[0]) ? 'ze' : 'z'; };
 
 // --- 2. Žebříčky: pořadí Česka, glóbus se přebarví podle vybraného
 const ZEBRICKY = ['stesti', 'hdp', 'doziti', 'tisk', 'korupce', 'bm'];
@@ -42,7 +46,7 @@ const KRATKE: Record<string, string> = { nezamestnanost: 'Nezaměstnanost', 'inf
 const A2_NA_A3 = new Map(Object.entries(ZEME).map(([a3, [, a2]]) => [a2?.toUpperCase(), a3]));
 A2_NA_A3.set('EL', 'GRC');
 const videno = new Set<string>();
-const eu = (await vydaniNovinek()).flatMap((v) => v.data.polozky).filter((p) => {
+const eu = en ? [] : (await vydaniNovinek()).flatMap((v) => v.data.polozky).filter((p) => {
   if (!KRATKE[p.id] || p.graf?.typ !== 'zeme' || !p.graf.zeme?.length || videno.has(p.id)) return false;
   videno.add(p.id);
   return true;
@@ -68,13 +72,13 @@ const eu = (await vydaniNovinek()).flatMap((v) => v.data.polozky).filter((p) => 
     },
   };
 });
-const souhrn = await posledniSouhrn();
+const souhrn = en ? null : await posledniSouhrn();
 
 // --- 4. Česko: všechny supermarkety jako tečky na mapě krajů (stejně jako na mapě supermarketů)
 const obchody = nactiObchody();
 const celkem = obchody.body.length;
 const retezce = obchody.retezce.map((r, i) => ({ ...r, i, logo: logo(r.nazev) })).sort((a, b) => b.pocet - a.pocet);
-const vycet = `${retezce.slice(0, -1).map((r) => r.nazev).join(', ')} a ${retezce.at(-1)!.nazev}`;
+const vycet = `${retezce.slice(0, -1).map((r) => r.nazev).join(', ')} ${t('a', 'and')} ${retezce.at(-1)!.nazev}`;
 const P = podklad.projekce;
 const px = (lon: number) => P.tx + P.k * (lon * Math.PI) / 180;
 const py = (lat: number) => P.ty - P.k * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
@@ -85,10 +89,10 @@ const barvyRetezce = (id: string) => `--barva: ${BARVY_RETEZCU[id]}; --barva-tma
 
 const KAPITOLY = [
   ...(souhrn ? [{ id: 'mesic', nazev: 'Tento měsíc' }] : []),
-  { id: 'svet', nazev: 'Svět' },
-  { id: 'zebricky', nazev: 'Žebříčky' },
-  { id: 'evropa', nazev: 'Evropa' },
-  { id: 'cesko', nazev: 'Česko' },
+  { id: 'svet', nazev: t('Svět', 'World') },
+  { id: 'zebricky', nazev: t('Žebříčky', 'Rankings') },
+  ...(en ? [] : [{ id: 'evropa', nazev: 'Evropa' }]),
+  { id: 'cesko', nazev: t('Česko', 'Czechia') },
 ];
 const data = JSON.stringify({ epizody: epizody.map((e) => e.a3), eu: eu.map(({ id, hodnoty, desetinna, jednotka, stitek }) => ({ id, hodnoty, desetinna, jednotka, stitek })), supermarkety: SUPERMARKETY, projekce: P });
 const nove = (k: string) => noveNaWebu.filter((x) => x.kapitola === k);
@@ -98,7 +102,7 @@ const cislo_ = (id: string) => String(KAPITOLY.findIndex((k) => k.id === id) + 1
 const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
 ---
 
-<section class="cesta" data-cesta data-json={data} aria-label="Úvod">
+<section class="cesta" data-cesta data-json={data} aria-label={t('Úvod', 'Introduction')}>
   <div class="cesta__scena" data-scena>
     <div class="scena__plocha" data-plocha>
       <div class="scena__staticky" aria-hidden="true"><HeroGlobus /></div>
@@ -114,10 +118,10 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
     </div>
     <div class="scena__pata">
       <div class="scena__legenda" data-legenda aria-live="polite">
-        <span><i style="background: var(--orange);"></i>Česko</span>
-        <span><i style="background: var(--navy);"></i>{epizody.length} zemí ze série Česko vs. svět</span>
+        <span><i style="background: var(--orange);"></i>{t('Česko', 'Czechia')}</span>
+        <span><i style="background: var(--navy);"></i>{t(`${epizody.length} zemí ze série Česko vs. svět`, `${epizody.length} countries from Czechia vs. the World`)}</span>
       </div>
-      <nav class="scena__kapitoly" aria-label="Kapitoly úvodu" data-kapitoly>
+      <nav class="scena__kapitoly" aria-label={t('Kapitoly úvodu', 'Chapters')} data-kapitoly>
         {KAPITOLY.map((k, i) => (
           <a href={`#k-${k.id}`} data-kapitola={k.id}><span>{i + 1}</span>{k.nazev}</a>
         ))}
@@ -128,16 +132,16 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
   <div class="cesta__text">
     <div class="cesta__uvod" data-krok="uvod">
       <h1 class="uvod__titul">
-        <span class="ut__velke">Česko</span>
-        <span class="ut__lehke">v mapách, grafech <em>a&nbsp;číslech</em></span>
+        <span class="ut__velke">{t('Česko', 'Czechia')}</span>
+        {en ? <span class="ut__lehke">in maps, charts <em>and&nbsp;numbers</em></span> : <span class="ut__lehke">v mapách, grafech <em>a&nbsp;číslech</em></span>}
       </h1>
-      <p class="perex uvod__perex">Data z ČSÚ, Eurostatu, Světové banky a dalších primárních zdrojů. Všechno, co tu vidíš, se dá rozkliknout.</p>
-      <div class="uvod__hledani" data-uvod-hledani data-zeme={zemeHledani}>
-        <label class="uvod__hledani-titul" for="uvod-hledani">Porovnej Česko s jakoukoli zemí</label>
+      <p class="perex uvod__perex">{t('Data z ČSÚ, Eurostatu, Světové banky a dalších primárních zdrojů. Všechno, co tu vidíš, se dá rozkliknout.', 'Data from the Czech Statistical Office, Eurostat, the World Bank and other primary sources. Everything you see here can be clicked and explored.')}</p>
+      <div class="uvod__hledani" data-uvod-hledani data-zeme={zemeHledani} data-svet={odkaz('/svet/')}>
+        <label class="uvod__hledani-titul" for="uvod-hledani">{t('Porovnej Česko s jakoukoli zemí', 'Compare Czechia with any country')}</label>
         <div class="hledani">
           <div class="hledani__pole">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6" /></svg>
-            <input id="uvod-hledani" type="search" enterkeyhint="search" placeholder="Napiš zemi, třeba Japonsko" />
+            <input id="uvod-hledani" type="search" enterkeyhint="search" placeholder={t('Napiš zemi, třeba Japonsko', 'Type a country, e.g. Japan')} />
           </div>
           <ul class="naseptavac" hidden></ul>
         </div>
@@ -145,7 +149,7 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
       <div class="uvod__hlasovani"><HlasovaniPozvanka mala /></div>
       <a class="cesta__dolu" href={`#k-${KAPITOLY[0].id}`}>
         <span class="cesta__dolu-ikona" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14 M6 13l6 6 6-6" /></svg></span>
-        <span><strong>Projeď to celé</strong> od světa až k nejbližšímu supermarketu</span>
+        {en ? <span><strong>Scroll through it all</strong> from the world down to the nearest supermarket</span> : <span><strong>Projeď to celé</strong> od světa až k nejbližšímu supermarketu</span>}
       </a>
     </div>
 
@@ -178,54 +182,58 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
 
     <!-- Svět -->
     <article class="krok" id="k-svet" data-krok="svet">
-      <span class="krok__nadhlavi"><b>{cislo_('svet')}</b>Svět</span>
-      <h2>{epizody.length} zemí, které jsme postavili vedle Česka</h2>
-      <p class="krok__perex">V sérii Česko vs. svět každý díl srovná Česko s jednou zemí. <span class="jen-mys">Najeď na vlajku</span><span class="jen-dotyk">Ťukni na vlajku</span> a glóbus ti ji ukáže.</p>
+      <span class="krok__nadhlavi"><b>{cislo_('svet')}</b>{t('Svět', 'World')}</span>
+      <h2>{t(`${epizody.length} zemí, které jsme postavili vedle Česka`, `${epizody.length} countries we have set beside Czechia`)}</h2>
+      {en
+        ? <p class="krok__perex">In our Czechia vs. the World series, each episode compares Czechia with one country. <span class="jen-mys">Hover over a flag</span><span class="jen-dotyk">Tap a flag</span> and the globe will show it.</p>
+        : <p class="krok__perex">V sérii Česko vs. svět každý díl srovná Česko s jednou zemí. <span class="jen-mys">Najeď na vlajku</span><span class="jen-dotyk">Ťukni na vlajku</span> a glóbus ti ji ukáže.</p>}
       <ul class="vlajky" role="list" data-vlajky>
         {dily.map((e) => (
-          <li><a href={`/svet/#z=${e.a3}`} data-zeme={e.a3} title={e.popis}><img src={vlajka(e.a3)} alt="" width="28" height="20" loading="lazy" /><span>{e.nazev}</span><small>{e.dil}</small></a></li>
+          <li><a href={odkaz(`/svet/#z=${e.a3}`)} data-zeme={e.a3} title={e.popis}><img src={vlajka(e.a3)} alt="" width="28" height="20" loading="lazy" /><span>{e.nazev}</span><small>{e.dil}</small></a></li>
         ))}
       </ul>
       <p class="krok__posledni">
-        <span class="krok__stitek">Nejnovější díl {posledniDil.dil}</span>
+        <span class="krok__stitek">{t(`Nejnovější díl ${posledniDil.dil}`, `Latest episode ${posledniDil.dil}`)}</span>
         <a href={odkazDilu(posledniDil)}><strong>{posledniDil.nazev}:</strong> {posledniDil.popis}</a>
       </p>
-      {nove('svet').length > 0 && (
+      {!en && nove('svet').length > 0 && (
         <ul class="krok__nove" role="list">
           {nove('svet').map((x) => (
             <li><a href={x.href}><img src={x.obr} alt="" width="120" height="74" loading="lazy" /><span><small>Nově na webu</small><strong>{x.titul}</strong>{x.text}</span></a></li>
           ))}
         </ul>
       )}
-      <div class="krok__akce"><a class="krok__odkaz krok__odkaz--hlavni" href="/svet/">Otevřít glóbus</a></div>
+      <div class="krok__akce"><a class="krok__odkaz krok__odkaz--hlavni" href={odkaz('/svet/')}>{t('Otevřít glóbus', 'Open the globe')}</a></div>
     </article>
 
     <!-- Žebříčky -->
     <article class="krok" id="k-zebricky" data-krok="zebricky">
-      <span class="krok__nadhlavi"><b>{cislo_('zebricky')}</b>Žebříčky</span>
-      <h2>Kde je Česko ve světě</h2>
-      <p class="krok__perex">Vyber žebříček a glóbus se přebarví. Čím tmavší země, tím výš je.</p>
-      <div class="zeb" role="group" aria-label="Žebříček na glóbusu" data-zebricky>
+      <span class="krok__nadhlavi"><b>{cislo_('zebricky')}</b>{t('Žebříčky', 'Rankings')}</span>
+      <h2>{t('Kde je Česko ve světě', 'Where Czechia ranks in the world')}</h2>
+      <p class="krok__perex">{t('Vyber žebříček a glóbus se přebarví. Čím tmavší země, tím výš je.', 'Pick a ranking and the globe changes colour. The darker the country, the higher it ranks.')}</p>
+      <div class="zeb" role="group" aria-label={t('Žebříček na glóbusu', 'Ranking on the globe')} data-zebricky>
         {zebricky.map((z, i) => (
           <button type="button" class="zeb__radek" data-zebricek={z.id} aria-pressed={i === 0 ? 'true' : 'false'}>
             <span class="zeb__nazev">{z.nazev}</span>
-            <span class="zeb__misto"><strong>{z.r}.</strong><small>{zZe(z.n)} {z.n}</small></span>
+            <span class="zeb__misto"><strong>{t(`${z.r}.`, radova(z.r))}</strong><small>{zZe(z.n)} {z.n}</small></span>
           </button>
         ))}
       </div>
       <div class="zeb__detail">
         {zebricky.map((z, i) => (
           <p data-zebricek-detail={z.id} hidden={i !== 0}>
-            Česko je <strong>{z.r}. {z.slovo}</strong> země {zZe(z.n)} {z.n}. Na prvním místě: {z.prvni}.{' '}
-            <a href={`/zebricky/#z=${z.id}`}>Celý žebříček →</a>
+            {en
+              ? <>Czechia is the <strong>{radova(z.r)} {z.slovo}</strong> country of {z.n}. In first place: {z.prvni}.{' '}</>
+              : <>Česko je <strong>{z.r}. {z.slovo}</strong> země {zZe(z.n)} {z.n}. Na prvním místě: {z.prvni}.{' '}</>}
+            <a href={odkaz(`/zebricky/#z=${z.id}`)}>{t('Celý žebříček →', 'Full ranking →')}</a>
           </p>
         ))}
       </div>
-      <div class="krok__akce"><a class="krok__odkaz krok__odkaz--hlavni" href="/zebricky/">Všechny žebříčky</a></div>
+      <div class="krok__akce"><a class="krok__odkaz krok__odkaz--hlavni" href={odkaz('/zebricky/')}>{t('Všechny žebříčky', 'All rankings')}</a></div>
     </article>
 
-    <!-- Evropa -->
-    <article class="krok" id="k-evropa" data-krok="evropa">
+    <!-- Evropa (jen česky, čísla jsou z Novinek) -->
+    {!en && <article class="krok" id="k-evropa" data-krok="evropa">
       <span class="krok__nadhlavi"><b>{cislo_('evropa')}</b>Evropa</span>
       <h2>Jak si Česko vede v Evropě</h2>
       <p class="krok__perex">Čerstvá čísla z novinek: Česko proti všem zemím EU. Přepni ukazatel a mapa se přebarví.</p>
@@ -244,19 +252,21 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
         </div>
       )}
       <div class="krok__akce"><a class="krok__odkaz krok__odkaz--hlavni" href="/novinky/">Všechny novinky z dat</a></div>
-    </article>
+    </article>}
 
     <!-- Česko -->
     <article class="krok" id="k-cesko" data-krok="cesko">
-      <span class="krok__nadhlavi"><b>{cislo_('cesko')}</b>Česko</span>
-      <h2>Kde je nejbližší supermarket?</h2>
-      <p class="krok__perex">Všech <strong>{cislo(celkem)} prodejen</strong> {vycet} na jedné mapě. S otevírací dobou a cestou pěšky i autem.</p>
+      <span class="krok__nadhlavi"><b>{cislo_('cesko')}</b>{t('Česko', 'Czechia')}</span>
+      <h2>{t('Kde je nejbližší supermarket?', 'Where is the nearest supermarket?')}</h2>
+      {en
+        ? <p class="krok__perex">All <strong>{cislo(celkem)} stores</strong> of {vycet} on one map, with opening hours and routes on foot or by car. The map itself is in Czech.</p>
+        : <p class="krok__perex">Všech <strong>{cislo(celkem)} prodejen</strong> {vycet} na jedné mapě. S otevírací dobou a cestou pěšky i autem.</p>}
       <div class="smu__hledani" data-smu-hledani data-mapa={SUPERMARKETY}>
-        <label class="smu__popisek" for="smu-obec">Najdi supermarkety v obci</label>
+        <label class="smu__popisek" for="smu-obec">{t('Najdi supermarkety v obci', 'Find supermarkets in a town')}</label>
         <div class="hledani">
           <div class="hledani__pole">
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6" /></svg>
-            <input id="smu-obec" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder="Napiš obec, třeba Brno" />
+            <input id="smu-obec" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder={t('Napiš obec, třeba Brno', 'Type a town, e.g. Brno')} />
           </div>
           <ul class="naseptavac" hidden></ul>
         </div>
@@ -264,14 +274,14 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
       <div class="krok__akce">
         <a class="tlacitko tlacitko--oranzovy" href={`${SUPERMARKETY}#poloha`}>
           <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
-          Najít nejbližší podle polohy
+          {t('Najít nejbližší podle polohy', 'Find the nearest by location')}
         </a>
-        <a class="krok__odkaz" href={SUPERMARKETY}>Otevřít celou mapu</a>
+        <a class="krok__odkaz" href={SUPERMARKETY}>{t('Otevřít celou mapu', 'Open the full map')}</a>
       </div>
-      <ul class="retezce" aria-label="Řetězce na mapě" data-retezce>
+      <ul class="retezce" aria-label={t('Řetězce na mapě', 'Chains on the map')} data-retezce>
         {retezce.map((r) => (
           <li>
-            <button type="button" class="retezce__chip" data-r={r.id} aria-pressed="false" style={barvyRetezce(r.id)} title={`Ukázat jen ${r.nazev}`}>
+            <button type="button" class="retezce__chip" data-r={r.id} aria-pressed="false" style={barvyRetezce(r.id)} title={t(`Ukázat jen ${r.nazev}`, `Show only ${r.nazev}`)}>
               <span class:list={['retezce__logo', { 'retezce__logo--tmave': r.logo?.tmave }]}>{r.logo ? <img src={r.logo.src} alt={r.nazev} width="44" height="22" loading="lazy" /> : r.nazev}</span>
               <span class="retezce__pocet">{cislo(r.pocet)}</span>
             </button>
@@ -279,7 +289,9 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
         ))}
       </ul>
       <p class="krok__dalsi">
-        Další mapy Česka: <a href="/mapa/">kraje v číslech</a>{nove('cesko').map((x) => <>, <a href={x.href}>{x.titul.toLowerCase()}</a></>)} a <a href="/mapa/#cesko3d">Česko ve 3D</a>.
+        {en
+          ? <>More maps of Czechia: <a href="/en/mapa/">regions in numbers</a>, <a href="/en/mapa/#v=vlaky">trains in 24 hours</a> and <a href="/en/mapa/#cesko-3d">Czechia in 3D</a>.</>
+          : <>Další mapy Česka: <a href="/mapa/">kraje v číslech</a>{nove('cesko').map((x) => <>, <a href={x.href}>{x.titul.toLowerCase()}</a></>)} a <a href="/mapa/#cesko3d">Česko ve 3D</a>.</>}
       </p>
     </article>
   </div>
@@ -287,6 +299,7 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
 
 <script>
   import { naseptavac, type Polozka } from '../../lib/naseptavac';
+  import { t } from '../../lib/jazyk';
 
   const koren = document.querySelector<HTMLElement>('[data-cesta]');
   if (koren) {
@@ -295,7 +308,7 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
     if (box) {
       const zeme = JSON.parse(box.dataset.zeme!) as [string, string, string][];
       naseptavac(box.querySelector('input')!, box.querySelector('.naseptavac')!, zeme.map(([kod, nazev, a2]) => ({ kod, nazev, vlajka: `/vlajky/${a2}.svg` })), (p) => {
-        location.href = `/svet/#z=${p.kod}`;
+        location.href = `${box.dataset.svet}#z=${p.kod}`;
       });
     }
 
@@ -303,10 +316,10 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
     const sbox = koren.querySelector<HTMLElement>('[data-smu-hledani]');
     if (sbox) {
       const vstup = sbox.querySelector('input')!;
-      const TYPY = ['město', 'město', 'obec', 'část obce'];
+      const TYPY = t(['město', 'město', 'obec', 'část obce'], ['town', 'town', 'municipality', 'part of']);
       let nacteno: Promise<void> | null = null;
       const nacti = () => (nacteno ??= fetch('/data/obce.json').then((r) => r.json()).then((d: { obce: [string, number, number, number, number, string][]; kraje: string[] }) => {
-        const polozky: Polozka[] = d.obce.map((o, i) => ({ kod: String(i), nazev: o[0], popis: o[3] === 3 && o[5] ? `část obce ${o[5]}` : `${TYPY[o[3]]} · ${d.kraje[o[4]] ?? ''}` }));
+        const polozky: Polozka[] = d.obce.map((o, i) => ({ kod: String(i), nazev: o[0], popis: o[3] === 3 && o[5] ? t(`část obce ${o[5]}`, `part of ${o[5]}`) : `${TYPY[o[3]]} · ${d.kraje[o[4]] ?? ''}` }));
         const { nabidni } = naseptavac(vstup, sbox.querySelector('.naseptavac')!, polozky, (p) => {
           location.href = `${sbox.dataset.mapa}#obec=${encodeURIComponent(p.nazev)}&i=${p.kod}`;
         });

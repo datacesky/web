@@ -24,6 +24,20 @@ polozky:
   - { nazev: "Drda", hodnota: 86.5, kategorie: "Zbrojařství" }
   - { nazev: "Zavoral", hodnota: 65, kategorie: "Ostatní" }
   - { nazev: "Tesař", hodnota: 57.5, kategorie: "Energetika" }
+en:
+  titul: "Richest Czechs 2026"
+  perex: "For the first time in 15 years, the Kellner family is not in first place. The ranking is led by Michal Strnad with a fortune of CZK 533 billion."
+  jednotka: "CZK bn"
+  popisGrafu: "Wealth in billions of CZK according to the Forbes Česko ranking"
+  metodika: "Values are wealth estimates from the Forbes Česko 2026 ranking, in billions of Czech crowns. Forbes lists the Kellner family as a single entry. The sector is the main source of the wealth."
+  polozky: ["Strnad", "Kellners", "Křetínský", "Komárek", "Tykač", "Vítek", "Babiš", "Drda", "Zavoral", "Tesař"]
+  kategorie: {"Zbrojařství": "Defence", "Finance": "Finance", "Energetika": "Energy", "Ostatní": "Other"}
+  text: |
+    According to Forbes Česko, Michal Strnad has CZK 67 billion more than the second-placed Kellner family, which led the ranking for fifteen years.
+
+    Two people in the top ten are in the defence industry, Strnad and Drda. Together they have CZK 619.5 billion.
+
+    The top five have CZK 1,906 billion together. That is more than four fifths of the wealth of the whole top ten, which has CZK 2,332 billion.
 ---
 
 Michal Strnad má podle Forbes Česko o 67 miliard korun víc než druhá rodina Kellnerových, která žebříček vedla patnáct let.

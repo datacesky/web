@@ -3,21 +3,22 @@ import Base from '../layouts/Base.astro';
 import Hlasovani from '../components/Hlasovani.astro';
 import { epizody, odkazDilu } from '../data/epizody';
 import { ZEME } from '../lib/svet';
+import { t, odkaz } from '../lib/jazyk';
 
 const dily = [...epizody].reverse();
 ---
 
 <Base
-  titul="Hlasování: další díl Česko vs. svět — data.cesky"
-  popis="Vyber zemi, kterou postavíme vedle Česka v dalším dílu série Česko vs. svět."
+  titul={t('Hlasování: další díl Česko vs. svět — data.cesky', 'Vote: the next Czechia vs. the World episode — data.cesky')}
+  popis={t('Vyber zemi, kterou postavíme vedle Česka v dalším dílu série Česko vs. svět.', 'Pick the country we set beside Czechia in the next episode of Czechia vs. the World.')}
   obrazek="/og/hlasovani.png"
 >
   <section class="obal sekce--mala sloupec" style="gap: 2rem;">
     <div class="hlava">
       <div class="sloupec" style="gap: 0.6rem; max-width: 60ch;">
-        <span class="nadpis__stitek">Česko vs. svět, díl {epizody.length + 1}</span>
-        <h1 class="hlava__titul">Kterou zemi postavíme vedle Česka příště?</h1>
-        <p class="perex">Každý díl série srovná Česko s jednou zemí: lidi, rozlohu, peníze i to, čím je země zvláštní. O dalším dílu rozhoduješ ty.</p>
+        <span class="nadpis__stitek">{t(`Česko vs. svět, díl ${epizody.length + 1}`, `Czechia vs. the World, episode ${epizody.length + 1}`)}</span>
+        <h1 class="hlava__titul">{t('Kterou zemi postavíme vedle Česka příště?', 'Which country should we set beside Czechia next?')}</h1>
+        <p class="perex">{t('Každý díl série srovná Česko s jednou zemí: lidi, rozlohu, peníze i to, čím je země zvláštní. O dalším dílu rozhoduješ ty.', 'Each episode compares Czechia with one country: people, area, money and what makes the country special. You decide the next one. The videos themselves are in Czech.')}</p>
       </div>
     </div>
 
@@ -26,15 +27,15 @@ const dily = [...epizody].reverse();
 
   <section class="obal sekce--mala sloupec" style="gap: 1.25rem;">
     <div class="nadpis-sekce" style="margin-bottom: 0;">
-      <h2>{epizody.length} hotových dílů</h2>
-      <a class="tlacitko tlacitko--male" href="/svet/#dily">Srovnání všech dílů</a>
+      <h2>{t(`${epizody.length} hotových dílů`, `${epizody.length} episodes so far`)}</h2>
+      <a class="tlacitko tlacitko--male" href={odkaz('/svet/#dily')}>{t('Srovnání všech dílů', 'Compare all episodes')}</a>
     </div>
     <ul class="hotove">
       {dily.map((d) => (
         <li>
           <a href={odkazDilu(d)} class="hotove__dil">
             <img src={`/vlajky/${ZEME[d.a3][1]}.svg`} alt="" class="vlajka" width="44" height="33" loading="lazy" />
-            <span><small>Díl {d.dil}</small>{d.nazev}</span>
+            <span><small>{t('Díl', 'Episode')} {d.dil}</small>{d.nazev}</span>
           </a>
         </li>
       ))}

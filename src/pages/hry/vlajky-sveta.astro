@@ -6,24 +6,24 @@
 // Body se po každé hře zapíšou do dlouhodobého skóre všech her (src/lib/hry.ts).
 import Base from '../../layouts/Base.astro';
 import '../../styles/hry.css';
+import { t, odkaz } from '../../lib/jazyk';
 ---
 
 <Base
-  titul="Vlajky světa: hra se všemi 197 státy — data.cesky"
-  popis="Desková hra s kostkou, bleskovka, slepá mapa a kartičky se všemi 197 státy světa. Hlavní města, měny, jazyky, sousedé a poloha na mapě."
+  titul={t('Vlajky světa: hra se všemi 197 státy — data.cesky', 'World Flags: a game with all 197 countries — data.cesky')}
+  popis={t('Desková hra s kostkou, bleskovka, slepá mapa a kartičky se všemi 197 státy světa. Hlavní města, měny, jazyky, sousedé a poloha na mapě.', 'A board game with dice, a blitz quiz, a blind map and cards with all 197 countries of the world. Capitals, currencies, languages, neighbours and location on the map.')}
   obrazek="/og/hra.png"
 >
   <section class="obal sekce--mala hra" data-hra>
     <div class="hra__hlava sloupec">
-      <a class="nadhlavi hra__zpet" href="/hry/">Hry</a>
-      <h1>Vlajky světa</h1>
+      <a class="nadhlavi hra__zpet" href={odkaz('/hry/')}>{t('Hry', 'Games')}</a>
+      <h1>{t('Vlajky světa', 'World Flags')}</h1>
       <p class="perex">
-        Všech 197 států na kartičkách. Hoď kostkou, hádej hlavní město, měnu, jazyk nebo sousedy a otoč kartu.
-        Hraj s kamarády u jednoho telefonu, dej si minutovou bleskovku, nebo hledej státy na slepé mapě.
+        {t('Všech 197 států na kartičkách. Hoď kostkou, hádej hlavní město, měnu, jazyk nebo sousedy a otoč kartu. Hraj s kamarády u jednoho telefonu, dej si minutovou bleskovku, nebo hledej státy na slepé mapě.', 'All 197 countries on cards. Roll the dice, guess the capital, currency, language or neighbours and flip the card. Play with friends on one phone, take a one-minute blitz, or find countries on a blind map.')}
       </p>
     </div>
     <div class="hra__app" data-hra-app aria-live="polite">
-      <p class="drobne">Míchám karty…</p>
+      <p class="drobne">{t('Míchám karty…', 'Shuffling the cards…')}</p>
     </div>
   </section>
   <svg class="hra__defs" width="0" height="0" aria-hidden="true"><defs data-hra-defs></defs></svg>
@@ -575,6 +575,8 @@ import '../../styles/hry.css';
 <script>
   import { nactiProfil, zapis, vrat, uroven, sinSlavy, smazProfil, cislo, sklonuj, klicJmena, zapniFullscreen, vypniFullscreen, jeFullscreen, type Zaznam, type Profil } from '../../lib/hry';
   import { slepaMapa, type SlepaMapa, type StavStatu, type Box, type Okraje } from '../../lib/slepa-mapa';
+  import { t, jeEn, odkaz } from '../../lib/jazyk';
+  const EN = jeEn();
   import { dnes, cisloVyzvy, hezkeDatum, doPulnoci, odpocet, vyberDne, TYPY_DNE, vysledekDne, ulozVysledek, rozehrana, ulozRozehranou, bodyZa, statistiky as statistikyVyzev, textSdileni, hodnoceni, MAX_BODU, type Vysledek } from '../../lib/vyzva';
 
   /* ============ ZÁKLAD ============ */
@@ -644,33 +646,37 @@ import '../../styles/hry.css';
   };
   const ik = (n: string, s = 20, sw = 2) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IK[n] || ''}</svg>`;
 
-  const KONT: Record<string, string> = { EU: 'Evropa', AS: 'Asie', AF: 'Afrika', NA: 'Severní Amerika', SA: 'Jižní Amerika', OC: 'Austrálie a Oceánie' };
-  const KONT_KRATKE: Record<string, string> = { EU: 'Evropa', AS: 'Asie', AF: 'Afrika', NA: 'S. Amerika', SA: 'J. Amerika', OC: 'Oceánie' };
+  const KONT: Record<string, string> = EN
+    ? { EU: 'Europe', AS: 'Asia', AF: 'Africa', NA: 'North America', SA: 'South America', OC: 'Australia and Oceania' }
+    : { EU: 'Evropa', AS: 'Asie', AF: 'Afrika', NA: 'Severní Amerika', SA: 'Jižní Amerika', OC: 'Austrálie a Oceánie' };
+  const KONT_KRATKE: Record<string, string> = EN
+    ? { EU: 'Europe', AS: 'Asia', AF: 'Africa', NA: 'N. America', SA: 'S. America', OC: 'Oceania' }
+    : { EU: 'Evropa', AS: 'Asie', AF: 'Afrika', NA: 'S. Amerika', SA: 'J. Amerika', OC: 'Oceánie' };
   const KAT = [
-    { k: 'n', nazev: 'Název státu', kratce: 'Stát', ik: 'stat', barva: '#F08829' },
-    { k: 'cont', nazev: 'Kontinent', kratce: 'Kontinent', ik: 'kont', barva: '#1E9E91' },
-    { k: 'cur', nazev: 'Měna', kratce: 'Měna', ik: 'mena', barva: '#D39B17' },
-    { k: 'nb', nazev: 'Počet sousedů', kratce: 'Sousedé', ik: 'soused', barva: '#5C6F9A' },
-    { k: 'lang', nazev: 'Jazyk', kratce: 'Jazyk', ik: 'jazyk', barva: '#3F7FBF' },
-    { k: 'cap', nazev: 'Hlavní město', kratce: 'Město', ik: 'mesto', barva: '#D8473B' },
+    { k: 'n', nazev: t('Název státu', 'Country name'), kratce: t('Stát', 'Country'), ik: 'stat', barva: '#F08829' },
+    { k: 'cont', nazev: t('Kontinent', 'Continent'), kratce: t('Kontinent', 'Continent'), ik: 'kont', barva: '#1E9E91' },
+    { k: 'cur', nazev: t('Měna', 'Currency'), kratce: t('Měna', 'Currency'), ik: 'mena', barva: '#D39B17' },
+    { k: 'nb', nazev: t('Počet sousedů', 'Number of neighbours'), kratce: t('Sousedé', 'Neighbours'), ik: 'soused', barva: '#5C6F9A' },
+    { k: 'lang', nazev: t('Jazyk', 'Language'), kratce: t('Jazyk', 'Language'), ik: 'jazyk', barva: '#3F7FBF' },
+    { k: 'cap', nazev: t('Hlavní město', 'Capital'), kratce: t('Město', 'Capital'), ik: 'mesto', barva: '#D8473B' },
   ];
   const UDALOSTI = [
-    { k: 'norm', ik: 'norm', kratce: 'běžný', nazev: 'Běžný tah', popis: '+1 bod' },
-    { k: 'x2', ik: 'x2', kratce: '×2', nazev: 'Dvojnásobek', popis: '+2 body za správnou odpověď' },
-    { k: 'all', ik: 'all', kratce: 'všichni', nazev: 'Hádají všichni', popis: 'bod pro každého, kdo uhádne' },
-    { k: 'thief', ik: 'thief', kratce: 'zloděj', nazev: 'Zloděj', popis: '+1 a bod od soupeře' },
-    { k: 'vabank', ik: 'vabank', kratce: 'vabank', nazev: 'Vabank', popis: '+3 body, ale chyba −1' },
-    { k: 'norm', ik: 'norm', kratce: 'běžný', nazev: 'Běžný tah', popis: '+1 bod' },
+    { k: 'norm', ik: 'norm', kratce: t('běžný', 'normal'), nazev: t('Běžný tah', 'Normal turn'), popis: t('+1 bod', '+1 point') },
+    { k: 'x2', ik: 'x2', kratce: '×2', nazev: t('Dvojnásobek', 'Double'), popis: t('+2 body za správnou odpověď', '+2 points for a correct answer') },
+    { k: 'all', ik: 'all', kratce: t('všichni', 'everyone'), nazev: t('Hádají všichni', 'Everyone guesses'), popis: t('bod pro každého, kdo uhádne', 'a point for everyone who gets it right') },
+    { k: 'thief', ik: 'thief', kratce: t('zloděj', 'thief'), nazev: t('Zloděj', 'Thief'), popis: t('+1 a bod od soupeře', '+1 and a point from an opponent') },
+    { k: 'vabank', ik: 'vabank', kratce: t('vabank', 'all-in'), nazev: t('Vabank', 'All-in'), popis: t('+3 body, ale chyba −1', '+3 points, but a mistake costs 1') },
+    { k: 'norm', ik: 'norm', kratce: t('běžný', 'normal'), nazev: t('Běžný tah', 'Normal turn'), popis: t('+1 bod', '+1 point') },
   ];
   const BARVY_HRACU = ['#F08829', '#1E9E91', '#3F7FBF', '#D8473B', '#8E6CC9', '#D39B17'];
   // Vlajky, které jsou k nerozeznání, nikdy nedáváme do jedné otázky
   const DVOJCATA: Record<string, string> = { MCO: 'IDN', IDN: 'MCO', TCD: 'ROU', ROU: 'TCD' };
   const RADKY_RUBU = ['cap', 'cont', 'cur', 'lang', 'nb'];
   const NAPOVEDY: Record<string, string> = {
-    cont: 'U států na pomezí kontinentů platí obě odpovědi.',
-    nb: 'Počítají se pozemní hranice se státy. Na mapě jsou sousedé vybarvení.',
-    lang: 'Stačí trefit jeden z úředních jazyků.',
-    cap: 'Když má stát hlavních měst víc, stačí jedno.',
+    cont: t('U států na pomezí kontinentů platí obě odpovědi.', 'For countries on the border of two continents, both answers count.'),
+    nb: t('Počítají se pozemní hranice se státy. Na mapě jsou sousedé vybarvení.', 'Land borders with countries count. Neighbours are coloured on the map.'),
+    lang: t('Stačí trefit jeden z úředních jazyků.', 'One of the official languages is enough.'),
+    cap: t('Když má stát hlavních měst víc, stačí jedno.', 'If a country has more than one capital, one is enough.'),
   };
 
   let ZEME: Zeme[] = [];
@@ -690,7 +696,7 @@ import '../../styles/hry.css';
     const vx = cx - w / 2; let vy = cy - h / 2; vy = Math.max(-h * 0.05, Math.min(vy, MAPA.H - h * 0.95));
     const sw = (w / 650).toFixed(1);
     const male = !z.map || z.ar < (w * 0.05) ** 2;
-    let s = `<svg viewBox="${vx | 0} ${vy | 0} ${w | 0} ${h | 0}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="Poloha státu ${esc(z.n)} na mapě"><rect x="${(vx - 50) | 0}" y="${(vy - 50) | 0}" width="${(w + 100) | 0}" height="${(h + 100) | 0}" style="fill:var(--more-svetle)"/><use href="#hraW" style="fill:var(--pevnina);stroke:var(--line)" stroke-width="${sw}"/>`;
+    let s = `<svg viewBox="${vx | 0} ${vy | 0} ${w | 0} ${h | 0}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(t(`Poloha státu ${z.n} na mapě`, `Location of ${z.n} on the map`))}"><rect x="${(vx - 50) | 0}" y="${(vy - 50) | 0}" width="${(w + 100) | 0}" height="${(h + 100) | 0}" style="fill:var(--more-svetle)"/><use href="#hraW" style="fill:var(--pevnina);stroke:var(--line)" stroke-width="${sw}"/>`;
     if (sousede) for (const n of z.nb) if (PODLE[n]?.map) s += `<use href="#hm${n}" style="fill:var(--cesko-plocha);stroke:var(--obrys)" stroke-width="${sw}"/>`;
     if (z.map) s += `<use href="#hm${z.c}" style="fill:var(--orange);stroke:var(--obrys)" stroke-width="${sw}"/>`;
     if (male) {
@@ -714,7 +720,7 @@ import '../../styles/hry.css';
   function sousedeHTML(z: Zeme) {
     const n = z.nb.length;
     let s = String(n);
-    s += n ? `<small>${z.nb.map((x) => esc(PODLE[x].n)).join(', ')}</small>` : '<small>žádný pozemní soused</small>';
+    s += n ? `<small>${z.nb.map((x) => esc(PODLE[x].n)).join(', ')}</small>` : `<small>${t('žádný pozemní soused', 'no land neighbours')}</small>`;
     if (z.nbn) s += `<small>${esc(z.nbn)}</small>`;
     return s;
   }
@@ -725,7 +731,7 @@ import '../../styles/hry.css';
       return `<div class="hra-radek${zvyr === k ? ' zvyr' : ''}" style="--rc:${kat.barva}"><span class="hra-radek__ikona">${ik(kat.ik, 16)}</span><div><div class="hra-radek__stitek">${kat.nazev}</div><div class="hra-radek__hodnota">${v}</div></div></div>`;
     };
     return `<div class="hra-karta rozdat">
-      <div class="hra-strana hra-lic">${vlajka(z)}<span class="hra-lic__cislo">№ ${z.num}</span>${tip ? '<span class="hra-lic__tip">klepnutím kartu otočíš</span>' : ''}<span class="hra-lic__znacka">data<span>.cesky</span></span></div>
+      <div class="hra-strana hra-lic">${vlajka(z)}<span class="hra-lic__cislo">№ ${z.num}</span>${tip ? `<span class="hra-lic__tip">${t('klepnutím kartu otočíš', 'tap to flip the card')}</span>` : ''}<span class="hra-lic__znacka">data<span>.cesky</span></span></div>
       <div class="hra-strana hra-rub">
         <div class="hra-rub__hlava${zvyr === 'n' ? ' zvyr' : ''}">${vlajka(z)}<div class="hra-rub__nazev">${esc(z.n)}</div><div class="hra-rub__cislo">№ ${z.num}</div></div>
         <div class="hra-rub__mapa">${mapaSVG(z)}</div>
@@ -796,8 +802,8 @@ import '../../styles/hry.css';
   function otevri(html: string) { modal.innerHTML = html; modal.hidden = false; }
   function zavri() { modal.hidden = true; modal.innerHTML = ''; }
   AKCE.zavri = zavri;
-  AKCE.zvuk = (b) => { ztlumeno = !ztlumeno; ulozeni.set('ticho', ztlumeno); b.innerHTML = ik(ztlumeno ? 'voloff' : 'vol', 19); b.setAttribute('aria-label', ztlumeno ? 'Zapnout zvuk' : 'Vypnout zvuk'); if (!ztlumeno) zvuk('tik'); };
-  const tlZvuk = () => `<button class="hra-kulate" data-a="zvuk" aria-label="${ztlumeno ? 'Zapnout zvuk' : 'Vypnout zvuk'}">${ik(ztlumeno ? 'voloff' : 'vol', 19)}</button>`;
+  AKCE.zvuk = (b) => { ztlumeno = !ztlumeno; ulozeni.set('ticho', ztlumeno); b.innerHTML = ik(ztlumeno ? 'voloff' : 'vol', 19); b.setAttribute('aria-label', ztlumeno ? t('Zapnout zvuk', 'Sound on') : t('Vypnout zvuk', 'Sound off')); if (!ztlumeno) zvuk('tik'); };
+  const tlZvuk = () => `<button class="hra-kulate" data-a="zvuk" aria-label="${ztlumeno ? t('Zapnout zvuk', 'Sound on') : t('Vypnout zvuk', 'Sound off')}">${ik(ztlumeno ? 'voloff' : 'vol', 19)}</button>`;
 
   /* ============ CELÁ OBRAZOVKA ============
      Překryv přes celý web (hlavička i spodní lišta zmizí) a k tomu Fullscreen API, kde ho prohlížeč umí.
@@ -805,7 +811,7 @@ import '../../styles/hry.css';
   let cela = false, apiCela = false;
   // Výchozí zapnuto na telefonu, i když je otočený na šířku
   let celaPref: boolean = ulozeni.get('cela', matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 560px)').matches);
-  const tlCela = () => `<button class="hra-kulate" data-a="cela" aria-pressed="${cela}" aria-label="${cela ? 'Ukončit celou obrazovku' : 'Hra na celou obrazovku'}" title="${cela ? 'Ukončit celou obrazovku' : 'Celá obrazovka'}">${ik(cela ? 'zmensit' : 'cela', 19)}</button>`;
+  const tlCela = () => `<button class="hra-kulate" data-a="cela" aria-pressed="${cela}" aria-label="${cela ? t('Ukončit celou obrazovku', 'Exit full screen') : t('Hra na celou obrazovku', 'Play full screen')}" title="${cela ? t('Ukončit celou obrazovku', 'Exit full screen') : t('Celá obrazovka', 'Full screen')}">${ik(cela ? 'zmensit' : 'cela', 19)}</button>`;
   function nastavCelou(on: boolean, api = true) {
     cela = on;
     koren.classList.toggle('cela', on);
@@ -814,8 +820,8 @@ import '../../styles/hry.css';
     if (!on) { vypniFullscreen(); requestAnimationFrame(() => app.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior })); }
     document.querySelectorAll<HTMLElement>('[data-a="cela"]').forEach((b) => {
       b.setAttribute('aria-pressed', String(on));
-      b.setAttribute('aria-label', on ? 'Ukončit celou obrazovku' : 'Hra na celou obrazovku');
-      b.title = on ? 'Ukončit celou obrazovku' : 'Celá obrazovka';
+      b.setAttribute('aria-label', on ? t('Ukončit celou obrazovku', 'Exit full screen') : t('Hra na celou obrazovku', 'Play full screen'));
+      b.title = on ? t('Ukončit celou obrazovku', 'Exit full screen') : t('Celá obrazovka', 'Full screen');
       if (b.classList.contains('hra-kulate')) b.innerHTML = ik(on ? 'zmensit' : 'cela', 19);
     });
     if (on) app.scrollTop = 0;
@@ -835,9 +841,9 @@ import '../../styles/hry.css';
   let ZPET: { mozno: () => boolean; proved: () => void } | null = null;
   const aktualizujZpet = () => document.querySelectorAll<HTMLButtonElement>('[data-krok-zpet]').forEach((b) => (b.disabled = !ZPET?.mozno()));
   AKCE.krokZpet = () => { if (ZPET?.mozno()) { ZPET.proved(); zvuk('otoc'); aktualizujZpet(); } };
-  const tlZpet = () => `<button class="hra-kulate" data-a="krokZpet" data-krok-zpet aria-label="Krok zpět" title="Krok zpět (Ctrl+Z)" disabled>${ik('zpet', 19)}</button>`;
+  const tlZpet = () => `<button class="hra-kulate" data-a="krokZpet" data-krok-zpet aria-label="${t('Krok zpět', 'Undo')}" title="${t('Krok zpět', 'Undo')} (Ctrl+Z)" disabled>${ik('zpet', 19)}</button>`;
 
-  const lista = (titul: string, podtitul = '', zpet = 'menu', krokZpet = false) => `<div class="hra-lista"><button class="hra-kulate" data-a="${zpet}" aria-label="Zpět">${ik('back', 19)}</button><div class="hra-lista__titul" data-titul>${titul}${podtitul ? `<small>${podtitul}</small>` : ''}</div>${krokZpet ? tlZpet() : ''}${tlCela()}${tlZvuk()}</div>`;
+  const lista = (titul: string, podtitul = '', zpet = 'menu', krokZpet = false) => `<div class="hra-lista"><button class="hra-kulate" data-a="${zpet}" aria-label="${t('Zpět', 'Back')}">${ik('back', 19)}</button><div class="hra-lista__titul" data-titul>${titul}${podtitul ? `<small>${podtitul}</small>` : ''}</div>${krokZpet ? tlZpet() : ''}${tlCela()}${tlZvuk()}</div>`;
   let stopky: (() => void)[] = [];
   function obrazovka(html: string, hraje = true, vejit = false) {
     stopky.forEach((f) => f()); stopky = [];
@@ -862,21 +868,21 @@ import '../../styles/hry.css';
   const objeveno = (p: Profil) => new Set(p.objev.vlajky ?? []);
   function profilHTML(p: Profil, tlacitko = true) {
     const u = uroven(p.skore), n = objeveno(p).size, tag = tlacitko ? 'button' : 'div';
-    return `<${tag} class="hry-profil"${tlacitko ? ' data-a="statistiky" aria-label="Tvoje skóre a statistiky"' : ''}>
+    return `<${tag} class="hry-profil"${tlacitko ? ` data-a="statistiky" aria-label="${t('Tvoje skóre a statistiky', 'Your score and statistics')}"` : ''}>
       <span class="hry-uroven" style="--p:${u.podil.toFixed(3)}"><b>${u.cislo}</b></span>
-      <span class="hry-profil__text"><b>${esc(u.nazev)}</b><small>${cislo(p.skore)} ${sklonuj(p.skore, 'bod', 'body', 'bodů')} · další úroveň za ${cislo(u.chybi)}</small><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></span>
-      <span class="hry-profil__cislo"><b>${n}</b><small>z ${ZEME.length} států</small></span></${tag}>`;
+      <span class="hry-profil__text"><b>${esc(u.nazev)}</b><small>${cislo(p.skore)} ${sklonuj(p.skore, 'bod', 'body', 'bodů', 'point', 'points')} · ${t('další úroveň za', 'next level in')} ${cislo(u.chybi)}</small><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></span>
+      <span class="hry-profil__cislo"><b>${n}</b><small>${t(`z ${ZEME.length} států`, `of ${ZEME.length} countries`)}</small></span></${tag}>`;
   }
   // Výsledek do celkového skóre + případná nová úroveň (pro okna s výsledkem)
   function ziskHTML(pred: number, body: number) {
     const a = uroven(pred), b = uroven(nactiProfil().skore);
-    let s = body > 0 ? `<p class="hry-zisk">${ik('plus', 16, 2.6)}${cislo(body)} ${sklonuj(body, 'bod', 'body', 'bodů')} do celkového skóre</p>` : '';
-    if (b.cislo > a.cislo) s += `<div class="hry-levelup">${ik('level', 18)} Nová úroveň ${b.cislo}: ${esc(b.nazev)}</div>`;
+    let s = body > 0 ? `<p class="hry-zisk">${ik('plus', 16, 2.6)}${cislo(body)} ${sklonuj(body, 'bod', 'body', 'bodů', 'point', 'points')} ${t('do celkového skóre', 'to your total score')}</p>` : '';
+    if (b.cislo > a.cislo) s += `<div class="hry-levelup">${ik('level', 18)} ${t('Nová úroveň', 'New level')} ${b.cislo}: ${esc(b.nazev)}</div>`;
     return s;
   }
   function mapaObjevu(p: Profil) {
     const o = objeveno(p);
-    let s = `<svg viewBox="-40 -40 ${MAPA.W + 80} ${MAPA.H + 80}" role="img" aria-label="Mapa objevených států"><path d="${MAPA.sphere}" style="fill:var(--more-svetle);stroke:var(--obrys)" stroke-width="16"/><use href="#hraW" style="fill:var(--pevnina);stroke:var(--line)" stroke-width="7"/>`;
+    let s = `<svg viewBox="-40 -40 ${MAPA.W + 80} ${MAPA.H + 80}" role="img" aria-label="${t('Mapa objevených států', 'Map of discovered countries')}"><path d="${MAPA.sphere}" style="fill:var(--more-svetle);stroke:var(--obrys)" stroke-width="16"/><use href="#hraW" style="fill:var(--pevnina);stroke:var(--line)" stroke-width="7"/>`;
     for (const z of ZEME) {
       if (!o.has(z.c)) continue;
       if (z.map && z.ar > 12000) s += `<use href="#hm${z.c}" style="fill:var(--orange);stroke:var(--obrys)" stroke-width="7"/>`;
@@ -893,24 +899,24 @@ import '../../styles/hry.css';
       return `<div><span>${KONT_KRATKE[k]}</span><div class="hra-postup"><i style="width:${(ma / vse.length) * 100}%"></i></div><span>${ma}/${vse.length}</span></div>`;
     }).join('');
     const sin = sinSlavy(p);
-    otevri(`<div class="hra-okno hra-okno--stat" role="dialog" aria-modal="true" aria-label="Tvoje skóre">
-      <h2>Tvoje skóre</h2>${profilHTML(p, false)}
+    otevri(`<div class="hra-okno hra-okno--stat" role="dialog" aria-modal="true" aria-label="${t('Tvoje skóre', 'Your score')}">
+      <h2>${t('Tvoje skóre', 'Your score')}</h2>${profilHTML(p, false)}
       <div class="hry-cisla" style="margin-top:.8rem">
-        <div><b>${her}</b><small>${sklonuj(her, 'odehraná hra', 'odehrané hry', 'odehraných her')}</small></div>
+        <div><b>${her}</b><small>${sklonuj(her, 'odehraná hra', 'odehrané hry', 'odehraných her', 'game played', 'games played')}</small></div>
         <div><b>${h.rekord ?? 0}</b><small>rekord bleskovky</small></div>
-        <div><b>${usp}</b><small>správných odpovědí</small></div>
-        <div><b>${p.den.serie}</b><small>${sklonuj(p.den.serie, 'den', 'dny', 'dní')} v řadě</small></div>
+        <div><b>${usp}</b><small>${t('správných odpovědí', 'correct answers')}</small></div>
+        <div><b>${p.den.serie}</b><small>${sklonuj(p.den.serie, 'den', 'dny', 'dní', 'day', 'days')} ${t('v řadě', 'in a row')}</small></div>
       </div>
-      <h3>${ik('map', 18)} Objevené státy: ${o.size} z ${ZEME.length}</h3>
-      <p>Stát objevíš, když o něm správně odpovíš v kterékoli hře.</p>
+      <h3>${ik('map', 18)} ${t(`Objevené státy: ${o.size} z ${ZEME.length}`, `Discovered countries: ${o.size} of ${ZEME.length}`)}</h3>
+      <p>${t('Stát objevíš, když o něm správně odpovíš v kterékoli hře.', 'You discover a country when you answer correctly about it in any game.')}</p>
       <div class="hra-objev-mapa">${mapaObjevu(p)}</div>
       <div class="hra-kont-objev">${kont}</div>
-      ${sin.length ? `<h3>${ik('trophy', 18)} Síň slávy deskové hry</h3><div class="hry-sin">${sin.slice(0, 8).map((s, i) => `<div class="hry-sin__radek"><span class="hry-sin__misto">${i + 1}.</span><span class="hry-sin__jmeno">${esc(s.jmeno)}<small>${s.hry} ${sklonuj(s.hry, 'hra', 'hry', 'her')} · ${cislo(s.body)} ${sklonuj(s.body, 'bod', 'body', 'bodů')}</small></span><span class="hry-sin__cislo"><b>${s.vyhry}</b><small>${sklonuj(s.vyhry, 'výhra', 'výhry', 'výher')}</small></span></div>`).join('')}</div>` : ''}
-      <p class="drobne" style="margin-top:1rem">Skóre se ukládá jen v tomhle prohlížeči. Body ze všech her na webu se sčítají dohromady, celkový přehled je na stránce <a href="/hry/">Hry</a>.</p>
-      <div class="hra-dva" style="margin-top:1rem"><button class="tlacitko" data-a="smazatSkore">Smazat skóre</button><button class="tlacitko tlacitko--plny" data-a="zavri">Zavřít</button></div></div>`);
+      ${sin.length ? `<h3>${ik('trophy', 18)} ${t('Síň slávy deskové hry', 'Board game hall of fame')}</h3><div class="hry-sin">${sin.slice(0, 8).map((s, i) => `<div class="hry-sin__radek"><span class="hry-sin__misto">${i + 1}.</span><span class="hry-sin__jmeno">${esc(s.jmeno)}<small>${s.hry} ${sklonuj(s.hry, 'hra', 'hry', 'her', 'game', 'games')} · ${cislo(s.body)} ${sklonuj(s.body, 'bod', 'body', 'bodů', 'point', 'points')}</small></span><span class="hry-sin__cislo"><b>${s.vyhry}</b><small>${sklonuj(s.vyhry, 'výhra', 'výhry', 'výher', 'win', 'wins')}</small></span></div>`).join('')}</div>` : ''}
+      <p class="drobne" style="margin-top:1rem">${t('Skóre se ukládá jen v tomhle prohlížeči. Body ze všech her na webu se sčítají dohromady, celkový přehled je na stránce', 'Your score is saved only in this browser. Points from all games on the site add up; the overview is on the')} <a href="${odkaz('/hry/')}">${t('Hry', 'Games')}</a>${t('', ' page')}.</p>
+      <div class="hra-dva" style="margin-top:1rem"><button class="tlacitko" data-a="smazatSkore">${t('Smazat skóre', 'Delete score')}</button><button class="tlacitko tlacitko--plny" data-a="zavri">${t('Zavřít', 'Close')}</button></div></div>`);
   };
-  AKCE.smazatSkore = () => otevri(`<div class="hra-okno" role="dialog" aria-modal="true" aria-label="Smazat skóre" style="text-align:center"><h2>Smazat skóre?</h2><p>Smaže se celkové skóre, úroveň, objevené státy, rekordy i síň slávy ve všech hrách. Vrátit to nejde.</p><div class="hra-dva" style="margin-top:1rem"><button class="tlacitko" data-a="statistiky">Nechat</button><button class="tlacitko hra-tl-ne" data-a="smazatAno">Smazat</button></div></div>`);
-  AKCE.smazatAno = () => { smazProfil(); zavri(); menu(); toast('Skóre je smazané'); };
+  AKCE.smazatSkore = () => otevri(`<div class="hra-okno" role="dialog" aria-modal="true" aria-label="${t('Smazat skóre', 'Delete score')}" style="text-align:center"><h2>${t('Smazat skóre?', 'Delete score?')}</h2><p>${t('Smaže se celkové skóre, úroveň, objevené státy, rekordy i síň slávy ve všech hrách. Vrátit to nejde.', 'This deletes your total score, level, discovered countries, records and hall of fame in all games. It cannot be undone.')}</p><div class="hra-dva" style="margin-top:1rem"><button class="tlacitko" data-a="statistiky">${t('Nechat', 'Keep')}</button><button class="tlacitko hra-tl-ne" data-a="smazatAno">${t('Smazat', 'Delete')}</button></div></div>`);
+  AKCE.smazatAno = () => { smazProfil(); zavri(); menu(); toast(t('Skóre je smazané', 'Score deleted')); };
 
   function menu() {
     zavri();
@@ -920,20 +926,46 @@ import '../../styles/hry.css';
     obrazovka(`<div class="hra-menu-lista">${profilHTML(p)}<div class="hra-menu-lista__tl">${tlCela()}${tlZvuk()}</div></div>
     <div class="hra-menu">
       <button class="hra-dl hra-dl--hlavni" data-a="nastaveni">
-        <span class="hra-dl__text"><span class="hra-dl__ikona" style="margin-bottom:.9rem">${ik('dice', 28)}</span><b>Desková hra s kostkou</b><small>Kostka určí, co o státu musíš říct. Pro 1 až 6 hráčů u jednoho telefonu.</small><span class="hra-dl__cta">Rozdat karty ${ik('next', 18)}</span></span>
+        <span class="hra-dl__text"><span class="hra-dl__ikona" style="margin-bottom:.9rem">${ik('dice', 28)}</span><b>${t('Desková hra s kostkou', 'Board game with dice')}</b><small>${t('Kostka určí, co o státu musíš říct. Pro 1 až 6 hráčů u jednoho telefonu.', 'The dice decide what you have to say about the country. For 1 to 6 players on one phone.')}</small><span class="hra-dl__cta">${t('Rozdat karty', 'Deal the cards')} ${ik('next', 18)}</span></span>
         <span class="hra-vejir" aria-hidden="true">${vejir.map((z) => `<span>${vlajka(z)}</span>`).join('')}</span>
       </button>
-      <button class="hra-dl" data-a="bleskovkaUvod" style="--ic:#3F7FBF"><span class="hra-dl__ikona">${ik('bolt', 26)}</span><span><b>Bleskovka</b><small>60 sekund, co nejvíc správně${rekord ? ` · tvůj rekord ${rekord}` : ''}</small></span></button>
+      <button class="hra-dl" data-a="bleskovkaUvod" style="--ic:#3F7FBF"><span class="hra-dl__ikona">${ik('bolt', 26)}</span><span><b>${t('Bleskovka', 'Blitz')}</b><small>${t('60 sekund, co nejvíc správně', '60 seconds, as many right as you can')}${rekord ? ` · ${t('tvůj rekord', 'your record')} ${rekord}` : ''}</small></span></button>
       ${vyzvaDlazdice()}
-      <button class="hra-dl" data-a="slepaUvod" style="--ic:#D8473B"><span class="hra-dl__ikona">${ik('cil', 26)}</span><span><b>Slepá mapa <span class="hra-dl__nove">Nové</span></b><small>Najdi stát na mapě bez popisků. Kontinent po kontinentu.</small></span></button>
-      <button class="hra-dl" data-a="studovnaUvod" style="--ic:var(--teal)"><span class="hra-dl__ikona">${ik('books', 26)}</span><span><b>Studovna</b><small>Kartičky na procvičení. Co neumíš, vrátí se.</small></span></button>
-      <button class="hra-dl" data-a="atlas" style="--ic:#8E6CC9"><span class="hra-dl__ikona">${ik('map', 26)}</span><span><b>Atlas karet</b><small>Prohlédni si a hledej všech ${ZEME.length} karet.</small></span></button>
-      <button class="hra-dl" data-a="pravidla" style="--ic:var(--slate)"><span class="hra-dl__ikona">${ik('book', 26)}</span><span><b>Pravidla</b><small>Jak se hraje a co dělají bonusy.</small></span></button>
+      <button class="hra-dl" data-a="slepaUvod" style="--ic:#D8473B"><span class="hra-dl__ikona">${ik('cil', 26)}</span><span><b>${t('Slepá mapa', 'Blind map')} <span class="hra-dl__nove">${t('Nové', 'New')}</span></b><small>${t('Najdi stát na mapě bez popisků. Kontinent po kontinentu.', 'Find the country on a map without labels. Continent by continent.')}</small></span></button>
+      <button class="hra-dl" data-a="studovnaUvod" style="--ic:var(--teal)"><span class="hra-dl__ikona">${ik('books', 26)}</span><span><b>${t('Studovna', 'Study room')}</b><small>${t('Kartičky na procvičení. Co neumíš, vrátí se.', 'Flashcards to practise. What you do not know comes back.')}</small></span></button>
+      <button class="hra-dl" data-a="atlas" style="--ic:#8E6CC9"><span class="hra-dl__ikona">${ik('map', 26)}</span><span><b>${t('Atlas karet', 'Card atlas')}</b><small>${t(`Prohlédni si a hledej všech ${ZEME.length} karet.`, `Browse and search all ${ZEME.length} cards.`)}</small></span></button>
+      <button class="hra-dl" data-a="pravidla" style="--ic:var(--slate)"><span class="hra-dl__ikona">${ik('book', 26)}</span><span><b>${t('Pravidla', 'Rules')}</b><small>${t('Jak se hraje a co dělají bonusy.', 'How to play and what the bonuses do.')}</small></span></button>
     </div>
-    <div class="hra-pata"><p class="drobne">${ZEME.length} států: 193 členů OSN, Vatikán, Palestina, Kosovo a Tchaj-wan. Údaje k listopadu 2026, zdroje v <a href="/metodika/#hra">metodice</a>.</p><a class="tlacitko tlacitko--male" href="/hry/" style="width:auto">${ik('back', 16)} Všechny hry</a></div>`, false);
+    <div class="hra-pata"><p class="drobne">${t(`${ZEME.length} států: 193 členů OSN, Vatikán, Palestina, Kosovo a Tchaj-wan. Údaje k listopadu 2026, zdroje v`, `${ZEME.length} countries: 193 UN members, Vatican City, Palestine, Kosovo and Taiwan. Data as of November 2026, sources in the`)} <a href="${odkaz('/metodika/#hra')}">${t('metodice', 'methodology')}</a>.</p><a class="tlacitko tlacitko--male" href="${odkaz('/hry/')}" style="width:auto">${ik('back', 16)} ${t('Všechny hry', 'All games')}</a></div>`, false);
   }
   AKCE.menu = menu;
-  AKCE.pravidla = () => otevri(`<div class="hra-okno" role="dialog" aria-modal="true" aria-label="Pravidla">
+  const pravidlaEn = () => `<div class="hra-okno" role="dialog" aria-modal="true" aria-label="Rules">
+    <h2>Rules</h2>
+    <h3>${ik('dice', 18)} Board game</h3><ul>
+      <li>The player whose turn it is sees a card with a flag and rolls the dice.</li>
+      <li>The dice decide what they have to say about the country: <b>name, continent, currency, number of neighbours, language</b> or <b>capital</b>.</li>
+      <li>They answer out loud, flip the card and the others decide whether it counts.</li>
+      <li>The first to reach the target score wins.</li></ul>
+    <h3>${ik('norm', 18)} Action die</h3><ul>
+      <li><b>Normal turn:</b> +1 point</li><li><b>Double:</b> +2 points</li>
+      <li><b>Everyone guesses:</b> everyone says or writes an answer, everyone who gets it right scores a point</li>
+      <li><b>Thief:</b> if you get it right, you take a point from an opponent of your choice</li>
+      <li><b>All-in:</b> +3 points, but a mistake costs 1</li></ul>
+    <h3>${ik('joker', 18)} 50/50 joker</h3><p>Instead of answering from memory, you get to see 4 options. There are only a few jokers per game.</p>
+    <h3>${ik('flame', 18)} Streak</h3><p>Three correct answers in a row = a bonus point.</p>
+    <h3>${ik('cil', 18)} Blind map</h3><ul>
+      <li>Tap the country the game asks for on the map. You have 3 tries for each, then the map shows it to you.</li>
+      <li>Colours: <b>green</b> first try, <b>yellow</b> second try, <b>orange</b> third try, <b>red</b> not found.</li>
+      <li>Every country found on the first try earns a point towards your total score.</li>
+      <li>Small countries are circles. If you tap between several small countries, the map zooms in by itself.</li></ul>
+    <h3>${ik('kalendar', 18)} Daily challenge</h3><p>Every day 10 countries on the world map, the same for everyone. First try 3 points, second 2, third 1. You play once a day, without undo, and you can share the result.</p>
+    <h3>${ik('check', 18)} Disputes</h3><ul>
+      <li>Language: one of the official languages is enough.</li>
+      <li>Continent: for countries on the border (Russia, Turkey, Cyprus…) both answers count.</li>
+      <li>Neighbours: land borders with countries in the deck count. They are coloured on the map.</li>
+      <li>Capital: if a country has more than one, one is enough.</li></ul>
+    <div style="margin-top:1.2rem"><button class="tlacitko tlacitko--plny tlacitko--plna-sirka" data-a="zavri">Got it</button></div></div>`;
+  AKCE.pravidla = () => otevri(EN ? pravidlaEn() : `<div class="hra-okno" role="dialog" aria-modal="true" aria-label="Pravidla">
     <h2>Pravidla</h2>
     <h3>${ik('dice', 18)} Desková hra</h3><ul>
       <li>Hráč na tahu vidí kartu s vlajkou a hodí kostkou.</li>
@@ -962,45 +994,45 @@ import '../../styles/hry.css';
 
   /* ============ NASTAVENÍ DESKOVÉ HRY ============ */
   type Nastaveni = { hraci: string[]; cil: number; kont: string[]; akce: boolean; zolici: number; cas: number; serie: boolean };
-  let N: Nastaveni = ulozeni.get('nastaveni', { hraci: ['Hráč 1', 'Hráč 2'], cil: 10, kont: Object.keys(KONT), akce: true, zolici: 2, cas: 0, serie: true });
+  let N: Nastaveni = ulozeni.get('nastaveni', { hraci: EN ? ['Player 1', 'Player 2'] : ['Hráč 1', 'Hráč 2'], cil: 10, kont: Object.keys(KONT), akce: true, zolici: 2, cas: 0, serie: true });
   const ulozN = () => ulozeni.set('nastaveni', N);
   function nastaveni() {
-    obrazovka(`<div class="hra-uzke">${lista('Nová hra', 'Desková hra s kostkou')}
-      <div class="hra-panel"><h3>${ik('all', 18)} Hráči</h3><div class="hra-hraci" data-hraci></div>
-        <button type="button" class="tlacitko tlacitko--male" data-a="pridej" ${N.hraci.length >= 6 ? 'disabled' : ''} style="width:auto">${ik('plus', 16)} Přidat hráče</button></div>
-      <div class="hra-panel"><h3>${ik('trophy', 18)} Cíl hry</h3>${segment('cil', [5, 10, 15, 20], N.cil, (v) => v + ' bodů')}</div>
-      <div class="hra-panel"><h3>${ik('kont', 18)} Balíček karet</h3>${kontinentyChips(N.kont, 'kont')}<p class="hra-pocet" data-pocet></p></div>
-      <div class="hra-panel"><h3>${ik('norm', 18)} Zpestření</h3>
-        <div class="hra-volba"><div><b>Akční kostka</b><small>Druhá kostka: dvojnásobek, hádají všichni, zloděj, vabank.</small></div><button type="button" class="prepinac-pilulka" data-a="prepni" data-k="akce" aria-pressed="${N.akce}">${N.akce ? 'Zapnuto' : 'Vypnuto'}</button></div>
-        <div class="hra-volba"><div><b>Série</b><small>3 správně za sebou = bonusový bod.</small></div><button type="button" class="prepinac-pilulka" data-a="prepni" data-k="serie" aria-pressed="${N.serie}">${N.serie ? 'Zapnuto' : 'Vypnuto'}</button></div>
-        <div class="hra-volba"><div><b>Žolíci 50/50</b><small>Kolik žolíků má každý hráč.</small>${segment('zolici', [0, 1, 2, 3], N.zolici, String)}</div></div>
-        <div class="hra-volba"><div><b>Časovač</b><small>Kolik času je na odpověď.</small>${segment('cas', [0, 15, 30, 45], N.cas, (v) => (v ? v + ' s' : 'bez času'))}</div></div>
-        <div class="hra-volba"><div><b>Celá obrazovka</b><small>Hra překryje web a vejde se na displej, nic se neposouvá.</small></div><button type="button" class="prepinac-pilulka" data-a="celaPref" aria-pressed="${celaPref}">${celaPref ? 'Zapnuto' : 'Vypnuto'}</button></div>
+    obrazovka(`<div class="hra-uzke">${lista(t('Nová hra', 'New game'), t('Desková hra s kostkou', 'Board game with dice'))}
+      <div class="hra-panel"><h3>${ik('all', 18)} ${t('Hráči', 'Players')}</h3><div class="hra-hraci" data-hraci></div>
+        <button type="button" class="tlacitko tlacitko--male" data-a="pridej" ${N.hraci.length >= 6 ? 'disabled' : ''} style="width:auto">${ik('plus', 16)} ${t('Přidat hráče', 'Add player')}</button></div>
+      <div class="hra-panel"><h3>${ik('trophy', 18)} ${t('Cíl hry', 'Target score')}</h3>${segment('cil', [5, 10, 15, 20], N.cil, (v) => v + t(' bodů', ' points'))}</div>
+      <div class="hra-panel"><h3>${ik('kont', 18)} ${t('Balíček karet', 'Card deck')}</h3>${kontinentyChips(N.kont, 'kont')}<p class="hra-pocet" data-pocet></p></div>
+      <div class="hra-panel"><h3>${ik('norm', 18)} ${t('Zpestření', 'Extras')}</h3>
+        <div class="hra-volba"><div><b>${t('Akční kostka', 'Action die')}</b><small>${t('Druhá kostka: dvojnásobek, hádají všichni, zloděj, vabank.', 'A second die: double, everyone guesses, thief, all-in.')}</small></div><button type="button" class="prepinac-pilulka" data-a="prepni" data-k="akce" aria-pressed="${N.akce}">${N.akce ? t('Zapnuto', 'On') : t('Vypnuto', 'Off')}</button></div>
+        <div class="hra-volba"><div><b>${t('Série', 'Streak')}</b><small>${t('3 správně za sebou = bonusový bod.', '3 correct in a row = a bonus point.')}</small></div><button type="button" class="prepinac-pilulka" data-a="prepni" data-k="serie" aria-pressed="${N.serie}">${N.serie ? t('Zapnuto', 'On') : t('Vypnuto', 'Off')}</button></div>
+        <div class="hra-volba"><div><b>${t('Žolíci 50/50', '50/50 jokers')}</b><small>${t('Kolik žolíků má každý hráč.', 'How many jokers each player has.')}</small>${segment('zolici', [0, 1, 2, 3], N.zolici, String)}</div></div>
+        <div class="hra-volba"><div><b>${t('Časovač', 'Timer')}</b><small>${t('Kolik času je na odpověď.', 'How much time there is to answer.')}</small>${segment('cas', [0, 15, 30, 45], N.cas, (v) => (v ? v + ' s' : t('bez času', 'no limit')))}</div></div>
+        <div class="hra-volba"><div><b>${t('Celá obrazovka', 'Full screen')}</b><small>${t('Hra překryje web a vejde se na displej, nic se neposouvá.', 'The game covers the site and fits the screen, nothing scrolls.')}</small></div><button type="button" class="prepinac-pilulka" data-a="celaPref" aria-pressed="${celaPref}">${celaPref ? t('Zapnuto', 'On') : t('Vypnuto', 'Off')}</button></div>
       </div>
-      <button class="tlacitko tlacitko--oranzovy tlacitko--plna-sirka" data-a="start">${ik('dice', 20)} Rozdat karty</button></div>`);
+      <button class="tlacitko tlacitko--oranzovy tlacitko--plna-sirka" data-a="start">${ik('dice', 20)} ${t('Rozdat karty', 'Deal the cards')}</button></div>`);
     hraciPole(); pocet();
   }
   function hraciPole() {
     const el = $('[data-hraci]');
-    el.innerHTML = N.hraci.map((p, i) => `<div class="hra-hrac-radek" style="--pc:${BARVY_HRACU[i]}"><i></i><input type="text" value="${esc(p)}" maxlength="14" data-i="${i}" aria-label="Jméno hráče ${i + 1}" autocomplete="off">${N.hraci.length > 1 ? `<button type="button" class="hra-kulate" data-a="odeber" data-i="${i}" aria-label="Odebrat hráče">${ik('x', 17)}</button>` : ''}</div>`).join('');
+    el.innerHTML = N.hraci.map((p, i) => `<div class="hra-hrac-radek" style="--pc:${BARVY_HRACU[i]}"><i></i><input type="text" value="${esc(p)}" maxlength="14" data-i="${i}" aria-label="${t('Jméno hráče', 'Player name')} ${i + 1}" autocomplete="off">${N.hraci.length > 1 ? `<button type="button" class="hra-kulate" data-a="odeber" data-i="${i}" aria-label="${t('Odebrat hráče', 'Remove player')}">${ik('x', 17)}</button>` : ''}</div>`).join('');
     el.querySelectorAll<HTMLInputElement>('input').forEach((inp) => inp.addEventListener('input', () => { N.hraci[+inp.dataset.i!] = inp.value; ulozN(); }));
   }
   function pocet() {
     const n = zKontinentu(N.kont).length;
-    $('[data-pocet]').textContent = n ? `V balíčku: ${n} karet` : 'Vyber aspoň jeden kontinent';
+    $('[data-pocet]').textContent = n ? t(`V balíčku: ${n} karet`, `In the deck: ${n} cards`) : t('Vyber aspoň jeden kontinent', 'Pick at least one continent');
     $<HTMLButtonElement>('[data-a="start"]').disabled = !n;
   }
   AKCE.nastaveni = nastaveni;
-  AKCE.pridej = () => { if (N.hraci.length < 6) { N.hraci.push('Hráč ' + (N.hraci.length + 1)); ulozN(); nastaveni(); } };
+  AKCE.pridej = () => { if (N.hraci.length < 6) { N.hraci.push(t('Hráč ', 'Player ') + (N.hraci.length + 1)); ulozN(); nastaveni(); } };
   AKCE.odeber = (b) => { N.hraci.splice(+b.dataset.i!, 1); ulozN(); nastaveni(); };
   AKCE.seg = (b) => {
     const sk = b.parentElement!.dataset.skupina as 'cil' | 'zolici' | 'cas';
     (N as any)[sk] = +b.dataset.v!; b.parentElement!.querySelectorAll('button').forEach((x) => x.setAttribute('aria-pressed', String(x === b))); ulozN();
   };
-  AKCE.prepni = (b) => { const k = b.dataset.k as 'akce' | 'serie'; N[k] = !N[k]; b.setAttribute('aria-pressed', String(N[k])); b.textContent = N[k] ? 'Zapnuto' : 'Vypnuto'; ulozN(); };
+  AKCE.prepni = (b) => { const k = b.dataset.k as 'akce' | 'serie'; N[k] = !N[k]; b.setAttribute('aria-pressed', String(N[k])); b.textContent = N[k] ? t('Zapnuto', 'On') : t('Vypnuto', 'Off'); ulozN(); };
   AKCE.kont = (b) => { const on = prepniVSeznamu(N.kont, b.dataset.k!); b.setAttribute('aria-pressed', String(on)); ulozN(); pocet(); };
 
-  AKCE.celaPref = (b) => { celaPref = !celaPref; ulozeni.set('cela', celaPref); b.setAttribute('aria-pressed', String(celaPref)); b.textContent = celaPref ? 'Zapnuto' : 'Vypnuto'; };
+  AKCE.celaPref = (b) => { celaPref = !celaPref; ulozeni.set('cela', celaPref); b.setAttribute('aria-pressed', String(celaPref)); b.textContent = celaPref ? t('Zapnuto', 'On') : t('Vypnuto', 'Off'); };
 
   /* ============ DESKOVÁ HRA ============ */
   type Hrac = { jmeno: string; barva: string; body: number; serie: number; zolici: number; ok: number; tahu: number; bonus?: boolean };
@@ -1026,7 +1058,7 @@ import '../../styles/hry.css';
   }
   AKCE.start = () => {
     zavri(); clearTimeout(casVysledku);
-    const hraci = N.hraci.map((n, i) => ({ jmeno: (n || '').trim() || 'Hráč ' + (i + 1), barva: BARVY_HRACU[i], body: 0, serie: 0, zolici: N.zolici, ok: 0, tahu: 0 }));
+    const hraci = N.hraci.map((n, i) => ({ jmeno: (n || '').trim() || t('Hráč ', 'Player ') + (i + 1), barva: BARVY_HRACU[i], body: 0, serie: 0, zolici: N.zolici, ok: 0, tahu: 0 }));
     H = { hraci, na: 0, balicek: zamichej(zKontinentu(N.kont)), pos: 0, cil: N.cil, o: { ...N }, faze: 'pripraven', kat: null, ud: null, rot: { x: 0, y: 0 }, arot: { x: 0, y: 0 }, zolik: false, oznaceni: new Set(), zprava: '', jmoz: null, jspr: '', casovac: null, vysledek: '', spravne: [], zaznam: null };
     historie = [];
     vstupDoHry(); zvuk('otoc'); stul(); novaKarta();
@@ -1034,7 +1066,7 @@ import '../../styles/hry.css';
   const STENY = (h: number) => [`translateZ(${h}px)`, `rotateX(90deg) translateZ(${h}px)`, `rotateY(90deg) translateZ(${h}px)`, `rotateY(-90deg) translateZ(${h}px)`, `rotateX(-90deg) translateZ(${h}px)`, `rotateY(180deg) translateZ(${h}px)`];
   const OTOCENI_STEN = [[0, 0], [-90, 0], [0, -90], [0, 90], [90, 0], [0, 180]];
   function stul() {
-    obrazovka(`${lista('Desková hra', '', 'konec', true)}
+    obrazovka(`${lista(t('Desková hra', 'Board game'), '', 'konec', true)}
       <div class="hra-stul">
         <div class="hra-stul__skore"><div class="hra-skore" data-skore></div></div>
         <div class="hra-stul__karta hra-misto"><div class="hra-karta-obal" data-karta></div></div>
@@ -1100,8 +1132,8 @@ import '../../styles/hry.css';
   }
   function hlavicka() {
     const p = hrac();
-    $('[data-skore]', app).innerHTML = H.hraci.map((q, i) => `<div class="hra-hrac${i === H.na ? ' na-tahu' : ''}" style="--pc:${q.barva}" data-hrac="${i}"><div class="hra-hrac__jmeno"><i></i>${esc(q.jmeno)}</div><div class="hra-hrac__body"><b>${q.body}</b>${H.o.serie && q.serie ? `<span class="hra-hrac__meta hra-hrac__meta--serie" title="Série">${ik('flame', 13)}${q.serie}</span>` : ''}${H.o.zolici ? `<span class="hra-hrac__meta" title="Žolíci">${ik('joker', 13)}${q.zolici}</span>` : ''}</div></div>`).join('');
-    $('[data-titul]', app).innerHTML = `<span class="hra-tah__kdo" style="--pc:${p.barva}">${H.hraci.length > 1 ? `Na tahu: <b>${esc(p.jmeno)}</b>` : 'Sólo hra'}</span><small>karta ${H.pos + 1} z ${H.balicek.length} · do ${H.cil} bodů</small>`;
+    $('[data-skore]', app).innerHTML = H.hraci.map((q, i) => `<div class="hra-hrac${i === H.na ? ' na-tahu' : ''}" style="--pc:${q.barva}" data-hrac="${i}"><div class="hra-hrac__jmeno"><i></i>${esc(q.jmeno)}</div><div class="hra-hrac__body"><b>${q.body}</b>${H.o.serie && q.serie ? `<span class="hra-hrac__meta hra-hrac__meta--serie" title="${t('Série', 'Streak')}">${ik('flame', 13)}${q.serie}</span>` : ''}${H.o.zolici ? `<span class="hra-hrac__meta" title="${t('Žolíci', 'Jokers')}">${ik('joker', 13)}${q.zolici}</span>` : ''}</div></div>`).join('');
+    $('[data-titul]', app).innerHTML = `<span class="hra-tah__kdo" style="--pc:${p.barva}">${H.hraci.length > 1 ? `${t('Na tahu', 'Turn')}: <b>${esc(p.jmeno)}</b>` : t('Sólo hra', 'Solo game')}</span><small>${t(`karta ${H.pos + 1} z ${H.balicek.length} · do ${H.cil} bodů`, `card ${H.pos + 1} of ${H.balicek.length} · to ${H.cil} points`)}</small>`;
   }
   function bump(i: number, text: string, minus = false) {
     const el = app.querySelector(`[data-hrac="${i}"]`); if (!el) return;
@@ -1132,29 +1164,29 @@ import '../../styles/hry.css';
     if (H.faze !== 'hozeno' && H.faze !== 'zolik') $('[data-cas]', app).innerHTML = '';
     const nap = H.kat ? NAPOVEDY[H.kat] : '';
     switch (H.faze) {
-      case 'pripraven': o.innerHTML = `<button class="tlacitko tlacitko--oranzovy" data-a="hod">${ik('dice', 20)} Hodit kostkou</button>`; return;
-      case 'hazi': o.innerHTML = `<button class="tlacitko tlacitko--oranzovy" disabled>Kostka se kutálí…</button>`; return;
+      case 'pripraven': o.innerHTML = `<button class="tlacitko tlacitko--oranzovy" data-a="hod">${ik('dice', 20)} ${t('Hodit kostkou', 'Roll the dice')}</button>`; return;
+      case 'hazi': o.innerHTML = `<button class="tlacitko tlacitko--oranzovy" disabled>${t('Kostka se kutálí…', 'The dice are rolling…')}</button>`; return;
       case 'hozeno': {
         const zolik = H.o.zolici > 0 && p.zolici > 0 && H.ud?.k !== 'all';
-        o.innerHTML = `<p class="hra-tip">${H.ud?.k === 'all' ? 'Všichni řeknou nebo napíšou odpověď, pak otočte kartu.' : 'Odpověz nahlas, pak otoč kartu.'}</p>
-          <div class="${zolik ? 'hra-dva' : ''}">${zolik ? `<button class="tlacitko" data-a="zolik">${ik('joker', 18)} Žolík 50/50</button>` : ''}<button class="tlacitko tlacitko--plny" data-a="otoc">${ik('flip', 18)} Otočit kartu</button></div>`;
+        o.innerHTML = `<p class="hra-tip">${H.ud?.k === 'all' ? t('Všichni řeknou nebo napíšou odpověď, pak otočte kartu.', 'Everyone says or writes an answer, then flip the card.') : t('Odpověz nahlas, pak otoč kartu.', 'Answer out loud, then flip the card.')}</p>
+          <div class="${zolik ? 'hra-dva' : ''}">${zolik ? `<button class="tlacitko" data-a="zolik">${ik('joker', 18)} ${t('Žolík 50/50', '50/50 joker')}</button>` : ''}<button class="tlacitko tlacitko--plny" data-a="otoc">${ik('flip', 18)} ${t('Otočit kartu', 'Flip the card')}</button></div>`;
         return;
       }
-      case 'zolik': o.innerHTML = `<p class="hra-popisek">Vyber jednu z možností</p><div class="hra-moznosti">${H.jmoz!.map((m, i) => `<button class="hra-moznost" data-a="jvyber" data-i="${i}">${esc(m)}</button>`).join('')}</div>`; return;
+      case 'zolik': o.innerHTML = `<p class="hra-popisek">${t('Vyber jednu z možností', 'Pick one of the options')}</p><div class="hra-moznosti">${H.jmoz!.map((m, i) => `<button class="hra-moznost" data-a="jvyber" data-i="${i}">${esc(m)}</button>`).join('')}</div>`; return;
       case 'odkryto':
         if (H.ud?.k === 'all') {
-          o.innerHTML = `<p class="hra-popisek">Kdo odpověděl správně?</p><div class="hra-oznaceni">${H.hraci.map((q, i) => `<button class="chip" style="--pc:${q.barva}" data-a="oznac" data-i="${i}" aria-pressed="${H.oznaceni.has(i)}"><i></i>${esc(q.jmeno)}</button>`).join('')}</div>${nap ? `<p class="hra-tip">${nap}</p>` : ''}<button class="tlacitko tlacitko--plny" data-a="vsichniHotovo">Potvrdit body</button>`;
+          o.innerHTML = `<p class="hra-popisek">${t('Kdo odpověděl správně?', 'Who answered correctly?')}</p><div class="hra-oznaceni">${H.hraci.map((q, i) => `<button class="chip" style="--pc:${q.barva}" data-a="oznac" data-i="${i}" aria-pressed="${H.oznaceni.has(i)}"><i></i>${esc(q.jmeno)}</button>`).join('')}</div>${nap ? `<p class="hra-tip">${nap}</p>` : ''}<button class="tlacitko tlacitko--plny" data-a="vsichniHotovo">${t('Potvrdit body', 'Confirm points')}</button>`;
           return;
         }
-        o.innerHTML = `<p class="hra-popisek">Odpověděl${H.hraci.length > 1 ? `/a <span style="color:${p.barva}">${esc(p.jmeno)}</span>` : ' jsi'} správně?</p>${nap ? `<p class="hra-tip">${nap}</p>` : ''}<div class="hra-dva"><button class="tlacitko hra-tl-ne" data-a="posud" data-v="0">${ik('x', 18)} Špatně</button><button class="tlacitko hra-tl-ano" data-a="posud" data-v="1">${ik('check', 18)} Správně</button></div>`;
+        o.innerHTML = `<p class="hra-popisek">${EN ? (H.hraci.length > 1 ? `Did <span style="color:${p.barva}">${esc(p.jmeno)}</span> answer correctly?` : 'Did you answer correctly?') : `Odpověděl${H.hraci.length > 1 ? `/a <span style="color:${p.barva}">${esc(p.jmeno)}</span>` : ' jsi'} správně?`}</p>${nap ? `<p class="hra-tip">${nap}</p>` : ''}<div class="hra-dva"><button class="tlacitko hra-tl-ne" data-a="posud" data-v="0">${ik('x', 18)} ${t('Špatně', 'Wrong')}</button><button class="tlacitko hra-tl-ano" data-a="posud" data-v="1">${ik('check', 18)} ${t('Správně', 'Right')}</button></div>`;
         return;
       case 'zlodej': {
         const obeti = H.hraci.map((q, i) => ({ q, i })).filter((x) => x.i !== H.na && x.q.body > 0);
-        o.innerHTML = `<p class="hra-popisek">Komu ukradneš bod?</p><div class="hra-oznaceni">${obeti.map((x) => `<button class="chip" style="--pc:${x.q.barva}" data-a="ukradni" data-i="${x.i}"><i></i>${esc(x.q.jmeno)} (${x.q.body})</button>`).join('')}</div>`;
+        o.innerHTML = `<p class="hra-popisek">${t('Komu ukradneš bod?', 'Who do you steal a point from?')}</p><div class="hra-oznaceni">${obeti.map((x) => `<button class="chip" style="--pc:${x.q.barva}" data-a="ukradni" data-i="${x.i}"><i></i>${esc(x.q.jmeno)} (${x.q.body})</button>`).join('')}</div>`;
         return;
       }
-      case 'hotovo': o.innerHTML = `<div class="hra-vysledek ${H.vysledek}">${H.zprava}</div><button class="tlacitko tlacitko--plny" data-a="dalsi">Další karta ${ik('next', 18)}</button>`; return;
-      case 'konec': o.innerHTML = `<div class="hra-vysledek ${H.vysledek}">${H.zprava}</div><button class="tlacitko tlacitko--oranzovy" data-a="vysledky">${ik('trophy', 18)} Výsledky</button>`; return;
+      case 'hotovo': o.innerHTML = `<div class="hra-vysledek ${H.vysledek}">${H.zprava}</div><button class="tlacitko tlacitko--plny" data-a="dalsi">${t('Další karta', 'Next card')} ${ik('next', 18)}</button>`; return;
+      case 'konec': o.innerHTML = `<div class="hra-vysledek ${H.vysledek}">${H.zprava}</div><button class="tlacitko tlacitko--oranzovy" data-a="vysledky">${ik('trophy', 18)} ${t('Výsledky', 'Results')}</button>`; return;
     }
   }
   AKCE.hod = () => {
@@ -1181,7 +1213,7 @@ import '../../styles/hry.css';
     const id = window.setInterval(() => {
       zbyva--; const i = el.querySelector<HTMLElement>('i'); if (i) i.style.width = Math.max(0, ((zbyva - 1) / T) * 100) + '%';
       if (zbyva <= 5 && zbyva > 0) zvuk('tik');
-      if (zbyva <= 0) { clearInterval(id); zvuk('ne'); el.querySelector('.hra-cas')?.classList.add('vyprsel'); toast('Čas vypršel!'); }
+      if (zbyva <= 0) { clearInterval(id); zvuk('ne'); el.querySelector('.hra-cas')?.classList.add('vyprsel'); toast(t('Čas vypršel!', 'Time is up!')); }
     }, 1000);
     H.casovac = id; stopky.push(() => clearInterval(id));
   }
@@ -1194,7 +1226,7 @@ import '../../styles/hry.css';
   AKCE.otoc = () => { if (H.faze !== 'hozeno') return; otocKartu(); H.faze = 'odkryto'; ovladani(); };
 
   // Žolík: 4 možnosti
-  const casti = (s: string) => s.toLowerCase().split(/[,;()+]|\s\/\s/).map((x) => x.replace(/\b(a další|národní|pracovní|od roku.*|dříve.*)\b/g, '').trim()).filter((x) => x.length > 2);
+  const casti = (s: string) => s.toLowerCase().split(/[,;()+]|\s\/\s/).map((x) => x.replace(/\b(a další|národní|pracovní|od roku.*|dříve.*|and other.*|national|working|since.*|formerly.*)\b/g, '').trim()).filter((x) => x.length > 2);
   const prekryv = (a: string, b: string) => { const A = casti(a), B = casti(b); return A.some((x) => B.some((y) => x === y || x.includes(y) || y.includes(x))); };
   function moznosti(z: Zeme, k: string) {
     const spravne = k === 'cap' ? z.capShort : hodnota(z, k);
@@ -1244,8 +1276,8 @@ import '../../styles/hry.css';
     if (jmena.length) H.spravne.push(karta().c);
     serie(p, H.oznaceni.has(H.na));
     H.vysledek = jmena.length ? 'ano' : 'ne';
-    H.zprava = jmena.length ? `<strong>${ik('all', 20)} +1 bod</strong>${jmena.map(esc).join(', ')}` : `<strong>Nikdo</strong>tentokrát bez bodu`;
-    if (p.bonus) H.zprava += `<br>Série 3 správně: ${esc(p.jmeno)} +1 bonus`;
+    H.zprava = jmena.length ? `<strong>${ik('all', 20)} ${t('+1 bod', '+1 point')}</strong>${jmena.map(esc).join(', ')}` : `<strong>${t('Nikdo', 'Nobody')}</strong>${t('tentokrát bez bodu', 'no points this time')}`;
+    if (p.bonus) H.zprava += `<br>${t('Série 3 správně', 'Streak of 3')}: ${esc(p.jmeno)} +1 bonus`;
     zvuk(jmena.length ? 'ano' : 'ne'); dokonciTah();
   };
   function posud(ok: boolean) {
@@ -1258,9 +1290,9 @@ import '../../styles/hry.css';
     if (ok) H.spravne.push(z.c);
     H.vysledek = ok ? 'ano' : 'ne';
     H.zprava = ok
-      ? `<strong>${ik('check', 22, 2.6)} Správně${body > 1 ? ' +' + body : ''}</strong>${H.hraci.length > 1 ? esc(p.jmeno) + ' získává ' : 'Získáváš '}${body === 1 ? 'bod' : body + ' body'}`
-      : `<strong>${ik('x', 22, 2.6)} Vedle</strong>${e === 'vabank' && skutecne < 0 ? 'Vabank nevyšel: −1 bod.<br>' : ''}Správně: <b>${esc(odp)}</b>`;
-    if (p.bonus) H.zprava += `<br>Série 3 správně za sebou: +1 bonus`;
+      ? `<strong>${ik('check', 22, 2.6)} ${t('Správně', 'Correct')}${body > 1 ? ' +' + body : ''}</strong>${EN ? `${H.hraci.length > 1 ? esc(p.jmeno) + ' gets ' : 'You get '}${body === 1 ? 'a point' : body + ' points'}` : `${H.hraci.length > 1 ? esc(p.jmeno) + ' získává ' : 'Získáváš '}${body === 1 ? 'bod' : body + ' body'}`}`
+      : `<strong>${ik('x', 22, 2.6)} ${t('Vedle', 'Wrong')}</strong>${e === 'vabank' && skutecne < 0 ? t('Vabank nevyšel: −1 bod.<br>', 'All-in failed: −1 point.<br>') : ''}${t('Správně', 'Answer')}: <b>${esc(odp)}</b>`;
+    if (p.bonus) H.zprava += `<br>${t('Série 3 správně za sebou', '3 correct in a row')}: +1 bonus`;
     if (ok && e === 'thief' && H.hraci.some((q, i) => i !== H.na && q.body > 0)) { H.faze = 'zlodej'; hlavicka(); ovladani(); return; }
     dokonciTah();
   }
@@ -1268,7 +1300,7 @@ import '../../styles/hry.css';
     if (H.faze !== 'zlodej') return;
     ulozKrok();
     const i = +b.dataset.i!, v = H.hraci[i], p = hrac(); v.body--; p.body++; bump(i, '−1', true); bump(H.na, '+1'); zvuk('mince');
-    H.zprava += `<br>Zloděj: bod od hráče ${esc(v.jmeno)}`; dokonciTah();
+    H.zprava += `<br>${t('Zloděj: bod od hráče', 'Thief: a point from')} ${esc(v.jmeno)}`; dokonciTah();
   };
   function dokonciTah() {
     H.faze = 'hotovo'; hlavicka();
@@ -1293,18 +1325,18 @@ import '../../styles/hry.css';
     }
     H.konec = true;
     const p = nactiProfil();
-    const celkem = (q: Hrac) => { const s = p.sin[klicJmena(q.jmeno)]; return s ? ` · celkem ${s.vyhry} ${sklonuj(s.vyhry, 'výhra', 'výhry', 'výher')}` : ''; };
-    const nadpis = H.hraci.length === 1 ? (nej >= H.cil ? 'Cíl splněn!' : 'Konec hry') : vitezove.length > 1 ? 'Remíza!' : esc(vitezove[0].jmeno) + ' vyhrává!';
-    otevri(`<div class="hra-okno" role="dialog" aria-modal="true" aria-label="Výsledky" style="text-align:center">
+    const celkem = (q: Hrac) => { const s = p.sin[klicJmena(q.jmeno)]; return s ? ` · ${t('celkem', 'total')} ${s.vyhry} ${sklonuj(s.vyhry, 'výhra', 'výhry', 'výher', 'win', 'wins')}` : ''; };
+    const nadpis = H.hraci.length === 1 ? (nej >= H.cil ? t('Cíl splněn!', 'Target reached!') : t('Konec hry', 'Game over')) : vitezove.length > 1 ? t('Remíza!', 'A draw!') : esc(vitezove[0].jmeno) + t(' vyhrává!', ' wins!');
+    otevri(`<div class="hra-okno" role="dialog" aria-modal="true" aria-label="${t('Výsledky', 'Results')}" style="text-align:center">
       <div class="hra-pohar">${ik('trophy', 32)}</div><h2>${nadpis}</h2>
-      <p>${H.pos + 1 >= H.balicek.length && nej < H.cil ? 'Došly karty v balíčku.' : `Cíl ${H.cil} bodů byl dosažen.`}</p>
-      <div class="hra-poradi">${poradi.map((q, i) => `<div class="hra-poradi__radek"><span class="hra-poradi__misto">${i + 1}.</span><span class="hra-poradi__jmeno">${esc(q.jmeno)}<small>${q.ok} z ${q.tahu} správně${celkem(q)}</small></span><span class="hra-poradi__body">${q.body}</span></div>`).join('')}</div>
+      <p>${H.pos + 1 >= H.balicek.length && nej < H.cil ? t('Došly karty v balíčku.', 'The deck ran out of cards.') : t(`Cíl ${H.cil} bodů byl dosažen.`, `The target of ${H.cil} points was reached.`)}</p>
+      <div class="hra-poradi">${poradi.map((q, i) => `<div class="hra-poradi__radek"><span class="hra-poradi__misto">${i + 1}.</span><span class="hra-poradi__jmeno">${esc(q.jmeno)}<small>${t(`${q.ok} z ${q.tahu} správně`, `${q.ok} of ${q.tahu} correct`)}${celkem(q)}</small></span><span class="hra-poradi__body">${q.body}</span></div>`).join('')}</div>
       ${ziskHTML(H.predSkore ?? 0, H.zaznam?.skore ?? 0)}
-      <button class="tlacitko tlacitko--male" data-a="krokZpet" style="width:auto;margin:.9rem auto 0">${ik('zpet', 17)} Krok zpět</button>
-      <div class="hra-dva" style="margin-top:.8rem"><button class="tlacitko" data-a="menu">Menu</button><button class="tlacitko tlacitko--oranzovy" data-a="start">Odveta</button></div></div>`);
+      <button class="tlacitko tlacitko--male" data-a="krokZpet" style="width:auto;margin:.9rem auto 0">${ik('zpet', 17)} ${t('Krok zpět', 'Undo')}</button>
+      <div class="hra-dva" style="margin-top:.8rem"><button class="tlacitko" data-a="menu">Menu</button><button class="tlacitko tlacitko--oranzovy" data-a="start">${t('Odveta', 'Rematch')}</button></div></div>`);
   }
   AKCE.vysledky = vysledky;
-  AKCE.konec = () => otevri(`<div class="hra-okno" role="dialog" aria-modal="true" aria-label="Ukončit hru" style="text-align:center"><h2>Ukončit hru?</h2><p>Rozehraná hra se do skóre nezapočítá.</p><div class="hra-dva" style="margin-top:1rem"><button class="tlacitko" data-a="zavri">Hrát dál</button><button class="tlacitko hra-tl-ne" data-a="menu">Ukončit</button></div></div>`);
+  AKCE.konec = () => otevri(`<div class="hra-okno" role="dialog" aria-modal="true" aria-label="${t('Ukončit hru', 'End game')}" style="text-align:center"><h2>${t('Ukončit hru?', 'End the game?')}</h2><p>${t('Rozehraná hra se do skóre nezapočítá.', 'An unfinished game does not count towards your score.')}</p><div class="hra-dva" style="margin-top:1rem"><button class="tlacitko" data-a="zavri">${t('Hrát dál', 'Keep playing')}</button><button class="tlacitko hra-tl-ne" data-a="menu">${t('Ukončit', 'End')}</button></div></div>`);
 
   /* ============ BLESKOVKA ============ */
   type Otazka = { z: Zeme; titul: string; vizual: string; moz: Zeme[]; popisek?: (o: Zeme) => string; vlajky?: boolean };
@@ -1314,18 +1346,18 @@ import '../../styles/hry.css';
   const rekordBleskovky = () => nactiProfil().hry.vlajky?.rekord ?? 0;
   AKCE.bleskovkaUvod = () => {
     const rekord = rekordBleskovky();
-    obrazovka(`<div class="hra-uzke">${lista('Bleskovka', '60 sekund')}
-      <div class="hra-panel"><h3>${ik('bolt', 18)} Jak to funguje</h3><p class="perex" style="font-size:.98rem">Vlajky, mapy a hlavní města, vždy se 4 možnostmi. Za každou správnou odpověď bod, za 5 v řadě bonus. Na konci uvidíš, na které státy se podívat.</p>
-      ${rekord ? `<p class="stitek" style="margin-top:.7rem">Tvůj rekord: ${rekord}</p>` : ''}</div>
-      <div class="hra-panel"><h3>${ik('kont', 18)} Státy z kontinentů</h3>${kontinentyChips(BK, 'bkont')}</div>
+    obrazovka(`<div class="hra-uzke">${lista(t('Bleskovka', 'Blitz'), t('60 sekund', '60 seconds'))}
+      <div class="hra-panel"><h3>${ik('bolt', 18)} ${t('Jak to funguje', 'How it works')}</h3><p class="perex" style="font-size:.98rem">${t('Vlajky, mapy a hlavní města, vždy se 4 možnostmi. Za každou správnou odpověď bod, za 5 v řadě bonus. Na konci uvidíš, na které státy se podívat.', 'Flags, maps and capitals, always with 4 options. A point for every correct answer, a bonus for 5 in a row. At the end you will see which countries to look at.')}</p>
+      ${rekord ? `<p class="stitek" style="margin-top:.7rem">${t('Tvůj rekord', 'Your record')}: ${rekord}</p>` : ''}</div>
+      <div class="hra-panel"><h3>${ik('kont', 18)} ${t('Státy z kontinentů', 'Countries from')}</h3>${kontinentyChips(BK, 'bkont')}</div>
       <button class="tlacitko tlacitko--oranzovy tlacitko--plna-sirka" data-a="bleskovka" ${zKontinentu(BK).length < 4 ? 'disabled' : ''}>${ik('bolt', 20)} Start</button></div>`);
   };
   AKCE.bkont = (b) => { prepniVSeznamu(BK, b.dataset.k!); ulozeni.set('bleskovkaKont', BK); AKCE.bleskovkaUvod(b, new Event('x')); };
   AKCE.bleskovka = () => {
     zavri(); vstupDoHry();
     B = { balicek: zamichej(zKontinentu(BK)), pos: 0, body: 0, serie: 0, zbyva: 60, chyby: [], zamek: false, ok: 0, odp: 0, objev: [] };
-    obrazovka(`<div class="hra-uzke hra-fit hra-blesk">${lista('Bleskovka', '', 'bleskovkaUvod')}
-      <div class="hra-staty"><div><b data-bb>0</b><small class="serie" data-bs>bodů</small></div><div style="text-align:right"><b data-bt>60</b><small>sekund</small></div></div>
+    obrazovka(`<div class="hra-uzke hra-fit hra-blesk">${lista(t('Bleskovka', 'Blitz'), '', 'bleskovkaUvod')}
+      <div class="hra-staty"><div><b data-bb>0</b><small class="serie" data-bs>${t('bodů', 'points')}</small></div><div style="text-align:right"><b data-bt>60</b><small>${t('sekund', 'seconds')}</small></div></div>
       <div class="hra-cas"><i data-bcas style="width:100%"></i></div><div data-botazka></div></div>`, true, true);
     const id = window.setInterval(() => {
       if (!B) return; B.zbyva--; $('[data-bt]', app).textContent = String(B.zbyva); $('[data-bcas]', app).style.width = (B.zbyva / 60) * 100 + '%';
@@ -1348,22 +1380,22 @@ import '../../styles/hry.css';
     let typ = r < 0.35 ? 'vlajka' : r < 0.55 ? 'najdi' : r < 0.75 ? 'mesto' : 'mapa';
     if (typ === 'mesto' && normalizuj(z.capShort).startsWith(normalizuj(z.n).slice(0, 5))) typ = 'vlajka';
     let q: Otazka;
-    if (typ === 'vlajka') q = { z, titul: 'Čí je to vlajka?', vizual: vlajka(z, 'vlajka-velka'), moz: zamichej([z, ...rusive(z, 3, (o) => o.n)]), popisek: (o) => esc(o.n) };
-    else if (typ === 'najdi') q = { z, titul: 'Najdi vlajku', vizual: `<div class="hra-otazka__velke">${esc(z.n)}</div>`, moz: zamichej([z, ...rusive(z, 3, (o) => o.a2)]), vlajky: true };
-    else if (typ === 'mesto') q = { z, titul: 'Hlavní město státu', vizual: `${vlajka(z, 'vlajka-mala')}<div class="hra-otazka__velke">${esc(z.n)}</div>`, moz: zamichej([z, ...rusive(z, 3, (o) => o.capShort)]), popisek: (o) => esc(o.capShort) };
-    else q = { z, titul: 'Který stát je na mapě?', vizual: `<div class="hra-otazka__mapa">${mapaSVG(z, { mesto: false, sousede: false })}</div>`, moz: zamichej([z, ...rusive(z, 3, (o) => o.n)]), popisek: (o) => esc(o.n) };
+    if (typ === 'vlajka') q = { z, titul: t('Čí je to vlajka?', 'Whose flag is this?'), vizual: vlajka(z, 'vlajka-velka'), moz: zamichej([z, ...rusive(z, 3, (o) => o.n)]), popisek: (o) => esc(o.n) };
+    else if (typ === 'najdi') q = { z, titul: t('Najdi vlajku', 'Find the flag'), vizual: `<div class="hra-otazka__velke">${esc(z.n)}</div>`, moz: zamichej([z, ...rusive(z, 3, (o) => o.a2)]), vlajky: true };
+    else if (typ === 'mesto') q = { z, titul: t('Hlavní město státu', 'Capital of'), vizual: `${vlajka(z, 'vlajka-mala')}<div class="hra-otazka__velke">${esc(z.n)}</div>`, moz: zamichej([z, ...rusive(z, 3, (o) => o.capShort)]), popisek: (o) => esc(o.capShort) };
+    else q = { z, titul: t('Který stát je na mapě?', 'Which country is on the map?'), vizual: `<div class="hra-otazka__mapa">${mapaSVG(z, { mesto: false, sousede: false })}</div>`, moz: zamichej([z, ...rusive(z, 3, (o) => o.n)]), popisek: (o) => esc(o.n) };
     B.q = q; B.zamek = false;
     ukazDole('[data-botazka] .hra-moznosti');
-    $('[data-botazka]', app).innerHTML = `<div class="hra-otazka"><span class="nadhlavi">${q.titul}</span>${q.vizual}</div><div class="hra-moznosti">${q.moz.map((o, i) => `<button class="hra-moznost${q.vlajky ? ' hra-moznost--vlajka' : ''}" data-a="bodpoved" data-i="${i}" ${q.vlajky ? `aria-label="Možnost ${i + 1}"` : ''}>${q.vlajky ? vlajka(o) : q.popisek!(o)}</button>`).join('')}</div>`;
+    $('[data-botazka]', app).innerHTML = `<div class="hra-otazka"><span class="nadhlavi">${q.titul}</span>${q.vizual}</div><div class="hra-moznosti">${q.moz.map((o, i) => `<button class="hra-moznost${q.vlajky ? ' hra-moznost--vlajka' : ''}" data-a="bodpoved" data-i="${i}" ${q.vlajky ? `aria-label="${t('Možnost', 'Option')} ${i + 1}"` : ''}>${q.vlajky ? vlajka(o) : q.popisek!(o)}</button>`).join('')}</div>`;
   }
   AKCE.bodpoved = (b) => {
     if (!B || B.zamek || B.zbyva <= 0 || !B.q) return; B.zamek = true;
     const q = B.q; const ok = q.moz[+b.dataset.i!] === q.z;
     app.querySelectorAll<HTMLElement>('[data-botazka] .hra-moznost').forEach((x, i) => { if (q.moz[i] === q.z) x.classList.add('spravne'); else if (x === b) x.classList.add('spatne'); else x.classList.add('tlumene'); });
     B.odp++;
-    if (ok) { B.serie++; B.body++; B.ok++; B.objev.push(q.z.c); if (B.serie % 5 === 0) { B.body++; toast('5 v řadě! +1 bonus'); } zvuk('ano'); } else { B.serie = 0; B.chyby.push(q.z); zvuk('ne'); }
+    if (ok) { B.serie++; B.body++; B.ok++; B.objev.push(q.z.c); if (B.serie % 5 === 0) { B.body++; toast(t('5 v řadě! +1 bonus', '5 in a row! +1 bonus')); } zvuk('ano'); } else { B.serie = 0; B.chyby.push(q.z); zvuk('ne'); }
     $('[data-bb]', app).textContent = String(B.body);
-    $('[data-bs]', app).textContent = B.serie > 1 ? `${B.serie} v řadě` : 'bodů';
+    $('[data-bs]', app).textContent = B.serie > 1 ? t(`${B.serie} v řadě`, `${B.serie} in a row`) : t('bodů', 'points');
     setTimeout(() => { if (B && B.zbyva > 0) otazka(); }, ok ? 450 : 1300);
   };
   function konecBleskovky() {
@@ -1375,9 +1407,9 @@ import '../../styles/hry.css';
     const chyby = [...new Map(B.chyby.map((z) => [z.c, z])).values()];
     const body = B.body; B = null;
     obrazovka(`<div class="hra-uzke">${lista('Bleskovka', 'Konec')}
-      <div class="hra-panel" style="text-align:center"><span class="nadhlavi">${novy ? 'Nový rekord' : 'Výsledek'}</span><div class="hra-velke-cislo" style="margin-top:.4rem">${body}</div><p class="drobne">${novy ? 'Lepší než kdy dřív.' : 'Rekord: ' + Math.max(rekord, body)}</p>${ziskHTML(pred, body)}</div>
-      ${chyby.length ? `<div class="hra-panel"><h3>${ik('map', 18)} Na tyhle se podívej</h3>${chyby.map((z) => `<div class="hra-chyba">${vlajka(z)}<div>${esc(z.n)}<small>${esc(z.capShort)} · ${esc(z.contTxt)}</small></div></div>`).join('')}</div>` : ''}
-      <div class="hra-dva"><button class="tlacitko" data-a="menu">Menu</button><button class="tlacitko tlacitko--oranzovy" data-a="bleskovka">Znovu</button></div></div>`);
+      <div class="hra-panel" style="text-align:center"><span class="nadhlavi">${novy ? t('Nový rekord', 'New record') : t('Výsledek', 'Result')}</span><div class="hra-velke-cislo" style="margin-top:.4rem">${body}</div><p class="drobne">${novy ? t('Lepší než kdy dřív.', 'Better than ever.') : t('Rekord: ', 'Record: ') + Math.max(rekord, body)}</p>${ziskHTML(pred, body)}</div>
+      ${chyby.length ? `<div class="hra-panel"><h3>${ik('map', 18)} ${t('Na tyhle se podívej', 'Take a look at these')}</h3>${chyby.map((z) => `<div class="hra-chyba">${vlajka(z)}<div>${esc(z.n)}<small>${esc(z.capShort)} · ${esc(z.contTxt)}</small></div></div>`).join('')}</div>` : ''}
+      <div class="hra-dva"><button class="tlacitko" data-a="menu">Menu</button><button class="tlacitko tlacitko--oranzovy" data-a="bleskovka">${t('Znovu', 'Again')}</button></div></div>`);
   }
 
   /* ============ STUDOVNA ============ */
@@ -1386,10 +1418,10 @@ import '../../styles/hry.css';
   let SH: { s: string; z: Zaznam | null }[] = [];
   const SK: string[] = ulozeni.get('studovnaKont', Object.keys(KONT));
   AKCE.studovnaUvod = () => {
-    obrazovka(`<div class="hra-uzke">${lista('Studovna', 'Kartičky na procvičení')}
-      <div class="hra-panel"><h3>${ik('books', 18)} Jak to funguje</h3><p class="perex" style="font-size:.98rem">Podívej se na vlajku, zkus si vybavit vše o státu a otoč kartu. Co ještě neumíš, se ti za chvíli vrátí. Každá karta, kterou umíš, je bod do celkového skóre.</p></div>
-      <div class="hra-panel"><h3>${ik('kont', 18)} Které kontinenty</h3>${kontinentyChips(SK, 'skont')}<p class="hra-pocet">${zKontinentu(SK).length} karet</p></div>
-      <button class="tlacitko tlacitko--oranzovy tlacitko--plna-sirka" data-a="studovna" ${zKontinentu(SK).length ? '' : 'disabled'}>${ik('books', 20)} Začít</button></div>`);
+    obrazovka(`<div class="hra-uzke">${lista(t('Studovna', 'Study room'), t('Kartičky na procvičení', 'Flashcards to practise'))}
+      <div class="hra-panel"><h3>${ik('books', 18)} ${t('Jak to funguje', 'How it works')}</h3><p class="perex" style="font-size:.98rem">${t('Podívej se na vlajku, zkus si vybavit vše o státu a otoč kartu. Co ještě neumíš, se ti za chvíli vrátí. Každá karta, kterou umíš, je bod do celkového skóre.', 'Look at the flag, try to recall everything about the country and flip the card. What you do not know yet comes back in a while. Every card you know is a point towards your total score.')}</p></div>
+      <div class="hra-panel"><h3>${ik('kont', 18)} ${t('Které kontinenty', 'Which continents')}</h3>${kontinentyChips(SK, 'skont')}<p class="hra-pocet">${zKontinentu(SK).length} ${t('karet', 'cards')}</p></div>
+      <button class="tlacitko tlacitko--oranzovy tlacitko--plna-sirka" data-a="studovna" ${zKontinentu(SK).length ? '' : 'disabled'}>${ik('books', 20)} ${t('Začít', 'Start')}</button></div>`);
   };
   AKCE.skont = (b) => { prepniVSeznamu(SK, b.dataset.k!); ulozeni.set('studovnaKont', SK); AKCE.studovnaUvod(b, new Event('x')); };
   AKCE.studovna = () => { vstupDoHry(); const f = zamichej(zKontinentu(SK)); S = { fronta: f, celkem: f.length, umim: 0, znovu: 0 }; SH = []; studovnaKarta(); };
@@ -1399,14 +1431,14 @@ import '../../styles/hry.css';
       const pred = nactiProfil().skore;
       zapis({ hra: 'vlajky', her: 1, cisla: { studovnyHotovo: 1 } });
       zvuk('vyhra'); konfety(); SH = [];
-      obrazovka(`<div class="hra-uzke">${lista('Studovna', 'Hotovo', 'studovnaUvod')}<div class="hra-panel" style="text-align:center"><div class="hra-pohar">${ik('trophy', 32)}</div><h2 style="font-size:1.5rem">Hotovo!</h2><p class="drobne">Prošel/prošla jsi všech ${S.celkem} karet. Opakování navíc: ${S.znovu}×.</p>${ziskHTML(pred - S.celkem, S.celkem)}</div><div class="hra-dva"><button class="tlacitko" data-a="menu">Menu</button><button class="tlacitko tlacitko--oranzovy" data-a="studovna">Znovu</button></div></div>`);
+      obrazovka(`<div class="hra-uzke">${lista(t('Studovna', 'Study room'), t('Hotovo', 'Done'), 'studovnaUvod')}<div class="hra-panel" style="text-align:center"><div class="hra-pohar">${ik('trophy', 32)}</div><h2 style="font-size:1.5rem">${t('Hotovo!', 'Done!')}</h2><p class="drobne">${t(`Prošel/prošla jsi všech ${S.celkem} karet. Opakování navíc: ${S.znovu}×.`, `You went through all ${S.celkem} cards. Extra repeats: ${S.znovu}×.`)}</p>${ziskHTML(pred - S.celkem, S.celkem)}</div><div class="hra-dva"><button class="tlacitko" data-a="menu">Menu</button><button class="tlacitko tlacitko--oranzovy" data-a="studovna">${t('Znovu', 'Again')}</button></div></div>`);
       return;
     }
     const z = ZEME[S.fronta[0]];
-    obrazovka(`<div class="hra-uzke hra-fit hra-stud" style="max-width:440px">${lista('Studovna', `umím ${S.umim} z ${S.celkem} · zbývá ${S.fronta.length}`, 'studovnaUvod', true)}
+    obrazovka(`<div class="hra-uzke hra-fit hra-stud" style="max-width:440px">${lista(t('Studovna', 'Study room'), t(`umím ${S.umim} z ${S.celkem} · zbývá ${S.fronta.length}`, `known ${S.umim} of ${S.celkem} · ${S.fronta.length} left`), 'studovnaUvod', true)}
       <div class="hra-postup"><i style="width:${(S.umim / S.celkem) * 100}%"></i></div>
       <div class="hra-misto"><div class="hra-karta-obal" data-skarta>${kartaHTML(z, { tip: true })}</div></div>
-      <div class="hra-dva" style="margin-top:1.1rem" data-studovna-tl><button class="tlacitko hra-tl-ne" data-a="sne">${ik('x', 18)} Ještě ne</button><button class="tlacitko hra-tl-ano" data-a="sano">${ik('check', 18)} Umím</button></div></div>`, true, true);
+      <div class="hra-dva" style="margin-top:1.1rem" data-studovna-tl><button class="tlacitko hra-tl-ne" data-a="sne">${ik('x', 18)} ${t('Ještě ne', 'Not yet')}</button><button class="tlacitko hra-tl-ano" data-a="sano">${ik('check', 18)} ${t('Umím', 'I know it')}</button></div></div>`, true, true);
     ZPET = { mozno: () => SH.length > 0, proved: zpetStudovna };
     aktualizujZpet();
     $('[data-skarta] .hra-karta', app).addEventListener('click', (e) => { (e.currentTarget as HTMLElement).classList.toggle('otocena'); zvuk('otoc'); });
@@ -1430,16 +1462,16 @@ import '../../styles/hry.css';
   /* ============ ATLAS ============ */
   const AK: string[] = Object.keys(KONT); let AQ = '';
   AKCE.atlas = () => {
-    obrazovka(`${lista('Atlas karet', `${ZEME.length} států`)}
-      <div class="hledani hra-atlas-hledat" style="width:min(100%,420px)"><div class="hledani__pole">${ik('search', 18, 2.2)}<input type="search" data-aq placeholder="Hledat stát, město, měnu…" value="${esc(AQ)}" autocomplete="off" aria-label="Hledat v atlasu"></div></div>
+    obrazovka(`${lista(t('Atlas karet', 'Card atlas'), t(`${ZEME.length} států`, `${ZEME.length} countries`))}
+      <div class="hledani hra-atlas-hledat" style="width:min(100%,420px)"><div class="hledani__pole">${ik('search', 18, 2.2)}<input type="search" data-aq placeholder="${t('Hledat stát, město, měnu…', 'Search country, city, currency…')}" value="${esc(AQ)}" autocomplete="off" aria-label="${t('Hledat v atlasu', 'Search the atlas')}"></div></div>
       ${kontinentyChips(AK, 'akont')}<p class="hra-pocet" data-acnt></p><div class="hra-mrizka" data-agrid></div>`);
     $<HTMLInputElement>('[data-aq]', app).addEventListener('input', (e) => { AQ = (e.target as HTMLInputElement).value; atlasMrizka(); });
     atlasMrizka();
   };
-  const atlasSeznam = () => { const q = normalizuj(AQ.trim()); return ZEME.filter((z) => z.cont.some((k) => AK.includes(k)) && (!q || normalizuj([z.n, z.cap, z.cur, z.lang].join(' ')).includes(q))); };
+  const atlasSeznam = () => { const q = normalizuj(AQ.trim()); const L = ZEME.filter((z) => z.cont.some((k) => AK.includes(k)) && (!q || normalizuj([z.n, z.cap, z.cur, z.lang].join(' ')).includes(q))); return EN ? L.sort((a, b) => a.n.localeCompare(b.n, 'en')) : L; };
   function atlasMrizka() {
     const L = atlasSeznam();
-    $('[data-acnt]', app).textContent = L.length === 1 ? '1 karta' : L.length >= 2 && L.length <= 4 ? `${L.length} karty` : `${L.length} karet`;
+    $('[data-acnt]', app).textContent = EN ? (L.length === 1 ? '1 card' : `${L.length} cards`) : L.length === 1 ? '1 karta' : L.length >= 2 && L.length <= 4 ? `${L.length} karty` : `${L.length} karet`;
     $('[data-agrid]', app).innerHTML = L.map((z) => `<button class="hra-vlajka-dl" data-a="aotevri" data-c="${z.c}">${vlajka(z)}<span>${esc(z.n)}</span></button>`).join('');
   }
   AKCE.akont = (b) => { const on = prepniVSeznamu(AK, b.dataset.k!); b.setAttribute('aria-pressed', String(on)); atlasMrizka(); };
@@ -1447,7 +1479,7 @@ import '../../styles/hry.css';
     const L = atlasSeznam(); let idx = L.findIndex((z) => z.c === b.dataset.c);
     const ukaz = () => {
       otevri(`<div class="hra-okno hra-okno--karta" role="dialog" aria-modal="true" aria-label="${esc(L[idx].n)}"><div class="hra-karta-obal">${kartaHTML(L[idx], { tip: true })}</div>
-        <div class="hra-atlas-nav"><button class="tlacitko" data-a="apredchozi" aria-label="Předchozí">${ik('prev', 20)}</button><button class="tlacitko" data-a="zavri">Zavřít</button><button class="tlacitko" data-a="adalsi" aria-label="Další">${ik('dalsi', 20)}</button></div></div>`);
+        <div class="hra-atlas-nav"><button class="tlacitko" data-a="apredchozi" aria-label="${t('Předchozí', 'Previous')}">${ik('prev', 20)}</button><button class="tlacitko" data-a="zavri">${t('Zavřít', 'Close')}</button><button class="tlacitko" data-a="adalsi" aria-label="${t('Další', 'Next')}">${ik('dalsi', 20)}</button></div></div>`);
       $('.hra-karta', modal).addEventListener('click', (e) => { (e.currentTarget as HTMLElement).classList.toggle('otocena'); zvuk('otoc'); });
     };
     AKCE.apredchozi = () => { idx = (idx - 1 + L.length) % L.length; ukaz(); };
@@ -1465,9 +1497,9 @@ import '../../styles/hry.css';
   const SVET: Box = [150, 250, 9950, 4450];
   const PREKLOPIT = ['WSM', 'TON'];
   const TYPY_MAPY = [
-    { k: 'n', nazev: 'Název', otazka: 'Najdi stát', ik: 'cil' },
-    { k: 'vlajka', nazev: 'Vlajka', otazka: 'Najdi stát s vlajkou', ik: 'stat' },
-    { k: 'cap', nazev: 'Hlavní město', otazka: 'Kde je hlavní město', ik: 'mesto' },
+    { k: 'n', nazev: t('Název', 'Name'), otazka: t('Najdi stát', 'Find the country'), ik: 'cil' },
+    { k: 'vlajka', nazev: t('Vlajka', 'Flag'), otazka: t('Najdi stát s vlajkou', 'Find the country with this flag'), ik: 'stat' },
+    { k: 'cap', nazev: t('Hlavní město', 'Capital'), otazka: t('Kde je hlavní město', 'Where is the capital'), ik: 'mesto' },
   ];
   type NastaveniMapy = { kont: string[]; typy: string[]; pocet: number; hranice: boolean };
   type KoloMapy = {
@@ -1486,7 +1518,7 @@ import '../../styles/hry.css';
   let MH: string[] = []; // krok zpět: snímky kola před každým ťuknutím
   let casMapy = 0;
   let priblizeniTipu = 0;
-  const nazevOblasti = (k: string[]) => (k.length === 6 ? 'Celý svět' : k.map((x) => KONT_KRATKE[x]).join(', '));
+  const nazevOblasti = (k: string[]) => (k.length === 6 ? t('Celý svět', 'Whole world') : k.map((x) => KONT_KRATKE[x]).join(', '));
   const klicRekordu = (o: { kont: string[]; hranice: boolean }) => [...o.kont].sort().join('+') + (o.hranice ? '' : '-bez');
   const rekordyMapy = () => ulozeni.get<Record<string, { p: number; t: number }>>('mapaRekordy', {});
   const minuty = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -1501,19 +1533,19 @@ import '../../styles/hry.css';
     const n = zKontinentu(SM.kont).length;
     const r = rekordyMapy()[klicRekordu(SM)];
     const vse = SM.kont.length === 6;
-    obrazovka(`<div class="hra-uzke">${lista('Slepá mapa', 'Kde leží který stát')}
+    obrazovka(`<div class="hra-uzke">${lista(t('Slepá mapa', 'Blind map'), t('Kde leží který stát', 'Where is which country'))}
       <div class="hra-menu" style="margin-bottom:.9rem">${vyzvaDlazdice()}</div>
-      <div class="hra-panel"><h3>${ik('cil', 18)} Jak to funguje</h3><p class="perex" style="font-size:.98rem">Mapa bez popisků. Hra řekne stát a ty na něj ťukneš. Na každý máš 3 pokusy a mapa se postupně vybarví podle toho, jak ti to šlo. Na konci si můžeš procvičit jen ty, které nevyšly.</p></div>
-      <div class="hra-panel"><h3>${ik('kont', 18)} Oblast</h3>
-        <div class="rada" style="gap:.5rem">${Object.keys(KONT).map((k) => `<button type="button" class="chip" data-a="smkont" data-k="${k}" aria-pressed="${!vse && SM.kont.includes(k)}">${KONT_KRATKE[k]}</button>`).join('')}<button type="button" class="chip" data-a="smsvet" aria-pressed="${vse}">Celý svět</button></div>
-        <p class="hra-pocet">${n} ${sklonuj(n, 'stát', 'státy', 'států')}${r ? ` · tvůj rekord ${r.p} % napoprvé za ${minuty(r.t)}` : ''}</p></div>
-      <div class="hra-panel"><h3>${ik('stat', 18)} Co hledáš</h3>
+      <div class="hra-panel"><h3>${ik('cil', 18)} ${t('Jak to funguje', 'How it works')}</h3><p class="perex" style="font-size:.98rem">${t('Mapa bez popisků. Hra řekne stát a ty na něj ťukneš. Na každý máš 3 pokusy a mapa se postupně vybarví podle toho, jak ti to šlo. Na konci si můžeš procvičit jen ty, které nevyšly.', 'A map without labels. The game names a country and you tap it. You have 3 tries for each and the map gradually fills with colour according to how you did. At the end you can practise just the ones you missed.')}</p></div>
+      <div class="hra-panel"><h3>${ik('kont', 18)} ${t('Oblast', 'Region')}</h3>
+        <div class="rada" style="gap:.5rem">${Object.keys(KONT).map((k) => `<button type="button" class="chip" data-a="smkont" data-k="${k}" aria-pressed="${!vse && SM.kont.includes(k)}">${KONT_KRATKE[k]}</button>`).join('')}<button type="button" class="chip" data-a="smsvet" aria-pressed="${vse}">${t('Celý svět', 'Whole world')}</button></div>
+        <p class="hra-pocet">${n} ${sklonuj(n, 'stát', 'státy', 'států', 'country', 'countries')}${r ? t(` · tvůj rekord ${r.p} % napoprvé za ${minuty(r.t)}`, ` · your record ${r.p}% on the first try in ${minuty(r.t)}`) : ''}</p></div>
+      <div class="hra-panel"><h3>${ik('stat', 18)} ${t('Co hledáš', 'What you look for')}</h3>
         <div class="rada" style="gap:.5rem">${TYPY_MAPY.map((t) => `<button type="button" class="chip" data-a="smtyp" data-k="${t.k}" aria-pressed="${SM.typy.includes(t.k)}">${t.nazev}</button>`).join('')}</div>
-        <p class="hra-pocet">${SM.typy.length > 1 ? 'Otázky se střídají.' : SM.typy[0] === 'vlajka' ? 'Uvidíš jen vlajku, název ne.' : SM.typy[0] === 'cap' ? 'Uvidíš hlavní město a hledáš jeho stát.' : 'Uvidíš název státu.'}</p></div>
-      <div class="hra-panel"><h3>${ik('graf', 18)} Kolik států</h3>${segment('pocet', [10, 20, 0], SM.pocet, (v) => (v ? String(v) : 'Všechny'), 'smpocet')}
-        <div class="hra-volba" style="margin-top:.9rem;border-top:1px solid var(--line-jemna);padding-top:.75rem"><div><b>Hranice států</b><small>Bez hranic vidíš jen obrys pevniny. To je opravdová slepá mapa.</small></div><button type="button" class="prepinac-pilulka" data-a="smhranice" aria-pressed="${SM.hranice}">${SM.hranice ? 'Zapnuto' : 'Vypnuto'}</button></div>
-        <div class="hra-volba"><div><b>Celá obrazovka</b><small>Mapa překryje web a vejde se na displej.</small></div><button type="button" class="prepinac-pilulka" data-a="celaPref" aria-pressed="${celaPref}">${celaPref ? 'Zapnuto' : 'Vypnuto'}</button></div></div>
-      <button class="tlacitko tlacitko--oranzovy tlacitko--plna-sirka" data-a="slepa" ${n && SM.typy.length ? '' : 'disabled'}>${ik('cil', 20)} Začít</button></div>`);
+        <p class="hra-pocet">${SM.typy.length > 1 ? t('Otázky se střídají.', 'The questions alternate.') : SM.typy[0] === 'vlajka' ? t('Uvidíš jen vlajku, název ne.', 'You see only the flag, not the name.') : SM.typy[0] === 'cap' ? t('Uvidíš hlavní město a hledáš jeho stát.', 'You see the capital and look for its country.') : t('Uvidíš název státu.', 'You see the name of the country.')}</p></div>
+      <div class="hra-panel"><h3>${ik('graf', 18)} ${t('Kolik států', 'How many countries')}</h3>${segment('pocet', [10, 20, 0], SM.pocet, (v) => (v ? String(v) : t('Všechny', 'All')), 'smpocet')}
+        <div class="hra-volba" style="margin-top:.9rem;border-top:1px solid var(--line-jemna);padding-top:.75rem"><div><b>${t('Hranice států', 'Country borders')}</b><small>${t('Bez hranic vidíš jen obrys pevniny. To je opravdová slepá mapa.', 'Without borders you see only the outline of the land. That is a true blind map.')}</small></div><button type="button" class="prepinac-pilulka" data-a="smhranice" aria-pressed="${SM.hranice}">${SM.hranice ? t('Zapnuto', 'On') : t('Vypnuto', 'Off')}</button></div>
+        <div class="hra-volba"><div><b>${t('Celá obrazovka', 'Full screen')}</b><small>${t('Mapa překryje web a vejde se na displej.', 'The map covers the site and fits the screen.')}</small></div><button type="button" class="prepinac-pilulka" data-a="celaPref" aria-pressed="${celaPref}">${celaPref ? t('Zapnuto', 'On') : t('Vypnuto', 'Off')}</button></div></div>
+      <button class="tlacitko tlacitko--oranzovy tlacitko--plna-sirka" data-a="slepa" ${n && SM.typy.length ? '' : 'disabled'}>${ik('cil', 20)} ${t('Začít', 'Start')}</button></div>`);
   };
   AKCE.smkont = (b) => {
     if (SM.kont.length === 6) SM.kont = [b.dataset.k!];
@@ -1550,7 +1582,7 @@ import '../../styles/hry.css';
   AKCE.smchyby = () => {
     if (!M) return;
     const i = M.fronta.map((_, k) => k).filter((k) => M!.stav[M!.fronta[k]] > 1);
-    startMapy({ fronta: i.map((k) => M!.fronta[k]), typy: i.map((k) => M!.typy[k]), kont: M.kont, chyby: true, popis: M.vyzva ? 'Procvičení výzvy' : 'Procvičení chyb' });
+    startMapy({ fronta: i.map((k) => M!.fronta[k]), typy: i.map((k) => M!.typy[k]), kont: M.kont, chyby: true, popis: M.vyzva ? t('Procvičení výzvy', 'Challenge practice') : t('Procvičení chyb', 'Practising mistakes') });
   };
   function startMapy(o: StartMapy = {}) {
     zavri(); vstupDoHry(); clearTimeout(casMapy);
@@ -1578,15 +1610,15 @@ import '../../styles/hry.css';
         while (M.pos < fronta.length && M.stav[fronta[M.pos]]) { M.pos++; M.pokus = 0; }
       }
     }
-    obrazovka(`<div class="hra-fit sm-hra">${lista('Slepá mapa', '', 'smkonec', !o.vyzva)}
+    obrazovka(`<div class="hra-fit sm-hra">${lista(t('Slepá mapa', 'Blind map'), '', 'smkonec', !o.vyzva)}
       <div class="sm-mapa" data-sm>
         <div class="sm-otazka" data-smo></div>
-        <div class="zoom-ovladani sm-zoom" role="group" aria-label="Přiblížení mapy">
-          <button type="button" data-a="smplus" aria-label="Přiblížit">+</button>
-          <button type="button" data-a="smminus" aria-label="Oddálit">−</button>
-          <button type="button" data-a="smdomu" aria-label="Celá oblast" title="Celá oblast (0)">${ik('ramecek', 18)}</button>
+        <div class="zoom-ovladani sm-zoom" role="group" aria-label="${t('Přiblížení mapy', 'Map zoom')}">
+          <button type="button" data-a="smplus" aria-label="${t('Přiblížit', 'Zoom in')}">+</button>
+          <button type="button" data-a="smminus" aria-label="${t('Oddálit', 'Zoom out')}">−</button>
+          <button type="button" data-a="smdomu" aria-label="${t('Celá oblast', 'Whole region')}" title="${t('Celá oblast', 'Whole region')} (0)">${ik('ramecek', 18)}</button>
         </div>
-        <div class="zoom-napoveda" data-smnap hidden>Přiblížíš podržením Ctrl a kolečkem</div>
+        <div class="zoom-napoveda" data-smnap hidden>${t('Přiblížíš podržením Ctrl a kolečkem', 'Hold Ctrl and scroll to zoom')}</div>
       </div></div>`, true, true);
     const obal = $('[data-sm]', app);
     let napCas = 0;
@@ -1594,7 +1626,7 @@ import '../../styles/hry.css';
       W: MAPA.W, H: MAPA.H, other: MAPA.other, preklopit: PREKLOPIT,
       staty: ZEME.map((z) => ({ c: z.c, d: z.map ? MAPA.paths[z.c] : null, pt: z.pt, ar: z.ar, box: z.box })),
       naTuk: tukMapy,
-      naPriblizeni: () => { if (priblizeniTipu++ < 2) zpravaMapy('info', `${ik('search', 16, 2.4)} Bylo tam víc států, tak jsem mapu přiblížil. Ťukni znovu.`); },
+      naPriblizeni: () => { if (priblizeniTipu++ < 2) zpravaMapy('info', `${ik('search', 16, 2.4)} ${t('Bylo tam víc států, tak jsem mapu přiblížil. Ťukni znovu.', 'There were several countries there, so I zoomed in. Tap again.')}`); },
       kolecko: () => cela,
       napovedaKolecka: () => { const n = $('[data-smnap]', app); if (!n) return; n.hidden = false; clearTimeout(napCas); napCas = window.setTimeout(() => (n.hidden = true), 1400); },
     });
@@ -1614,26 +1646,26 @@ import '../../styles/hry.css';
     requestAnimationFrame(() => m.naOblast(oblastMapy(kont), okrajeMapy(), false));
     if (!ulozeni.get('mapaTip', false)) {
       ulozeni.set('mapaTip', true);
-      zpravaMapy('info', matchMedia('(pointer: coarse)').matches ? 'Mapu posuneš tažením a přiblížíš dvěma prsty.' : 'Mapu posuneš tažením, přiblížíš kolečkem nebo tlačítky vpravo.');
+      zpravaMapy('info', matchMedia('(pointer: coarse)').matches ? t('Mapu posuneš tažením a přiblížíš dvěma prsty.', 'Drag to move the map, pinch with two fingers to zoom.') : t('Mapu posuneš tažením, přiblížíš kolečkem nebo tlačítky vpravo.', 'Drag to move the map, zoom with the scroll wheel or the buttons on the right.'));
     }
   }
   function titulMapy() {
-    const t = app.querySelector<HTMLElement>('[data-titul]'); if (!t || !M) return;
+    const el = app.querySelector<HTMLElement>('[data-titul]'); if (!el || !M) return;
     const cas = M.konec ? M.cas : Date.now() - M.start;
-    const nazev = M.vyzva ? `Denní výzva #${M.vyzva.cislo}` : 'Slepá mapa', kde = M.vyzva ? hezkeDatum(M.vyzva.datum) : M.popis || nazevOblasti(M.kont);
-    t.innerHTML = `${nazev}<small>${esc(kde)} · ${Math.min(M.pos + 1, M.fronta.length)} z ${M.fronta.length} · ${minuty(cas)}</small>`;
+    const nazev = M.vyzva ? `${t('Denní výzva', 'Daily challenge')} #${M.vyzva.cislo}` : t('Slepá mapa', 'Blind map'), kde = M.vyzva ? hezkeDatum(M.vyzva.datum) : M.popis || nazevOblasti(M.kont);
+    el.innerHTML = `${nazev}<small>${esc(kde)} · ${Math.min(M.pos + 1, M.fronta.length)} ${t('z', 'of')} ${M.fronta.length} · ${minuty(cas)}</small>`;
   }
   function otazkaMapy() {
     if (!M) return;
     titulMapy(); aktualizujZpet();
     const k = $('[data-smo]', app); if (!k) return;
-    const c = M.fronta[M.pos], z = PODLE[c], t = TYPY_MAPY.find((x) => x.k === M!.typy[M!.pos])!;
-    const vizual = t.k === 'vlajka' ? vlajka(z, 'sm-otazka__vlajka') : `<span class="sm-otazka__ikona">${ik(t.ik, 24)}</span>`;
-    const hlavni = t.k === 'vlajka' ? 'Kde leží?' : t.k === 'cap' ? esc(z.capShort) : esc(z.n);
+    const c = M.fronta[M.pos], z = PODLE[c], tm = TYPY_MAPY.find((x) => x.k === M!.typy[M!.pos])!;
+    const vizual = tm.k === 'vlajka' ? vlajka(z, 'sm-otazka__vlajka') : `<span class="sm-otazka__ikona">${ik(tm.ik, 24)}</span>`;
+    const hlavni = tm.k === 'vlajka' ? t('Kde leží?', 'Where is it?') : tm.k === 'cap' ? esc(z.capShort) : esc(z.n);
     k.innerHTML = `<div class="sm-otazka__radek">${vizual}
-        <div class="sm-otazka__text"><span class="sm-otazka__stitek">${t.otazka}</span><b${hlavni.length > 17 ? ' class="dlouhy"' : ''}>${hlavni}</b></div>
-        <div class="sm-otazka__vpravo"><span class="sm-pokusy" aria-label="Pokusy">${[0, 1, 2].map((i) => `<i class="${i < M!.pokus ? 'pryc' : ''}"></i>`).join('')}</span>
-          <button type="button" class="sm-nevim" data-a="smnevim">${ik('oko', 16)} Nevím</button></div></div>
+        <div class="sm-otazka__text"><span class="sm-otazka__stitek">${tm.otazka}</span><b${hlavni.length > 17 ? ' class="dlouhy"' : ''}>${hlavni}</b></div>
+        <div class="sm-otazka__vpravo"><span class="sm-pokusy" aria-label="${t('Pokusy', 'Tries')}">${[0, 1, 2].map((i) => `<i class="${i < M!.pokus ? 'pryc' : ''}"></i>`).join('')}</span>
+          <button type="button" class="sm-nevim" data-a="smnevim">${ik('oko', 16)} ${t('Nevím', 'No idea')}</button></div></div>
       <div class="sm-otazka__zprava" data-smz></div>
       <div class="sm-otazka__pruh"><i style="width:${(M.pos / M.fronta.length) * 100}%"></i></div>`;
   }
@@ -1659,7 +1691,7 @@ import '../../styles/hry.css';
     mapa.stavy(M.stav);
     M.zamek = false;
     otazkaMapy();
-    zpravaMapy('info', `${ik('zpet', 16, 2.4)} Krok zpět`);
+    zpravaMapy('info', `${ik('zpet', 16, 2.4)} ${t('Krok zpět', 'Undone')}`);
   }
 
   // Rozehraná výzva se ukládá po každém ťuknutí, takže obnovení stránky nepomůže
@@ -1674,7 +1706,7 @@ import '../../styles/hry.css';
       // Štítek a kroužek tam, kam hráč ťukl (u Ruska by střed státu byl až na Sibiři)
       mapa.smazStitky(); mapa.stav(c, st); mapa.blikni(c, 'ok', mx, my); mapa.stitekBodu(z.n, mx, my, 'ok', 1100);
       zvuk('ano');
-      zpravaMapy('ok', `${ik('check', 17, 2.8)} Správně, ${['', 'napoprvé', 'napodruhé', 'napotřetí'][st]}${M.typy[M.pos] !== 'n' ? `: <b>${esc(z.n)}</b>` : ''}`);
+      zpravaMapy('ok', `${ik('check', 17, 2.8)} ${t('Správně', 'Correct')}, ${(EN ? ['', 'first try', 'second try', 'third try'] : ['', 'napoprvé', 'napodruhé', 'napotřetí'])[st]}${M.typy[M.pos] !== 'n' ? `: <b>${esc(z.n)}</b>` : ''}`);
       casMapy = window.setTimeout(dalsiMapy, 750);
     } else {
       M.pokus++;
@@ -1684,8 +1716,9 @@ import '../../styles/hry.css';
       obnovPokusy();
       if (M.pokus >= 3) { odhalMapy(false); return; }
       const v = mapa.vzdalenost(mx, my, cil);
-      const kde = !v ? '' : v.km < 40 ? ' Je hned vedle.' : ` Hledaný stát leží asi ${cislo(Math.round(v.km / (v.km < 1000 ? 10 : 50)) * (v.km < 1000 ? 10 : 50))} km ${v.smer}.`;
-      zpravaMapy('chyba', `${ik('x', 17, 2.8)} To je ${esc(PODLE[c].n)}.${kde}`);
+      const km = cislo(Math.round(v ? v.km / (v.km < 1000 ? 10 : 50) : 0) * (v && v.km < 1000 ? 10 : 50));
+      const kde = !v ? '' : v.km < 40 ? t(' Je hned vedle.', ' It is right next to it.') : t(` Hledaný stát leží asi ${km} km ${v.smer}.`, ` The country you want is about ${km} km ${v.smer}.`);
+      zpravaMapy('chyba', `${ik('x', 17, 2.8)} ${t('To je', 'That is')} ${esc(PODLE[c].n)}.${kde}`);
     }
     ulozVyzvu();
     aktualizujZpet();
@@ -1700,7 +1733,7 @@ import '../../styles/hry.css';
     mapa.ukaz(cil, okrajeMapy());
     mapa.stitekStatu(cil, z.n, 'info', 2300);
     if (nevim) zvuk('tik');
-    zpravaMapy('info', `${ik('cil', 17, 2.4)} Tady je <b>${esc(z.n)}</b>${M.typy[M.pos] === 'cap' ? ` (${esc(z.capShort)})` : ''}`);
+    zpravaMapy('info', `${ik('cil', 17, 2.4)} ${t('Tady je', 'Here is')} <b>${esc(z.n)}</b>${M.typy[M.pos] === 'cap' ? ` (${esc(z.capShort)})` : ''}`);
     ulozVyzvu();
     aktualizujZpet();
     casMapy = window.setTimeout(() => { mapa?.nastavPohled(pohled); dalsiMapy(); }, 2500);
@@ -1733,22 +1766,22 @@ import '../../styles/hry.css';
     zvuk('vyhra'); if (proc >= 80 || novy) konfety();
     const chyb = n - napoprve;
     const K = M.kont;
-    const nazev = M.chyby ? 'Chyby procvičené' : SM.pocet || (K.length > 1 && K.length < 6) ? 'Kolo hotové' : K.length === 6 ? 'Celý svět hotový!' : `${K[0] === 'OC' ? 'Oceánie' : KONT[K[0]]} hotová!`;
-    const LEG = ['napoprvé', 'napodruhé', 'napotřetí', 'nenalezeno'];
+    const nazev = M.chyby ? t('Chyby procvičené', 'Mistakes practised') : SM.pocet || (K.length > 1 && K.length < 6) ? t('Kolo hotové', 'Round complete') : K.length === 6 ? t('Celý svět hotový!', 'Whole world complete!') : t(`${K[0] === 'OC' ? 'Oceánie' : KONT[K[0]]} hotová!`, `${KONT_KRATKE[K[0]]} complete!`);
+    const LEG = EN ? ['first try', 'second try', 'third try', 'not found'] : ['napoprvé', 'napodruhé', 'napotřetí', 'nenalezeno'];
     const obal = $('[data-sm]', app);
     obal.classList.add('je-konec');
     const sheet = document.createElement('div');
     sheet.className = 'sm-konec';
-    sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Výsledek kola');
-    sheet.innerHTML = `<div class="sm-konec__hlava"><div><span class="nadhlavi">${novy ? 'Nový rekord' : 'Výsledek'}</span><h2>${esc(nazev)}</h2></div>
-        <div class="sm-konec__cislo"><b>${proc} %</b><small>napoprvé · ${minuty(M.cas)}</small></div></div>
+    sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', t('Výsledek kola', 'Round result'));
+    sheet.innerHTML = `<div class="sm-konec__hlava"><div><span class="nadhlavi">${novy ? t('Nový rekord', 'New record') : t('Výsledek', 'Result')}</span><h2>${esc(nazev)}</h2></div>
+        <div class="sm-konec__cislo"><b>${proc}${t(' %', '%')}</b><small>${t('napoprvé', 'first try')} · ${minuty(M.cas)}</small></div></div>
       <div class="sm-legenda">${pocty.map((p, i) => `<span><b><i style="background:var(--sm-${i + 1})"></i>${p}</b><small>${LEG[i]}</small></span>`).join('')}</div>
       ${ziskHTML(M.predSkore, napoprve)}
       <div class="sm-konec__tl">
-        <button class="tlacitko tlacitko--male" data-a="krokZpet" style="width:auto">${ik('zpet', 17)} Krok zpět</button>
-        ${chyb ? `<button class="tlacitko tlacitko--oranzovy" data-a="smchyby">${ik('books', 18)} Procvičit ${chyb} ${sklonuj(chyb, 'chybu', 'chyby', 'chyb')}</button>` : ''}
-        <button class="tlacitko${chyb ? '' : ' tlacitko--oranzovy'}" data-a="slepa">${ik('flip', 18)} Znovu</button>
-        <button class="tlacitko" data-a="slepaUvod">Nastavení</button>
+        <button class="tlacitko tlacitko--male" data-a="krokZpet" style="width:auto">${ik('zpet', 17)} ${t('Krok zpět', 'Undo')}</button>
+        ${chyb ? `<button class="tlacitko tlacitko--oranzovy" data-a="smchyby">${ik('books', 18)} ${t('Procvičit', 'Practise')} ${chyb} ${sklonuj(chyb, 'chybu', 'chyby', 'chyb', 'mistake', 'mistakes')}</button>` : ''}
+        <button class="tlacitko${chyb ? '' : ' tlacitko--oranzovy'}" data-a="slepa">${ik('flip', 18)} ${t('Znovu', 'Again')}</button>
+        <button class="tlacitko" data-a="slepaUvod">${t('Nastavení', 'Settings')}</button>
       </div>`;
     obal.appendChild(sheet);
     aktualizujZpet();
@@ -1759,9 +1792,9 @@ import '../../styles/hry.css';
   AKCE.smminus = () => mapa?.minus();
   AKCE.smdomu = () => mapa?.domu();
   AKCE.smkonec = () => {
-    if (M?.vyzva) { if (!M.konec && (M.pos || M.pokus)) toast('Výzva je uložená, dohraješ ji do půlnoci'); menu(); return; }
+    if (M?.vyzva) { if (!M.konec && (M.pos || M.pokus)) toast(t('Výzva je uložená, dohraješ ji do půlnoci', 'The challenge is saved, you can finish it by midnight')); menu(); return; }
     if (!M || M.konec || M.pos === 0) { AKCE.slepaUvod(koren, new Event('x')); return; }
-    otevri(`<div class="hra-okno" role="dialog" aria-modal="true" aria-label="Ukončit kolo" style="text-align:center"><h2>Ukončit kolo?</h2><p>Rozehrané kolo se do skóre nezapočítá.</p><div class="hra-dva" style="margin-top:1rem"><button class="tlacitko" data-a="zavri">Hrát dál</button><button class="tlacitko hra-tl-ne" data-a="slepaUvod">Ukončit</button></div></div>`);
+    otevri(`<div class="hra-okno" role="dialog" aria-modal="true" aria-label="${t('Ukončit kolo', 'End round')}" style="text-align:center"><h2>${t('Ukončit kolo?', 'End the round?')}</h2><p>${t('Rozehrané kolo se do skóre nezapočítá.', 'An unfinished round does not count towards your score.')}</p><div class="hra-dva" style="margin-top:1rem"><button class="tlacitko" data-a="zavri">${t('Hrát dál', 'Keep playing')}</button><button class="tlacitko hra-tl-ne" data-a="slepaUvod">${t('Ukončit', 'End')}</button></div></div>`);
   };
 
   /* ============ DENNÍ VÝZVA ============
@@ -1769,27 +1802,36 @@ import '../../styles/hry.css';
   const VSECHNY_KONT = Object.keys(KONT);
   function vyzvaDlazdice() {
     const d = dnes(), c = cisloVyzvy(d), v = vysledekDne(d), r = rozehrana(d), st = statistikyVyzev();
-    const stav = v ? `Splněno: ${v.b} z ${MAX_BODU} bodů · další za ${Math.ceil(doPulnoci() / 3600)}&nbsp;h` : r ? `Rozehráno: ${Math.min(r.pos + 1, 10)}. stát z 10 · dohraj do půlnoci` : '10 států na mapě světa, pro všechny stejných. Jednou denně.';
-    return `<button class="hra-dl hra-dl--vyzva${v ? ' hotovo' : ''}" data-a="vyzva" style="--ic:var(--orange)"><span class="hra-dl__ikona">${ik('kalendar', 26)}</span><span><b>Denní výzva #${c}${st.serie > 1 ? ` <span class="hra-dl__serie" title="Dní v řadě">${ik('flame', 13)}${st.serie}</span>` : !v && !r ? ' <span class="hra-dl__nove">Dnes</span>' : ''}</b><small>${stav}</small></span></button>`;
+    const stav = v
+      ? t(`Splněno: ${v.b} z ${MAX_BODU} bodů · další za ${Math.ceil(doPulnoci() / 3600)}&nbsp;h`, `Done: ${v.b} of ${MAX_BODU} points · next in ${Math.ceil(doPulnoci() / 3600)}&nbsp;h`)
+      : r ? t(`Rozehráno: ${Math.min(r.pos + 1, 10)}. stát z 10 · dohraj do půlnoci`, `In progress: country ${Math.min(r.pos + 1, 10)} of 10 · finish by midnight`) : t('10 států na mapě světa, pro všechny stejných. Jednou denně.', '10 countries on the world map, the same for everyone. Once a day.');
+    return `<button class="hra-dl hra-dl--vyzva${v ? ' hotovo' : ''}" data-a="vyzva" style="--ic:var(--orange)"><span class="hra-dl__ikona">${ik('kalendar', 26)}</span><span><b>${t('Denní výzva', 'Daily challenge')} #${c}${st.serie > 1 ? ` <span class="hra-dl__serie" title="${t('Dní v řadě', 'Days in a row')}">${ik('flame', 13)}${st.serie}</span>` : !v && !r ? ` <span class="hra-dl__nove">${t('Dnes', 'Today')}</span>` : ''}</b><small>${stav}</small></span></button>`;
   }
   const statyVyzvyHTML = (st: ReturnType<typeof statistikyVyzev>) =>
-    `<div class="sm-stat"><div><b>${st.hrano}</b><small>${sklonuj(st.hrano, 'odehraná', 'odehrané', 'odehraných')}</small></div><div><b>${st.serie}</b><small>${sklonuj(st.serie, 'den', 'dny', 'dní')} v řadě</small></div><div><b>${st.nejlepsi}</b><small>nejlepší</small></div><div><b>${st.prumer}</b><small>průměr</small></div></div>`;
+    `<div class="sm-stat"><div><b>${st.hrano}</b><small>${sklonuj(st.hrano, 'odehraná', 'odehrané', 'odehraných', 'played', 'played')}</small></div><div><b>${st.serie}</b><small>${sklonuj(st.serie, 'den', 'dny', 'dní', 'day', 'days')} ${t('v řadě', 'in a row')}</small></div><div><b>${st.nejlepsi}</b><small>${t('nejlepší', 'best')}</small></div><div><b>${st.prumer}</b><small>${t('průměr', 'average')}</small></div></div>`;
   AKCE.vyzva = () => {
     zavri();
     const d = dnes(), c = cisloVyzvy(d);
     if (vysledekDne(d)) { startVyzvy(); return; }
     const r = rozehrana(d), st = statistikyVyzev();
-    obrazovka(`<div class="hra-uzke">${lista(`Denní výzva #${c}`, hezkeDatum(d))}
-      <div class="hra-panel sm-vyzva-uvod"><div class="sm-vyzva-uvod__cislo"><small>výzva</small><b>#${c}</b><small>${hezkeDatum(d)}</small></div>
-        <div><h3>${ik('kalendar', 18)} Jak to funguje</h3><ul>
-          <li>10 států na mapě světa. Každý den jiné a pro všechny stejné, od velkých po malé.</li>
-          <li>Většinou hledáš podle názvu, dvakrát jen podle vlajky a jednou podle hlavního města.</li>
-          <li>Na každý stát máš 3 pokusy: napoprvé 3 body, napodruhé 2, napotřetí 1.</li>
-          <li>Hraje se jednou denně a krok zpět tu není. Když odejdeš, pokračuješ tam, kde jsi skončil.</li>
-          <li>Výsledek můžeš sdílet jako řádek barevných čtverečků.</li></ul></div></div>
-      ${st.hrano ? `<div class="hra-panel"><h3>${ik('graf', 18)} Tvoje výzvy</h3>${statyVyzvyHTML(st)}</div>` : ''}
-      <button class="tlacitko tlacitko--oranzovy tlacitko--plna-sirka" data-a="vyzvaStart">${ik('cil', 20)} ${r ? `Pokračovat (${Math.min(r.pos + 1, 10)}. stát z 10)` : 'Začít výzvu'}</button>
-      <p class="drobne" style="margin-top:.8rem;text-align:center">Nová výzva je každý den o půlnoci.</p></div>`);
+    obrazovka(`<div class="hra-uzke">${lista(`${t('Denní výzva', 'Daily challenge')} #${c}`, hezkeDatum(d))}
+      <div class="hra-panel sm-vyzva-uvod"><div class="sm-vyzva-uvod__cislo"><small>${t('výzva', 'challenge')}</small><b>#${c}</b><small>${hezkeDatum(d)}</small></div>
+        <div><h3>${ik('kalendar', 18)} ${t('Jak to funguje', 'How it works')}</h3><ul>${(EN ? [
+          '10 countries on the world map. Different every day and the same for everyone, from large to small.',
+          'Mostly you search by name, twice only by flag and once by capital.',
+          'You have 3 tries for each country: first try 3 points, second 2, third 1.',
+          'You play once a day and there is no undo. If you leave, you continue where you stopped.',
+          'You can share the result as a row of coloured squares.',
+        ] : [
+          '10 států na mapě světa. Každý den jiné a pro všechny stejné, od velkých po malé.',
+          'Většinou hledáš podle názvu, dvakrát jen podle vlajky a jednou podle hlavního města.',
+          'Na každý stát máš 3 pokusy: napoprvé 3 body, napodruhé 2, napotřetí 1.',
+          'Hraje se jednou denně a krok zpět tu není. Když odejdeš, pokračuješ tam, kde jsi skončil.',
+          'Výsledek můžeš sdílet jako řádek barevných čtverečků.',
+        ]).map((x) => `<li>${x}</li>`).join('')}</ul></div></div>
+      ${st.hrano ? `<div class="hra-panel"><h3>${ik('graf', 18)} ${t('Tvoje výzvy', 'Your challenges')}</h3>${statyVyzvyHTML(st)}</div>` : ''}
+      <button class="tlacitko tlacitko--oranzovy tlacitko--plna-sirka" data-a="vyzvaStart">${ik('cil', 20)} ${r ? t(`Pokračovat (${Math.min(r.pos + 1, 10)}. stát z 10)`, `Continue (country ${Math.min(r.pos + 1, 10)} of 10)`) : t('Začít výzvu', 'Start the challenge')}</button>
+      <p class="drobne" style="margin-top:.8rem;text-align:center">${t('Nová výzva je každý den o půlnoci.', 'A new challenge arrives every day at midnight.')}</p></div>`);
   };
   AKCE.vyzvaStart = () => startVyzvy();
   function startVyzvy() {
@@ -1815,16 +1857,16 @@ import '../../styles/hry.css';
     obal.classList.add('je-konec');
     const sheet = document.createElement('div');
     sheet.className = 'sm-konec sm-konec--vyzva';
-    sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', 'Výsledek denní výzvy');
-    sheet.innerHTML = `<div class="sm-konec__hlava"><div><span class="nadhlavi">Denní výzva #${V.cislo} · ${hezkeDatum(V.datum)}</span><h2>${hodnoceni(vys.b)}</h2></div>
-        <div class="sm-konec__cislo"><b>${vys.b}/${MAX_BODU}</b><small>bodů · ${minuty(vys.t)}</small></div></div>
-      <div class="sm-ctverce" role="img" aria-label="${vys.v.map((x) => ['', 'napoprvé', 'napodruhé', 'napotřetí', 'nenalezeno'][x]).join(', ')}">${vys.v.map((x) => `<i style="background:var(--sm-${x})"></i>`).join('')}</div>
+    sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', t('Výsledek denní výzvy', 'Daily challenge result'));
+    sheet.innerHTML = `<div class="sm-konec__hlava"><div><span class="nadhlavi">${t('Denní výzva', 'Daily challenge')} #${V.cislo} · ${hezkeDatum(V.datum)}</span><h2>${hodnoceni(vys.b)}</h2></div>
+        <div class="sm-konec__cislo"><b>${vys.b}/${MAX_BODU}</b><small>${t('bodů', 'points')} · ${minuty(vys.t)}</small></div></div>
+      <div class="sm-ctverce" role="img" aria-label="${vys.v.map((x) => (EN ? ['', 'first try', 'second try', 'third try', 'not found'] : ['', 'napoprvé', 'napodruhé', 'napotřetí', 'nenalezeno'])[x]).join(', ')}">${vys.v.map((x) => `<i style="background:var(--sm-${x})"></i>`).join('')}</div>
       <div class="sm-vyzva-staty">${fronta.map((c, i) => `<button type="button" data-a="smukaz" data-c="${c}"><i style="background:var(--sm-${vys.v[i]})"></i>${esc(PODLE[c].n)}</button>`).join('')}</div>
       ${statyVyzvyHTML(st)}
       ${nove ? ziskHTML(M.predSkore, napoprve + 3) : ''}
       <div class="sm-konec__tl">
-        <button class="tlacitko tlacitko--oranzovy" data-a="smsdilet">${ik('sdilet', 18)} Sdílet</button>
-        ${vys.v.every((x) => x === 1) ? '' : `<button class="tlacitko" data-a="smchyby">${ik('books', 18)} Procvičit</button>`}
+        <button class="tlacitko tlacitko--oranzovy" data-a="smsdilet">${ik('sdilet', 18)} ${t('Sdílet', 'Share')}</button>
+        ${vys.v.every((x) => x === 1) ? '' : `<button class="tlacitko" data-a="smchyby">${ik('books', 18)} ${t('Procvičit', 'Practise')}</button>`}
         <button class="tlacitko sm-tl-menu" data-a="menu">Menu</button>
       </div>
       <p class="sm-odpocet" data-odpocet></p>`;
@@ -1833,7 +1875,7 @@ import '../../styles/hry.css';
     const tik = () => {
       const el = sheet.querySelector<HTMLElement>('[data-odpocet]'); if (!el) return;
       const s = doPulnoci();
-      el.innerHTML = dnes() !== V.datum || s <= 1 ? `<button class="tlacitko tlacitko--male" data-a="vyzva" style="width:auto">Nová výzva je tu</button>` : `Další výzva za <b>${odpocet(s)}</b>`;
+      el.innerHTML = dnes() !== V.datum || s <= 1 ? `<button class="tlacitko tlacitko--male" data-a="vyzva" style="width:auto">${t('Nová výzva je tu', 'The new challenge is here')}</button>` : `${t('Další výzva za', 'Next challenge in')} <b>${odpocet(s)}</b>`;
     };
     tik();
     const id = window.setInterval(tik, 1000); stopky.push(() => clearInterval(id));
@@ -1847,15 +1889,17 @@ import '../../styles/hry.css';
     const text = textSdileni(M.vyzva.datum, v);
     // Na telefonu nabídka sdílení, na počítači zkopírování do schránky
     if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ text }); } catch {} return; }
-    try { await navigator.clipboard.writeText(text); toast('Výsledek je zkopírovaný, vlož ho třeba do zprávy'); }
-    catch { otevri(`<div class="hra-okno" role="dialog" aria-modal="true" aria-label="Sdílet výsledek"><h2>Sdílet výsledek</h2><p>Zkopíruj si text:</p><textarea class="sm-sdileni" readonly rows="5">${esc(text)}</textarea><div style="margin-top:1rem"><button class="tlacitko tlacitko--plny tlacitko--plna-sirka" data-a="zavri">Hotovo</button></div></div>`); }
+    try { await navigator.clipboard.writeText(text); toast(t('Výsledek je zkopírovaný, vlož ho třeba do zprávy', 'Result copied, paste it into a message')); }
+    catch { otevri(`<div class="hra-okno" role="dialog" aria-modal="true" aria-label="${t('Sdílet výsledek', 'Share result')}"><h2>${t('Sdílet výsledek', 'Share result')}</h2><p>${t('Zkopíruj si text:', 'Copy the text:')}</p><textarea class="sm-sdileni" readonly rows="5">${esc(text)}</textarea><div style="margin-top:1rem"><button class="tlacitko tlacitko--plny tlacitko--plna-sirka" data-a="zavri">${t('Hotovo', 'Done')}</button></div></div>`); }
   };
 
   /* ============ START ============ */
-  fetch('/data/hra-vlajky.json')
-    .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
-    .then((d: { zeme: Zeme[]; mapa: Mapa }) => {
+  // Na anglické stránce se k datům přidají anglické názvy, hlavní města, měny a jazyky (skripty/hra_vlajky_en.py)
+  const nacti = (url: string) => fetch(url).then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
+  Promise.all([nacti('/data/hra-vlajky.json'), EN ? nacti('/data/hra-vlajky-en.json') : null])
+    .then(([d, en]: [{ zeme: Zeme[]; mapa: Mapa }, { zeme: Record<string, Partial<Zeme>> } | null]) => {
       ZEME = d.zeme; MAPA = d.mapa;
+      if (en) for (const z of ZEME) Object.assign(z, en.zeme[z.c]);
       ZEME.forEach((z, i) => {
         z.i = i; PODLE[z.c] = z;
         z.capShort = z.cap.replace(/\s*\([^)]*\)/g, '').trim();
@@ -1872,5 +1916,5 @@ import '../../styles/hry.css';
       podleOdkazu();
       addEventListener('hashchange', podleOdkazu);
     })
-    .catch(() => { app.innerHTML = '<p class="drobne">Hru se nepodařilo načíst. Zkus stránku obnovit.</p>'; });
+    .catch(() => { app.innerHTML = `<p class="drobne">${t('Hru se nepodařilo načíst. Zkus stránku obnovit.', 'The game failed to load. Try reloading the page.')}</p>`; });
 </script>

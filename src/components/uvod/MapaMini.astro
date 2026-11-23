@@ -1,8 +1,9 @@
 ---
 // Malá interaktivní mapa krajů pro úvodní stránku: přepínání vrstev, pořadí krajů vedle mapy.
-import geo from '../../data/kraje.json';
+import { geo } from '../../lib/kraje';
 import { vrstvy, UVOD } from '../../data/vrstvy';
 import { hranice, barvaKraje } from '../../lib/mapa';
+import { t } from '../../lib/jazyk';
 
 // Jen pár vrstev a bez historie, ať je úvodní stránka lehká. Období = poslední rok.
 const ciselne = UVOD.map((id) => vrstvy.find((v) => v.id === id))
@@ -15,7 +16,7 @@ const data = JSON.stringify({ vrstvy: ciselne, kraje: Object.fromEntries(geo.kra
 ---
 
 <div class="mm" data-mm data-json={data}>
-  <div class="mm__chipy" role="group" aria-label="Vrstva mapy">
+  <div class="mm__chipy" role="group" aria-label={t('Vrstva mapy', 'Map layer')}>
     {ciselne.map((v) => (
       <button type="button" class="chip" data-mm-vrstva={v.id} aria-pressed={v.id === prvni.id ? 'true' : 'false'}>{v.nazev}</button>
     ))}
@@ -26,19 +27,19 @@ const data = JSON.stringify({ vrstvy: ciselne, kraje: Object.fromEntries(geo.kra
         <span class="nadpis-grafu" data-mm-titul>{prvni.nazev}</span>
         <span class="stitek" data-mm-popis>{prvni.popis}, {prvni.obdobi}</span>
       </div>
-      <svg viewBox={`0 0 ${geo.sirka} ${geo.vyska}`} role="img" aria-label="Mapa krajů Česka">
+      <svg viewBox={`0 0 ${geo.sirka} ${geo.vyska}`} role="img" aria-label={t('Mapa krajů Česka', 'Map of the regions of Czechia')}>
         {kraje.map((k) => (
           <path class="mm__kraj" d={k.d} style={`fill: ${barvaKraje(prvni, k.id, hr)};`} fill-rule="evenodd" data-mm-kraj={k.id}><title>{k.nazev}</title></path>
         ))}
       </svg>
       <div class="rada rada--mezi">
-        <span class="drobne" data-mm-zdroj>Zdroj: {prvni.zdroj}</span>
+        <span class="drobne" data-mm-zdroj>{t('Zdroj', 'Source')}: {prvni.zdroj}</span>
         <span class="znacka">@data<span>.cesky</span></span>
       </div>
     </div>
     <div class="mm__strana">
       <ol class="mm__poradi" data-mm-poradi></ol>
-      <button type="button" class="mm__vse" data-mm-vse aria-expanded="false">Všech 14 krajů</button>
+      <button type="button" class="mm__vse" data-mm-vse aria-expanded="false">{t('Všech 14 krajů', 'All 14 regions')}</button>
     </div>
   </div>
 </div>
@@ -93,10 +94,11 @@ const data = JSON.stringify({ vrstvy: ciselne, kraje: Object.fromEntries(geo.kra
     const { vrstvy, kraje } = JSON.parse(koren.dataset.json!) as { vrstvy: Vrstva[]; kraje: Record<string, string> };
     const cesty = Array.from(koren.querySelectorAll<SVGPathElement>('[data-mm-kraj]'));
     const ol = koren.querySelector<HTMLElement>('[data-mm-poradi]')!;
-    const cislo = (v: number, d = 0) => new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
+    const EN = document.documentElement.lang === 'en';
+    const cislo = (v: number, d = 0) => new Intl.NumberFormat(EN ? 'en-GB' : 'cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v);
     const kratce = (v: Vrstva, h: number) => {
-      if (v.jednotka === 'obyvatel') return `${cislo(h / 1e6, 2)} mil.`;
-      if (h >= 10000) return `${cislo(h / 1000, 1)} tis.`;
+      if (v.id === 'obyvatele') return `${cislo(h / 1e6, 2)}${EN ? ' M' : ' mil.'}`;
+      if (h >= 10000) return `${cislo(h / 1000, 1)}${EN ? 'k' : ' tis.'}`;
       return cislo(h, v.desetinna ?? 0);
     };
     let radky = new Map<string, HTMLLIElement>();
@@ -107,7 +109,7 @@ const data = JSON.stringify({ vrstvy: ciselne, kraje: Object.fromEntries(geo.kra
       for (const c of cesty) c.style.fill = barvaKraje(v, c.dataset.mmKraj!, hr);
       koren!.querySelector('[data-mm-titul]')!.textContent = v.nazev;
       koren!.querySelector('[data-mm-popis]')!.textContent = `${v.popis}, ${v.obdobi}`;
-      koren!.querySelector('[data-mm-zdroj]')!.textContent = `Zdroj: ${v.zdroj}`;
+      koren!.querySelector('[data-mm-zdroj]')!.textContent = `${EN ? 'Source' : 'Zdroj'}: ${v.zdroj}`;
       for (const b of koren!.querySelectorAll<HTMLButtonElement>('[data-mm-vrstva]')) b.setAttribute('aria-pressed', String(b.dataset.mmVrstva === v.id));
       const serazene = Object.keys(kraje).sort((a, b) => hod[b] - hod[a]);
       const max = hod[serazene[0]];
@@ -174,7 +176,7 @@ const data = JSON.stringify({ vrstvy: ciselne, kraje: Object.fromEntries(geo.kra
     vse.addEventListener('click', () => {
       const cele = ol.classList.toggle('je-cele');
       vse.setAttribute('aria-expanded', String(cele));
-      vse.textContent = cele ? 'Jen první a poslední tři' : 'Všech 14 krajů';
+      vse.textContent = cele ? (EN ? 'Only the top and bottom three' : 'Jen první a poslední tři') : (EN ? 'All 14 regions' : 'Všech 14 krajů');
     });
   }
 </script>

@@ -3,8 +3,9 @@
 import { getCollection } from 'astro:content';
 import { serie, samostatna, TEMATA, type Tema, type Video } from '../data/serie';
 import { IKONA_TEMATU } from './ikony';
-import { epizody, odkazDilu, IG_PROFIL } from '../data/epizody';
-import { ZEME } from './svet';
+// Archiv videí je jen česky, proto české texty dílů (epizodyCesky) a české názvy zemí
+import { epizodyCesky as epizody, odkazDilu, IG_PROFIL } from '../data/epizody';
+import { jmenoCesky } from './svet';
 import { bezDiakritiky } from './naseptavac';
 
 export type Dil = {
@@ -48,7 +49,7 @@ export const rady: Rada[] = [
       slug: `cesko-vs-svet-${e.dil}`, serie: CVS, serieId: 'cesko-vs-svet', typ: 'vs', dil: e.dil,
       nazev: e.nazev, titul: `Česko vs. ${e.nazev}`, stitek: CVS, popis: e.popis, datum: e.datum,
       odkaz: odkazDilu(e), vyslo: Boolean(e.instagram), brzy: false, a3: e.a3, tema: ['svet'],
-      hledat: hledani(`Česko vs. svět ${e.nazev}`, e.popis, ZEME[e.a3]?.[0], 'svet srovnani zeme'),
+      hledat: hledani(`Česko vs. svět ${e.nazev}`, e.popis, jmenoCesky(e.a3), 'svet srovnani zeme'),
     })),
   },
   ...serie.map((s) => ({ id: s.id, nazev: s.nazev, popis: s.popis, ikona: s.ikona, dily: s.dily.map((v) => zVidea(v, s)) })),

@@ -55,6 +55,24 @@ const grafy = defineCollection({
         })
       )
       .min(2),
+    // Anglická verze (web /en/). Bez ní se graf na anglickém webu neukazuje.
+    en: z
+      .object({
+        titul: z.string(),
+        perex: z.string(),
+        serie: z.string().optional(),
+        zdroj: z.string().optional(),
+        jednotka: z.string().optional(),
+        popisGrafu: z.string().optional(),
+        metodika: z.string().optional(),
+        // „Co z toho plyne“: odstavce oddělené prázdným řádkem
+        text: z.string(),
+        // názvy položek ve stejném pořadí jako polozky (když chybí, zůstanou původní)
+        polozky: z.array(z.string()).optional(),
+        // překlad kategorií, třeba { "Energetika": "Energy" }
+        kategorie: z.record(z.string(), z.string()).optional(),
+      })
+      .optional(),
   }),
 });
 

@@ -1,31 +1,33 @@
 ---
 // Hledání napříč webem: země, kraje, města, vrstvy mapy, žebříčky, grafy, novinky a díly sérií.
 // Otevře se tlačítkem v hlavičce, zkratkou ⌘K / Ctrl+K nebo klávesou „/“.
-// Rejstřík (/hledani.json) se stáhne až při prvním otevření.
+// Rejstřík (/hledani.json, anglicky /en/hledani.json) se stáhne až při prvním otevření.
+import { t } from '../lib/jazyk';
 ---
 
-<dialog class="hl" aria-label="Hledat na webu" data-hledani-okno>
+<dialog class="hl" aria-label={t('Hledat na webu', 'Search the site')} data-hledani-okno>
   <div class="hl__panel">
     <div class="hl__pole">
       <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6" /></svg>
-      <input type="search" enterkeyhint="go" autocomplete="off" spellcheck="false" placeholder="Země, kraj, město, žebříček…" aria-label="Hledat" aria-controls="hl-vysledky" aria-autocomplete="list" role="combobox" aria-expanded="true" />
-      <button type="button" class="hl__zavrit" data-hledani-zavrit aria-label="Zavřít hledání"><span class="hl__esc">Esc</span><span class="hl__x" aria-hidden="true">Zavřít</span></button>
+      <input type="search" enterkeyhint="go" autocomplete="off" spellcheck="false" placeholder={t('Země, kraj, město, žebříček…', 'Country, region, city, ranking…')} aria-label={t('Hledat', 'Search')} aria-controls="hl-vysledky" aria-autocomplete="list" role="combobox" aria-expanded="true" />
+      <button type="button" class="hl__zavrit" data-hledani-zavrit aria-label={t('Zavřít hledání', 'Close search')}><span class="hl__esc">Esc</span><span class="hl__x" aria-hidden="true">{t('Zavřít', 'Close')}</span></button>
     </div>
     <div class="hl__telo">
-      <p class="hl__nadpis" data-hledani-nadpis>Kam dál</p>
-      <ul class="hl__seznam" id="hl-vysledky" role="listbox" aria-label="Výsledky hledání"></ul>
+      <p class="hl__nadpis" data-hledani-nadpis>{t('Kam dál', 'Where next')}</p>
+      <ul class="hl__seznam" id="hl-vysledky" role="listbox" aria-label={t('Výsledky hledání', 'Search results')}></ul>
       <p class="hl__nic" data-hledani-nic hidden></p>
     </div>
     <div class="hl__napoveda" aria-hidden="true">
-      <span><kbd>↑</kbd><kbd>↓</kbd> výběr</span>
-      <span><kbd>Enter</kbd> otevřít</span>
-      <span><kbd>Esc</kbd> zavřít</span>
+      <span><kbd>↑</kbd><kbd>↓</kbd> {t('výběr', 'select')}</span>
+      <span><kbd>Enter</kbd> {t('otevřít', 'open')}</span>
+      <span><kbd>Esc</kbd> {t('zavřít', 'close')}</span>
     </div>
   </div>
 </dialog>
 
 <script>
   import { IKONY } from '../lib/ikony';
+  import { t, jeEn } from '../lib/jazyk';
 
   type Radek = [string, string, string, string, string?, string?];
   type Polozka = { druh: string; nazev: string; popis: string; url: string; znak?: string; hn: string; hv: string; slova: string[] };
@@ -42,7 +44,10 @@
     mesto: 'M3 21h18 M5 21V7l8-4v18 M19 21V11l-6-4 M9 9v.01 M9 12v.01 M9 15v.01 M9 18v.01',
     video: 'M4 6h16v12H4z M10 9.5v5l4.5-2.5z',
   };
-  const DRUH: Record<string, string> = {
+  const DRUH: Record<string, string> = jeEn() ? {
+    stranka: 'Page', mapa: 'Map', kraj: 'Region', mesto: 'City', zebricek: 'Ranking',
+    graf: 'Chart', novinka: 'News', dil: 'Video', zeme: 'Country',
+  } : {
     stranka: 'Stránka', mapa: 'Mapa', kraj: 'Kraj', mesto: 'Město', zebricek: 'Žebříček',
     graf: 'Graf', novinka: 'Novinka', dil: 'Video', zeme: 'Země',
   };
@@ -64,7 +69,7 @@
     const norm = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
 
     const nacti = () => {
-      nacitani ??= fetch('/hledani.json')
+      nacitani ??= fetch(jeEn() ? '/en/hledani.json' : '/hledani.json')
         .then((r) => r.json())
         .then((radky: Radek[]) => {
           data = radky.map(([druh, nazev, popis, url, znak, navic]) => {
@@ -118,14 +123,14 @@
       if (!d) {
         // Bez dotazu: hlavní stránky a interaktivní mapy z videí
         const TIPY = ['/mapa/#v=vlaky', '/mapa/#cesko-3d', '/svet/#capi'];
-        vysledky = data.filter((p) => p.druh === 'stranka' || TIPY.includes(p.url));
-        nadpis.textContent = 'Kam dál';
+        vysledky = data.filter((p) => p.druh === 'stranka' || TIPY.includes(p.url.replace(/^\/en\//, '/')));
+        nadpis.textContent = t('Kam dál', 'Where next');
       } else {
         vysledky = data.map((p) => ({ p, s: skore(p, d, tokeny) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 40).map((x) => x.p);
-        nadpis.textContent = vysledky.length ? `Výsledky (${vysledky.length})` : '';
+        nadpis.textContent = vysledky.length ? t(`Výsledky (${vysledky.length})`, `Results (${vysledky.length})`) : '';
       }
       nic.hidden = vysledky.length > 0;
-      if (!vysledky.length) nic.textContent = `Pro „${pole.value.trim()}“ jsme nic nenašli. Zkus název země, kraje nebo města.`;
+      if (!vysledky.length) nic.textContent = t(`Pro „${pole.value.trim()}“ jsme nic nenašli. Zkus název země, kraje nebo města.`, `Nothing found for “${pole.value.trim()}”. Try the name of a country, region or city.`);
       seznam.innerHTML = vysledky.map((p, i) => {
         const venku = /^https?:/.test(p.url);
         return `<li role="none"><a role="option" id="hl-v${i}" aria-selected="false" class="hl__radek" href="${p.url}"${venku ? ' target="_blank" rel="noopener"' : ''}>
@@ -146,7 +151,7 @@
       document.documentElement.classList.add('hl-otevreno');
       pole.value = '';
       pole.focus();
-      if (!data) { nadpis.textContent = 'Načítám…'; seznam.innerHTML = ''; await nacti(); }
+      if (!data) { nadpis.textContent = t('Načítám…', 'Loading…'); seznam.innerHTML = ''; await nacti(); }
       vykresli();
     };
     const zavri = () => { if (okno.open) okno.close(); };

@@ -65,6 +65,8 @@ export type Vrstva = {
   soucet?: boolean;
   barvy?: Record<string, string>;
   hodnoty: Record<string, number | string>;
+  // anglické texty (vrací se samy podle jazyka stránky, viz dvojjazycne v src/lib/jazyk.ts)
+  en?: Partial<Pick<Vrstva, 'nazev' | 'popis' | 'jednotka' | 'obdobi' | 'zdroj'>>;
 };
 
 export function barvaKraje(v: Vrstva, id: string, hr: number[]): string {

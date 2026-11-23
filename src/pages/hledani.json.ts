@@ -7,12 +7,15 @@ import { vrstvy } from '../data/vrstvy';
 import { nactiVidea, rady } from '../lib/dily';
 import { posledniNovinky } from '../lib/novinky';
 import { hlasovaniZapnute } from '../data/hlasovani';
-import krajeData from '../data/kraje.json';
+import { epizody, odkazDilu } from '../data/epizody';
+import { t, jeEn, odkaz } from '../lib/jazyk';
+import { geo as krajeData } from '../lib/kraje';
+import { TEMA_EN } from '../lib/grafy';
 import mestaData from '../data/mesta.json';
 
 type Radek = [string, string, string, string, string?, string?];
 
-// Jiná jména, pod kterými lidé země hledají
+// Jiná jména, pod kterými lidé země hledají (v anglickém rejstříku navíc český název)
 const PREZDIVKY: Record<string, string> = {
   USA: 'Spojené státy Amerika americké US',
   GBR: 'Anglie Británie UK Spojené království Skotsko',
@@ -31,50 +34,70 @@ const PREZDIVKY: Record<string, string> = {
 // Žebříčky, které mají detail na stránce Žebříčky (ostatní ukáže glóbus)
 const NA_ZEBRICKACH = new Set(['stesti', 'hdp', 'doziti', 'bm', 'korupce', 'tisk', 'akad', 'gini', 'pop', 'area']);
 
+// Anglický rejstřík (/en/hledani.json) vznikne ze stejného kódu: texty přes t(), odkazy přes odkaz().
 export async function GET() {
   const radky: Radek[] = [];
+  const en = jeEn();
+  const o = (url: string) => odkaz(url);
 
   // Stránky a nejdůležitější místa webu
   radky.push(
-    ['stranka', 'Novinky z dat', 'Nová čísla z Česka, Evropy a světa', '/novinky/', 'blesk'],
-    ['stranka', 'Žebříčky', 'Kde je Česko ve světě a žebříčky z Česka', '/zebricky/', 'graf'],
-    ['stranka', 'Mapa Česka', 'Kraje, města, vývoj v čase', '/mapa/', 'mapa'],
-    ['stranka', 'Svět', 'Glóbus a srovnání s Českem', '/svet/', 'svet'],
-    ['stranka', 'Hry', 'Hry s daty, celkové skóre a síň slávy', '/hry/', 'kostka', 'hra hry skóre úroveň síň slávy zábava'],
-    ['stranka', 'Vlajky světa', 'Kostka, kartičky a bleskovka se 197 státy', '/hry/vlajky-sveta/', 'kostka', 'hra vlajky kvíz státy hlavní města měny jazyky sousedé'],
-    ['stranka', 'Denní výzva', 'Každý den 10 států na slepé mapě světa, pro všechny stejných', '/hry/vlajky-sveta/#vyzva', 'kostka', 'denní výzva slepá mapa dnešní státy sdílet výsledek wordle'],
-    ['stranka', 'Slepá mapa', 'Najdi státy na mapě bez popisků, kontinent po kontinentu', '/hry/vlajky-sveta/#slepa-mapa', 'kostka', 'slepá mapa zeměpis státy světa kde leží poloha evropa afrika asie procvičení'],
-    ['stranka', 'Videa', 'Všechna videa a série', '/videa/', 'serie', 'serie dily reely instagram tiktok'],
-    ['stranka', 'Metodika a zdroje', 'Odkud jsou data a jak s nimi pracujeme', '/metodika/', 'kniha', 'opravy chyby licence cc by'],
-    ['stranka', 'Soukromí a cookies', 'Co web ukládá', '/metodika/#soukromi', 'stit', 'gdpr'],
-    ['mapa', 'Vlaky za 24 hodin', 'Mapa Česka · všech 9 143 vlaků jednoho dne', '/mapa/#v=vlaky', 'vlak', 'železnice jízdní řád doprava'],
-    ['mapa', 'Česko ve 3D', 'Mapa Česka · 6 254 obcí jako sloupce', '/mapa/#cesko-3d', 'kostka', 'obce 3d model'],
-    ['mapa', 'Kam letí čeští čápi', 'Svět · cesta devíti čápů na zimu', '/svet/#capi', 'ptak', 'čáp čápi migrace ptáci'],
-    ['mapa', 'Konflikty ve světě', 'Svět · války a ozbrojené konflikty na glóbusu', '/svet/#v=konflikty', 'svet', 'války válka boje konflikt ukrajina gaza súdán ucdp'],
+    ['stranka', t('Novinky z dat', 'Data news (in Czech)'), t('Nová čísla z Česka, Evropy a světa', 'New figures from Czechia, Europe and the world'), '/novinky/', 'blesk'],
+    ['stranka', t('Žebříčky', 'Rankings'), t('Kde je Česko ve světě a žebříčky z Česka', 'Where Czechia ranks in the world and rankings from Czechia'), o('/zebricky/'), 'graf'],
+    ['stranka', t('Mapa Česka', 'Map of Czechia'), t('Kraje, města, vývoj v čase', 'Regions, cities, change over time'), o('/mapa/'), 'mapa'],
+    ['stranka', t('Svět', 'World'), t('Glóbus a srovnání s Českem', 'Globe and comparison with Czechia'), o('/svet/'), 'svet'],
+    ['stranka', t('Hry', 'Games'), t('Hry s daty, celkové skóre a síň slávy', 'Data games, total score and hall of fame'), o('/hry/'), 'kostka', t('hra hry skóre úroveň síň slávy zábava', 'game games score level hall of fame fun')],
+    ['stranka', t('Vlajky světa', 'World Flags'), t('Kostka, kartičky a bleskovka se 197 státy', 'Dice, cards and a blitz round with 197 countries'), o('/hry/vlajky-sveta/'), 'kostka', t('hra vlajky kvíz státy hlavní města měny jazyky sousedé', 'game flags quiz countries capitals currencies languages neighbours')],
+    ['stranka', t('Denní výzva', 'Daily challenge'), t('Každý den 10 států na slepé mapě světa, pro všechny stejných', '10 countries on a blank world map every day, the same for everyone'), o('/hry/vlajky-sveta/#vyzva'), 'kostka', t('denní výzva slepá mapa dnešní státy sdílet výsledek wordle', 'daily challenge blank map today countries share result wordle')],
+    ['stranka', t('Slepá mapa', 'Blank map'), t('Najdi státy na mapě bez popisků, kontinent po kontinentu', 'Find countries on a map without labels, continent by continent'), o('/hry/vlajky-sveta/#slepa-mapa'), 'kostka', t('slepá mapa zeměpis státy světa kde leží poloha evropa afrika asie procvičení', 'blank map geography countries where location europe africa asia practice')],
+    ...(en ? [] : [['stranka', 'Videa', 'Všechna videa a série', '/videa/', 'serie', 'serie dily reely instagram tiktok'] as Radek]),
+    ['stranka', t('Metodika a zdroje', 'Methodology and sources'), t('Odkud jsou data a jak s nimi pracujeme', 'Where the data come from and how we work with them'), o('/metodika/'), 'kniha', t('opravy chyby licence cc by', 'corrections errors licence cc by')],
+    ['stranka', t('Soukromí a cookies', 'Privacy and cookies'), t('Co web ukládá', 'What the site stores'), o('/metodika/#soukromi'), 'stit', 'gdpr'],
+    ['mapa', t('Vlaky za 24 hodin', 'Trains in 24 hours'), t('Mapa Česka · všech 9 143 vlaků jednoho dne', 'Map of Czechia · all 9,143 trains of one day'), o('/mapa/#v=vlaky'), 'vlak', t('železnice jízdní řád doprava', 'railway timetable transport')],
+    ['mapa', t('Česko ve 3D', 'Czechia in 3D'), t('Mapa Česka · 6 254 obcí jako sloupce', 'Map of Czechia · 6,254 municipalities as columns'), o('/mapa/#cesko-3d'), 'kostka', t('obce 3d model', 'municipalities towns 3d model')],
+    ['mapa', t('Kam letí čeští čápi', 'Where Czech storks fly'), t('Svět · cesta devíti čápů na zimu', 'World · nine storks’ journey for the winter'), o('/svet/#capi'), 'ptak', t('čáp čápi migrace ptáci', 'stork storks migration birds')],
+    ['mapa', t('Konflikty ve světě', 'Conflicts in the world'), t('Svět · války a ozbrojené konflikty na glóbusu', 'World · wars and armed conflicts on the globe'), o('/svet/#v=konflikty'), 'svet', t('války válka boje konflikt ukrajina gaza súdán ucdp', 'wars war fighting conflict ukraine gaza sudan ucdp')],
   );
-  if (hlasovaniZapnute) radky.push(['stranka', 'Hlasuj o dalším dílu', 'Vyber zemi pro Česko vs. svět', '/hlasovani/', 'hlas', 'hlasování anketa']);
+  if (hlasovaniZapnute) radky.push(['stranka', t('Hlasuj o dalším dílu', 'Vote for the next episode'), t('Vyber zemi pro Česko vs. svět', 'Pick a country for Czechia vs. the World'), o('/hlasovani/'), 'hlas', t('hlasování anketa', 'vote poll')]);
 
   // Vrstvy mapy Česka
-  for (const v of vrstvy) radky.push(['mapa', v.nazev, `Mapa Česka · ${v.popis}`, `/mapa/#v=${v.id}`, 'mapa']);
+  for (const v of vrstvy) radky.push(['mapa', v.nazev, `${t('Mapa Česka', 'Map of Czechia')} · ${v.popis}`, o(`/mapa/#v=${v.id}`), 'mapa']);
 
   // Kraje a města
   for (const k of (krajeData as { kraje: { id: string; nazev: string }[] }).kraje) {
-    radky.push(['kraj', k.nazev, 'Kraj · na Mapě Česka', `/mapa/#v=obyvatele&k=${k.id}`, 'spendlik']);
+    radky.push(['kraj', k.nazev, t('Kraj · na Mapě Česka', 'Region · on the Map of Czechia'), o(`/mapa/#v=obyvatele&k=${k.id}`), 'spendlik']);
   }
   (mestaData as { mesta: { n: string }[] }).mesta.forEach((m, i) => {
-    radky.push(['mesto', m.n, 'Město · vývoj počtu obyvatel', `/mapa/#v=mesta&c=${i}`, 'mesto']);
+    radky.push(['mesto', en && m.n === 'Praha' ? 'Prague' : m.n, t('Město · vývoj počtu obyvatel', 'City · population over time'), o(`/mapa/#v=mesta&c=${i}`), 'mesto', en && m.n === 'Praha' ? 'Praha' : undefined]);
   });
 
   // Světové žebříčky
   for (const v of SVET_VRSTVY) {
     if (v.id === 'epizody' || v.id === 'konflikty') continue;
     const url = NA_ZEBRICKACH.has(v.id) ? `/zebricky/#z=${v.id}` : `/svet/#v=${v.id}`;
-    radky.push(['zebricek', v.nazev, `Žebříček zemí · ${v.zdroj.split(',')[0].split('(')[0].trim()}`, url, 'graf']);
+    radky.push(['zebricek', v.nazev, `${t('Žebříček zemí', 'Country ranking')} · ${v.zdroj.split(',')[0].split('(')[0].trim()}`, o(url), 'graf']);
   }
 
-  // Grafy z Česka
+  // Grafy z Česka (mapa supermarketů je jen česky)
   const grafy = (await getCollection('grafy')).sort((a, b) => b.data.datum.valueOf() - a.data.datum.valueOf());
-  for (const g of grafy) radky.push(['graf', g.data.titul, `Graf · ${g.data.tema}`, `/grafy/${g.id}/`, 'graf', g.data.polozky.map((p) => p.nazev).join(' ')]);
+  for (const g of grafy) {
+    const e = en ? (g.data as any).en : undefined;
+    // graf bez anglické verze (supermarkety) vede na českou stránku a je označený
+    const tema = en ? TEMA_EN[g.data.tema] ?? g.data.tema : g.data.tema;
+    radky.push(['graf', e?.titul ?? g.data.titul, `${t('Graf', 'Chart')} · ${tema}${en && !e ? ' (in Czech)' : ''}`, o(`/grafy/${g.id}/`), 'graf', (e?.polozky ?? g.data.polozky.map((p) => p.nazev)).join(' ')]);
+  }
+
+  // Anglicky: díly Česko vs. svět (Novinky a ostatní videa jsou jen česky)
+  if (en) {
+    for (const e of [...epizody].reverse()) radky.push(['dil', `Czechia vs. ${e.nazev}`, `Czechia vs. the World · episode ${e.dil} (in Czech)`, odkazDilu(e), ZEME[e.a3]?.[1] ?? 'video', e.popis]);
+    for (const [a3, [nazev, a2]] of Object.entries(ZEME)) {
+      if (a3 === 'CZE' || a3 === 'EUZ') continue;
+      radky.push(['zeme', nazev, 'Country · compare with Czechia', o(`/svet/#z=${a3}`), a2]);
+    }
+    return new Response(JSON.stringify(radky.map((r) => (r[5] ? r : r[4] ? r.slice(0, 5) : r.slice(0, 4)))), {
+      headers: { 'Content-Type': 'application/json; charset=utf-8' },
+    });
+  }
 
   // Novinky z dat
   for (const n of await posledniNovinky(12)) radky.push(['novinka', n.nadpis, `Novinky · ${n.cislo}${n.popisCisla ? ' ' + n.popisCisla : ''}`, `/novinky/#n-${n.id}`, n.ikona ?? 'blesk', n.stitek]);

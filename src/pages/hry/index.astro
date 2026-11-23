@@ -3,33 +3,34 @@
 import Base from '../../layouts/Base.astro';
 import { HRY } from '../../data/hry';
 import '../../styles/hry.css';
+import { t, odkaz } from '../../lib/jazyk';
 
 const VEJIR = ['cz', 'jp', 'br'];
 ---
 
 <Base
-  titul="Hry: zahraj si se státy a daty — data.cesky"
-  popis="Hry na data.cesky: Vlajky světa s kostkou, bleskovka a kartičky se všemi 197 státy. Body ze všech her se sčítají do tvého celkového skóre."
+  titul={t('Hry: zahraj si se státy a daty — data.cesky', 'Games: play with countries and data — data.cesky')}
+  popis={t('Hry na data.cesky: Vlajky světa s kostkou, bleskovka a kartičky se všemi 197 státy. Body ze všech her se sčítají do tvého celkového skóre.', 'Games on data.cesky: World Flags with dice, a blitz quiz and cards with all 197 countries. Points from all games add up to your total score.')}
   obrazek="/og/hra.png"
 >
   <section class="obal sekce--mala sloupec hry-stranka" style="gap: 1.5rem;">
     <div class="sloupec" style="gap: 0.6rem; max-width: 62ch;">
-      <span class="nadhlavi">Hry</span>
-      <h1>Zahraj si</h1>
-      <p class="perex">Hry, ve kterých si ověříš, co víš o světě a o Česku. Body ze všech her se sčítají do tvého celkového skóre a s ním roste i tvoje úroveň.</p>
+      <span class="nadhlavi">{t('Hry', 'Games')}</span>
+      <h1>{t('Zahraj si', 'Play')}</h1>
+      <p class="perex">{t('Hry, ve kterých si ověříš, co víš o světě a o Česku. Body ze všech her se sčítají do tvého celkového skóre a s ním roste i tvoje úroveň.', 'Games that test what you know about the world and about Czechia. Points from all games add up to your total score, and your level grows with it.')}</p>
     </div>
 
     <div class="hry-karta-profilu" data-profil aria-live="polite">
       <div class="hry-profil">
         <span class="hry-uroven" style="--p:0"><b>1</b></span>
-        <span class="hry-profil__text"><b>Turista</b><small>Zatím žádné body. Začni třeba Vlajkami světa.</small><span class="hry-pruh"><i style="width:0%"></i></span></span>
-        <span class="hry-profil__cislo"><b>0</b><small>bodů</small></span>
+        <span class="hry-profil__text"><b>{t('Turista', 'Tourist')}</b><small>{t('Zatím žádné body. Začni třeba Vlajkami světa.', 'No points yet. Start with World Flags, for example.')}</small><span class="hry-pruh"><i style="width:0%"></i></span></span>
+        <span class="hry-profil__cislo"><b>0</b><small>{t('bodů', 'points')}</small></span>
       </div>
     </div>
 
     <div class="hry-seznam">
       {HRY.map((h) => (
-        <a class="hry-hra" href={h.href} style={`--hc:${h.barva}`}>
+        <a class="hry-hra" href={odkaz(h.href)} style={`--hc:${h.barva}`}>
           <span class="hry-hra__vejir" aria-hidden="true">
             {VEJIR.map((v) => <span><img src={`/vlajky/${v}.svg`} alt="" width="640" height="480" loading="lazy" /></span>)}
           </span>
@@ -38,37 +39,37 @@ const VEJIR = ['cz', 'jp', 'br'];
             <span class="hry-hra__popis">{h.popis}</span>
             <span class="hry-hra__rezimy">{h.rezimy.map((r) => <span>{r}</span>)}</span>
             <span class="hry-hra__stav" data-hra-stav={h.id}></span>
-            <span class="hry-hra__cta">Hrát <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14 M13 18l6-6 M13 6l6 6" /></svg></span>
+            <span class="hry-hra__cta">{t('Hrát', 'Play')} <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14 M13 18l6-6 M13 6l6 6" /></svg></span>
           </span>
         </a>
       ))}
-      <a class="hry-vyzva" href="/hry/vlajky-sveta/#vyzva" data-vyzva>
+      <a class="hry-vyzva" href={odkaz('/hry/vlajky-sveta/#vyzva')} data-vyzva>
         <span class="hry-vyzva__hlava">
           <span class="hry-vyzva__ikona" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /><path d="M8 15h2v2h-2z" /></svg></span>
-          <span class="nadhlavi">Denní výzva</span>
+          <span class="nadhlavi">{t('Denní výzva', 'Daily challenge')}</span>
         </span>
-        <b data-vyzva-titul>Slepá mapa dne</b>
-        <span class="hry-vyzva__popis">10 států na slepé mapě světa. Každý den nové a pro všechny stejné.</span>
+        <b data-vyzva-titul>{t('Slepá mapa dne', 'Blind map of the day')}</b>
+        <span class="hry-vyzva__popis">{t('10 států na slepé mapě světa. Každý den nové a pro všechny stejné.', '10 countries on a blind world map. New every day and the same for everyone.')}</span>
         <span class="hry-vyzva__ctverce" data-vyzva-ctverce aria-hidden="true">{Array.from({ length: 10 }, () => <i />)}</span>
         <span class="hry-vyzva__stav" data-vyzva-stav></span>
-        <span class="hry-hra__cta" data-vyzva-cta>Hrát výzvu <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14 M13 18l6-6 M13 6l6 6" /></svg></span>
+        <span class="hry-hra__cta" data-vyzva-cta>{t('Hrát výzvu', 'Play the challenge')} <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14 M13 18l6-6 M13 6l6 6" /></svg></span>
       </a>
       <div class="hry-brzy">
         <span class="hry-brzy__ikona" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14 M5 12h14" /></svg></span>
-        <b>Další hry připravujeme</b>
-        <span class="drobne">Body z nich se budou počítat do stejného skóre.</span>
+        <b>{t('Další hry připravujeme', 'More games are on the way')}</b>
+        <span class="drobne">{t('Body z nich se budou počítat do stejného skóre.', 'Their points will count towards the same score.')}</span>
       </div>
     </div>
 
     <div class="sloupec hry-sin-obal" data-sin-obal hidden style="gap: 0.8rem;">
-      <h2 class="hry-nadpis">Síň slávy</h2>
-      <p class="drobne">Hráči deskové hry s vlastním jménem, seřazení podle výher. Platí pro tohle zařízení.</p>
+      <h2 class="hry-nadpis">{t('Síň slávy', 'Hall of fame')}</h2>
+      <p class="drobne">{t('Hráči deskové hry s vlastním jménem, seřazení podle výher. Platí pro tohle zařízení.', 'Board game players with their own names, ranked by wins. Applies to this device.')}</p>
       <div class="hry-sin" data-sin></div>
     </div>
 
     <div class="hry-pata">
-      <p class="drobne">Skóre se ukládá jen v tomhle prohlížeči, nikam se neposílá. Na jiném zařízení začínáš od nuly. Víc v <a href="/metodika/#soukromi">soukromí</a>.</p>
-      <button type="button" class="tlacitko tlacitko--male" data-smazat hidden>Smazat skóre</button>
+      <p class="drobne">{t('Skóre se ukládá jen v tomhle prohlížeči, nikam se neposílá. Na jiném zařízení začínáš od nuly. Víc v', 'Your score is saved only in this browser and is not sent anywhere. On another device you start from zero. More under')} <a href={odkaz('/metodika/#soukromi')}>{t('soukromí', 'privacy')}</a>.</p>
+      <button type="button" class="tlacitko tlacitko--male" data-smazat hidden>{t('Smazat skóre', 'Delete score')}</button>
     </div>
   </section>
 </Base>
@@ -136,6 +137,7 @@ const VEJIR = ['cz', 'jp', 'br'];
   import { nactiProfil, uroven, sinSlavy, smazProfil, cislo, sklonuj } from '../../lib/hry';
   import { dnes, cisloVyzvy, vysledekDne, rozehrana, statistiky, doPulnoci, odpocet, MAX_BODU } from '../../lib/vyzva';
   import { HRY } from '../../data/hry';
+  import { t } from '../../lib/jazyk';
 
   const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
   const VSECH_STATU = 197;
@@ -143,19 +145,19 @@ const VEJIR = ['cz', 'jp', 'br'];
   function vykresli() {
     const p = nactiProfil(), u = uroven(p.skore);
     const objev = (p.objev.vlajky ?? []).length;
-    const usp = p.odpovedi ? Math.round((p.spravne / p.odpovedi) * 100) + ' %' : '–';
+    const usp = p.odpovedi ? Math.round((p.spravne / p.odpovedi) * 100) + t(' %', '%') : '–';
     const box = document.querySelector<HTMLElement>('[data-profil]')!;
     const prazdny = p.skore === 0 && p.her === 0;
     box.innerHTML = `<div class="hry-profil">
         <span class="hry-uroven" style="--p:${u.podil.toFixed(3)}"><b>${u.cislo}</b></span>
-        <span class="hry-profil__text"><b>${esc(u.nazev)}</b><small>${prazdny ? 'Zatím žádné body. Začni třeba Vlajkami světa.' : `Úroveň ${u.cislo} · další za ${cislo(u.chybi)} ${sklonuj(u.chybi, 'bod', 'body', 'bodů')}`}</small><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></span>
-        <span class="hry-profil__cislo"><b>${cislo(p.skore)}</b><small>${sklonuj(p.skore, 'bod', 'body', 'bodů')} celkem</small></span>
+        <span class="hry-profil__text"><b>${esc(u.nazev)}</b><small>${prazdny ? t('Zatím žádné body. Začni třeba Vlajkami světa.', 'No points yet. Start with World Flags, for example.') : `${t('Úroveň', 'Level')} ${u.cislo} · ${t('další za', 'next in')} ${cislo(u.chybi)} ${sklonuj(u.chybi, 'bod', 'body', 'bodů', 'point', 'points')}`}</small><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></span>
+        <span class="hry-profil__cislo"><b>${cislo(p.skore)}</b><small>${sklonuj(p.skore, 'bod', 'body', 'bodů', 'point', 'points')} ${t('celkem', 'in total')}</small></span>
       </div>
       ${prazdny ? '' : `<div class="hry-cisla">
-        <div><b>${p.her}</b><small>${sklonuj(p.her, 'odehraná hra', 'odehrané hry', 'odehraných her')}</small></div>
-        <div><b>${usp}</b><small>správných odpovědí</small></div>
-        <div><b>${objev}</b><small>${sklonuj(objev, 'objevený stát', 'objevené státy', 'objevených států')} z ${VSECH_STATU}</small></div>
-        <div><b>${p.den.serie}</b><small>${sklonuj(p.den.serie, 'den', 'dny', 'dní')} v řadě, nejvíc ${p.den.nejdelsi}</small></div>
+        <div><b>${p.her}</b><small>${sklonuj(p.her, 'odehraná hra', 'odehrané hry', 'odehraných her', 'game played', 'games played')}</small></div>
+        <div><b>${usp}</b><small>${t('správných odpovědí', 'correct answers')}</small></div>
+        <div><b>${objev}</b><small>${sklonuj(objev, 'objevený stát', 'objevené státy', 'objevených států', 'country discovered', 'countries discovered')} ${t('z', 'of')} ${VSECH_STATU}</small></div>
+        <div><b>${p.den.serie}</b><small>${sklonuj(p.den.serie, 'den', 'dny', 'dní', 'day', 'days')} ${t('v řadě, nejvíc', 'in a row, best')} ${p.den.nejdelsi}</small></div>
       </div>`}`;
 
     for (const h of HRY) {
@@ -163,37 +165,37 @@ const VEJIR = ['cz', 'jp', 'br'];
       const c = p.hry[h.id] ?? {};
       const casti: string[] = [];
       if (h.id === 'vlajky') {
-        if (c.rekord) casti.push(`rekord bleskovky ${c.rekord}`);
-        if (objev) casti.push(`objeveno ${objev} z ${VSECH_STATU} států`);
+        if (c.rekord) casti.push(t(`rekord bleskovky ${c.rekord}`, `blitz record ${c.rekord}`));
+        if (objev) casti.push(t(`objeveno ${objev} z ${VSECH_STATU} států`, `${objev} of ${VSECH_STATU} countries discovered`));
       }
-      el.textContent = casti.length ? 'Tvoje: ' + casti.join(' · ') : '';
+      el.textContent = casti.length ? t('Tvoje: ', 'Yours: ') + casti.join(' · ') : '';
     }
 
     const sin = sinSlavy(p);
     const obal = document.querySelector<HTMLElement>('[data-sin-obal]')!;
     obal.hidden = !sin.length;
-    document.querySelector<HTMLElement>('[data-sin]')!.innerHTML = sin.slice(0, 10).map((s, i) => `<div class="hry-sin__radek"><span class="hry-sin__misto">${i + 1}.</span><span class="hry-sin__jmeno">${esc(s.jmeno)}<small>${s.hry} ${sklonuj(s.hry, 'hra', 'hry', 'her')} · ${cislo(s.body)} ${sklonuj(s.body, 'bod', 'body', 'bodů')} · ${s.tahu ? Math.round((s.spravne / s.tahu) * 100) : 0} % správně</small></span><span class="hry-sin__cislo"><b>${s.vyhry}</b><small>${sklonuj(s.vyhry, 'výhra', 'výhry', 'výher')}</small></span></div>`).join('');
+    document.querySelector<HTMLElement>('[data-sin]')!.innerHTML = sin.slice(0, 10).map((s, i) => `<div class="hry-sin__radek"><span class="hry-sin__misto">${i + 1}.</span><span class="hry-sin__jmeno">${esc(s.jmeno)}<small>${s.hry} ${sklonuj(s.hry, 'hra', 'hry', 'her', 'game', 'games')} · ${cislo(s.body)} ${sklonuj(s.body, 'bod', 'body', 'bodů', 'point', 'points')} · ${s.tahu ? Math.round((s.spravne / s.tahu) * 100) : 0}${t(' % správně', '% correct')}</small></span><span class="hry-sin__cislo"><b>${s.vyhry}</b><small>${sklonuj(s.vyhry, 'výhra', 'výhry', 'výher', 'win', 'wins')}</small></span></div>`).join('');
     document.querySelector<HTMLElement>('[data-smazat]')!.hidden = prazdny && !sin.length;
   }
 
   // Karta denní výzvy: číslo, stav dneška a odpočet do další
   function vyzva() {
     const d = dnes(), v = vysledekDne(d), r = rozehrana(d), st = statistiky();
-    document.querySelector<HTMLElement>('[data-vyzva-titul]')!.textContent = `Denní výzva #${cisloVyzvy(d)}`;
+    document.querySelector<HTMLElement>('[data-vyzva-titul]')!.textContent = `${t('Denní výzva', 'Daily challenge')} #${cisloVyzvy(d)}`;
     document.querySelectorAll<HTMLElement>('[data-vyzva-ctverce] i').forEach((el, i) => (el.className = v ? 's' + v.v[i] : ''));
-    const serie = st.serie > 1 ? ` · ${st.serie} ${sklonuj(st.serie, 'den', 'dny', 'dní')} v řadě` : '';
+    const serie = st.serie > 1 ? ` · ${st.serie} ${sklonuj(st.serie, 'den', 'dny', 'dní', 'day', 'days')} ${t('v řadě', 'in a row')}` : '';
     document.querySelector<HTMLElement>('[data-vyzva-stav]')!.textContent = v
-      ? `Splněno: ${v.b} z ${MAX_BODU} bodů${serie} · další za ${odpocet(doPulnoci())}`
-      : r ? `Rozehráno, dohraj do půlnoci${serie}` : `Dnes ještě nehráno${serie}`;
+      ? t(`Splněno: ${v.b} z ${MAX_BODU} bodů${serie} · další za ${odpocet(doPulnoci())}`, `Done: ${v.b} of ${MAX_BODU} points${serie} · next in ${odpocet(doPulnoci())}`)
+      : r ? t(`Rozehráno, dohraj do půlnoci${serie}`, `In progress, finish by midnight${serie}`) : t(`Dnes ještě nehráno${serie}`, `Not played today yet${serie}`);
     const cta = document.querySelector<HTMLElement>('[data-vyzva-cta]')!;
-    cta.firstChild!.textContent = v ? 'Zobrazit výsledek ' : r ? 'Pokračovat ' : 'Hrát výzvu ';
+    cta.firstChild!.textContent = v ? t('Zobrazit výsledek ', 'Show result ') : r ? t('Pokračovat ', 'Continue ') : t('Hrát výzvu ', 'Play the challenge ');
   }
   vyzva();
   setInterval(vyzva, 1000);
   addEventListener('pageshow', vyzva);
 
   document.querySelector('[data-smazat]')?.addEventListener('click', () => {
-    if (confirm('Smazat celkové skóre, úroveň, rekordy a síň slávy ve všech hrách? Vrátit to nejde.')) { smazProfil(); vykresli(); }
+    if (confirm(t('Smazat celkové skóre, úroveň, rekordy a síň slávy ve všech hrách? Vrátit to nejde.', 'Delete your total score, level, records and hall of fame in all games? It cannot be undone.'))) { smazProfil(); vykresli(); }
   });
   // Při návratu tlačítkem Zpět z hry se stránka obnoví z mezipaměti, skóre se proto přepočítá
   addEventListener('pageshow', vykresli);

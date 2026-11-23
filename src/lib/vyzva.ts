@@ -3,6 +3,8 @@
 // Výběr je deterministický: z data se spočítá seminko a z něj „náhodný“ výběr, takže ho nikam nemusíme ukládat.
 // Ukládá se jen do prohlížeče (localStorage), stejně jako zbytek her.
 
+import { t, datumEn } from './jazyk';
+
 export const EPOCHA = '2026-11-18'; // výzva č. 1
 const ZONA = 'Europe/Prague';
 const K_VYSLEDKY = 'hra_vlajky_vyzvy';
@@ -13,7 +15,7 @@ export const dnes = () => new Intl.DateTimeFormat('sv-SE', { timeZone: ZONA }).f
 const denCislo = (d: string) => Math.round(Date.parse(d + 'T12:00:00Z') / 864e5);
 const zCisla = (n: number) => new Date(n * 864e5).toISOString().slice(0, 10);
 export const cisloVyzvy = (d: string) => denCislo(d) - denCislo(EPOCHA) + 1;
-export const hezkeDatum = (d: string) => { const [, m, den] = d.split('-').map(Number); return `${den}. ${m}.`; };
+export const hezkeDatum = (d: string) => { const [r, m, den] = d.split('-').map(Number); return t(`${den}. ${m}.`, datumEn(`${den}. ${m}. ${r}`).replace(/ \d{4}$/, '')); };
 
 /** Kolik sekund zbývá do půlnoci v Praze */
 export function doPulnoci() {
@@ -87,8 +89,14 @@ export function statistiky() {
 export const minuty = (ms: number) => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const CTVERCE = ['', '🟩', '🟨', '🟧', '🟥'];
 export function textSdileni(d: string, v: Vysledek) {
-  return `Slepá mapa: denní výzva #${cisloVyzvy(d)}\n${v.v.map((x) => CTVERCE[x] ?? '⬜').join('')}\n${v.b}/${MAX_BODU} bodů · ${minuty(v.t)}\nhttps://datacesky.cz/hry/vlajky-sveta/#vyzva`;
+  return t(
+    `Slepá mapa: denní výzva #${cisloVyzvy(d)}\n${v.v.map((x) => CTVERCE[x] ?? '⬜').join('')}\n${v.b}/${MAX_BODU} bodů · ${minuty(v.t)}\nhttps://datacesky.cz/hry/vlajky-sveta/#vyzva`,
+    `Blind map: daily challenge #${cisloVyzvy(d)}\n${v.v.map((x) => CTVERCE[x] ?? '⬜').join('')}\n${v.b}/${MAX_BODU} points · ${minuty(v.t)}\nhttps://datacesky.cz/en/hry/vlajky-sveta/#vyzva`,
+  );
 }
 export function hodnoceni(b: number) {
-  return b >= 30 ? 'Perfektní!' : b >= 24 ? 'Výborně!' : b >= 18 ? 'Dobrá práce' : b >= 10 ? 'Ujde to' : 'Zítra to bude lepší';
+  return t(
+    b >= 30 ? 'Perfektní!' : b >= 24 ? 'Výborně!' : b >= 18 ? 'Dobrá práce' : b >= 10 ? 'Ujde to' : 'Zítra to bude lepší',
+    b >= 30 ? 'Perfect!' : b >= 24 ? 'Excellent!' : b >= 18 ? 'Good job' : b >= 10 ? 'Not bad' : 'Tomorrow will be better',
+  );
 }

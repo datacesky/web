@@ -1,0 +1,189 @@
+---
+// Anglická verze stránky Metodika (/en/metodika/). Česká je přímo v src/pages/metodika.astro.
+// Když se změní česká metodika, uprav i tenhle text (kotvy #svet, #mapa, #hra, #soukromi… musí zůstat stejné).
+import { web } from '../data/web';
+
+interface Props {
+  vrstvy: { nazev: string; zdroj: string; zdrojUrl?: string; obdobi?: string }[];
+  vrstvyCesko: { nazev: string; zdroj: string; zdrojUrl: string; obdobi: string }[];
+}
+const { vrstvy, vrstvyCesko } = Astro.props;
+---
+
+<h1>Methodology and sources</h1>
+<p class="perex">How I work with data and what you can check for every chart.</p>
+
+<h2>Rules</h2>
+<p>One chart has one primary source. I do not mix figures from different methodologies.</p>
+<p>I do not fill in missing years. When data are missing, the chart shows it.</p>
+<p>Estimates and derived figures are marked separately and always described in the methodology of the chart.</p>
+<p>Every chart states its source, a link to it and the date when I took the data.</p>
+
+<h2>Sources I use most often</h2>
+<p>The Czech Statistical Office, Eurostat, ministries and their open data, international organisations and expert rankings. You will find the exact source with every chart.</p>
+
+<h2 id="svet">Data on the World page</h2>
+<p>
+  Each layer of the globe has one source and one year. For countries where the latest year is missing, I use the closest older
+  available figure (typically for the Gini index). Countries without data are hatched on the map. Figures in the videos may come from
+  a different year than the website.
+</p>
+<ul class="zdroje">
+  {vrstvy.map((v) => (
+    <li>
+      <strong>{v.nazev}</strong>
+      <span>{v.zdrojUrl ? <a href={v.zdrojUrl}>{v.zdroj}</a> : v.zdroj}{v.obdobi ? `, ${v.obdobi}` : ''}</span>
+    </li>
+  ))}
+</ul>
+
+<h2 id="mapa">Data on the Czechia map</h2>
+<p>
+  Regional layers with a time series come from Eurostat (the regions are NUTS 3 regions there), the others from the Czech Statistical
+  Office. City populations come from the Czech Statistical Office database for selected cities and always apply within the city limits
+  of the given year, so jumps can also be caused by merging municipalities. Regional borders and rivers are from Natural Earth, the
+  satellite background is the NASA Blue Marble image with subtle relief shading.
+</p>
+<ul class="zdroje">
+  {vrstvyCesko.map((v) => (
+    <li>
+      <strong>{v.nazev}</strong>
+      <span><a href={v.zdrojUrl}>{v.zdroj}</a>, {v.obdobi}</span>
+    </li>
+  ))}
+</ul>
+
+<h2 id="novinky">Data news (in Czech)</h2>
+<p>
+  Once a month a script prepares the data news, downloading figures directly from the open data of the Czech Statistical Office
+  (DataStat) and Eurostat. It tracks inflation, fuel prices, unemployment, the average wage, GDP growth, births, guests in
+  accommodation, industrial production and retail sales. Changes that are unusual compared with the normal trend go higher up, and
+  the sentences are built from fixed templates, so nothing is made up. I review every issue before it is published.
+</p>
+<p>
+  The small charts with the news use the same data. Bars always start at zero. Line charts (inflation, prices, GDP) do not have to
+  start at zero so that the trend is visible, which is why they have labelled horizontal lines. Year-on-year changes in industry and
+  retail are adjusted for the number of working days, and retail sales also for price changes. Births for the current year are
+  preliminary.
+</p>
+
+<h2 id="model-3d">Czechia in 3D</h2>
+<p>
+  The 3D model on the Czechia map shows all 6,254 municipalities. Population as of 31 December of every year since 2000 is from the
+  Czech Statistical Office (DataStat, dataset OBY01B01), municipal borders from ČÚZK, the Czech land survey office (INSPIRE,
+  administrative units). Each column stands at the centroid of the municipality and its height is directly proportional to the
+  population, so Prague is roughly 3.5 times taller than Brno. Municipalities are shown within their 2025 borders; those that have
+  since ceased to exist or merged are not in the model.
+</p>
+<p>
+  Density is calculated in squares of roughly 3 × 3 km. The inhabitants of each municipality are spread evenly over its area, so
+  density inside large cities is averaged and the real centres are denser. Railways and main roads are from Natural Earth at a scale
+  of 1 : 10 million, a simplified network. Regions in 3D use the same figures as the 2D map.
+</p>
+
+<h2 id="vlaky">Trains over 24 hours</h2>
+<p>
+  The layer on the Czechia map shows passenger trains according to the timetable of the Czech Railway Administration (CIS JŘ),
+  converted to GTFS by the <a href="https://ggu.cz/services/">JrUtil</a> project, as of 8 Oct 2026. The day shown is Tuesday
+  6 Oct 2026; the hours after midnight belong to Monday's night trains. 9,143 trains run during the day; I do not count service trains
+  and offered paths. It is a timetable, not the actual position of trains, so the map does not show delays.
+</p>
+<p>
+  Positions between stations are calculated. I build the rail network from stopping trains and route fast and express trains along it
+  through the stations where they do not stop. The time between two stops is split by distance, so the distance travelled is only an
+  estimate too. Foreign stations have no coordinates in the data, so trains are shown only on Czech territory. Departures from a
+  station are departures at which passengers can board, during Tuesday 6 Oct. The script that produces the data is in the website
+  repository (skripty/data_vlaky.py).
+</p>
+
+<h2 id="capi">The storks' journey</h2>
+<p>
+  Positions of the black storks come from the African Odyssey project of Czech Radio (the project diary from 1995 to 1999) and from
+  the study by Bobek et al. (2008), Journal of Avian Biology. The white storks Kryštof and Míra were tracked by the Plzeň Wildlife
+  Rescue Station from 2019 to 2021, according to reports by ČTK, Novinky.cz and Seznam Zprávy. All seasons are in one calendar from
+  August to May; 29 February is not counted. Lines between recorded positions are simplified. For Kryštof, the data of the journey
+  to the wintering grounds have not been published, and Míra's whole route is an estimate, which is why they are shown in teal on the
+  map and in the calendar.
+</p>
+
+<h2 id="hra">Games: World Flags</h2>
+<p>
+  The deck has 197 countries: 193 UN members, Vatican City, Palestine, Kosovo and Taiwan. The base data (capitals, currencies,
+  languages and land borders) come from the open database mledoze/countries; the names and details were checked as of November 2026,
+  including this year's changes: Bulgaria has used the euro since 1 Jan 2026 and the capital of Equatorial Guinea has been Ciudad de
+  la Paz since January 2026. Languages are the official languages (for countries with many languages, the main ones). Neighbours are
+  countries in the deck with which the country shares a land border; maritime borders do not count. Territories that are not in the
+  deck (French Guiana, Western Sahara, Gibraltar, Hong Kong and Macau) are mentioned in a note on the card. The map is from Natural
+  Earth at a scale of 1 : 50 million, the flags are the same as elsewhere on the site. The English names, capitals, currencies and
+  languages are a translation of the Czech data.
+</p>
+<p>
+  <strong>The blind map</strong> uses the same Natural Earth map. Small countries (roughly up to the size of Luxembourg or Qatar)
+  are circles on the map. The distance in the hint after a wrong tap is calculated over the Earth's surface from the tapped point to
+  the nearest point on the border of the country you are looking for, and it is rounded. Continents are the same as in the other
+  modes, so Russia, Turkey, Kazakhstan, Cyprus, Georgia and Azerbaijan are in both Europe and Asia.
+</p>
+<p>
+  <strong>The daily challenge</strong> picks 10 countries every day by the date in Prague time, so everyone has the same ones and
+  new ones always arrive at midnight. The selection is random but fixed by the date: countries sorted by area are split into groups,
+  and from them come 3 large, 4 medium, 2 smaller and 1 really small country. Points: 3 for a country found on the first try, 2 on the
+  second, 1 on the third, 30 at most. Your total score gets a point for every country found on the first try and 3 points for a
+  completed challenge. Results and day streaks are saved only in your browser.
+</p>
+<p>
+  <strong>The total score</strong> adds up points from all games: points from blitz rounds, the points of all players from completed
+  board games, a point for every country you find on the blind map on the first try, and a point for every card you mark as "I know
+  it" in the study room. An unfinished or abandoned board game does not count. Your level grows with your score; the first comes
+  after 20 points and the next ones are further and further apart. You "discover" a country when you answer correctly about it in
+  any game. The hall of fame lists board game players with their own name (not "Player 1").
+</p>
+
+<h2 id="porovnej">Compare yourself</h2>
+<p>
+  The calculations with the charts are simple and can be checked: wealth or revenue divided by your annual gross wage. The prefilled
+  wage is the average gross monthly wage according to the Czech Statistical Office for the latest published quarter. The average is
+  higher than the median, so for a typical employee the time comes out somewhat longer.
+</p>
+
+<h2 id="soukromi">Privacy and cookies</h2>
+<p>The website uses no cookies at all, neither advertising nor analytics. That is why there is no cookie banner either.</p>
+<p>Something is written to your browser's storage only in these cases, and only when you do it yourself:</p>
+<ul>
+  <li><strong>Voting for the next episode:</strong> a random number and the country you voted for, so that you can vote only once per episode. The number does not identify you in any way.</li>
+  <li><strong>My region on the Czechia map:</strong> which region you picked, so that the map shows it straight away next time.</li>
+  <li><strong>Games:</strong> game settings and player names, selected continents, whether you have turned off sound or full screen, and your long-term score: points, level, records, discovered countries, the number of days in a row and the board game hall of fame (names, wins and points). None of it is sent to a server; you can also delete the score with the Delete score button on the Games page.</li>
+  <li><strong>Language:</strong> whether you picked Czech or English with the switch, so that the site opens in that language next time.</li>
+</ul>
+<p>You can delete everything by clearing this website's data in your browser.</p>
+<p>
+  <strong>The supermarket map</strong> (in Czech) asks for your location only when you click Find the nearest. The location is not
+  stored anywhere and your browser calculates the nearest shops itself.{web.trasy && ' To show the travel time and distance, the map sends your location rounded to about 10 m and the locations of the nearest shops through the website server (Cloudflare) to Mapy.com.'}
+</p>
+<p>Who sees something when you visit:</p>
+<ul>
+  <li><strong>GitHub Pages</strong>, where the website runs. Like every server, it processes your IP address so that it can send you the page.</li>
+  <li><strong>Google</strong>, which runs the voting (Apps Script and a spreadsheet). It sees your IP address when results load and when you vote. Cookies and the page address are not sent to it.</li>
+  {web.goatcounter && <li><strong>GoatCounter</strong> measures traffic without cookies and without storing anything in your browser. It sees only aggregate figures, not individual people.</li>}
+  <li><strong>OpenFreeMap</strong>, which serves the base layer of the supermarket map (streets, rivers, names). It sees your IP address and which part of the map you are viewing. It does not use cookies.</li>
+  {web.trasy && <li><strong>Cloudflare and Mapy.com (Seznam.cz)</strong>, only when you look for the nearest shops on the supermarket map: Cloudflare sees your IP address, Mapy.com only the rounded location from which it calculates the route.</li>}
+</ul>
+<p>Fonts, flags, maps and chart data are stored on the website itself; nothing else is loaded from elsewhere. The only exception is the base layer of the supermarket map. Links to Instagram, TikTok and Facebook are ordinary links; their content is not embedded here.</p>
+
+<h2 id="opravy">Corrections</h2>
+<p>
+  If you find a mistake in a chart, write to <a href="mailto:data.cesky@gmail.com">data.cesky@gmail.com</a>. I will correct it and
+  note the correction right next to the chart it concerns.
+</p>
+<ul class="opravy">
+  <li>
+    <strong>9 Oct 2026, Press freedom (globe and rankings):</strong> the score of ten countries loaded incorrectly, for example
+    0.81 instead of 81 points for Latvia or 6.29 instead of 62.9 for Japan. It concerned Latvia, Trinidad and Tobago, Suriname, Ghana,
+    Ukraine, Japan, Montenegro, Nepal, Chad and Bhutan. The ranking of countries was correct; the scores now match the source.
+  </li>
+</ul>
+
+<h2>Using the charts</h2>
+<p>
+  The charts are licensed under <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>. You can use and adapt them;
+  just credit @data.cesky, link to the chart page and state the licence.
+</p>

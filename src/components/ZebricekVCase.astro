@@ -3,6 +3,7 @@
 // Měřítko je pevné přes všechny roky (maximum celé řady), aby byl vidět skutečný růst i propad.
 // Data: src/data/grafy/*.json (generuje skripty/data_grafu.py).
 import { cislo } from '../lib/format';
+import { t, lokal } from '../lib/jazyk';
 
 interface Rada {
   zdroj: string;
@@ -33,34 +34,34 @@ const N = Math.min(pocet ?? kody.length, kody.length);
 const vse = kody.flatMap((k) => Object.values(rada.zeme[k].hodnoty));
 const max = Math.max(...vse, ...(rada.reference ? Object.values(rada.reference.hodnoty) : []));
 const c = (v: number) => cislo(v, rada.desetinna);
-const jedn = rada.jednotka === '%' ? ' %' : '';
+const jedn = rada.jednotka === '%' ? t(' %', '%') : '';
 
 // Výchozí stav (poslední rok) vykreslíme už při sestavení, takže graf je správně i bez JavaScriptu.
 const poradi = kody
   .filter((k) => rada.zeme[k].hodnoty[posledni] !== undefined)
-  .sort((a, b) => rada.zeme[b].hodnoty[posledni] - rada.zeme[a].hodnoty[posledni] || rada.zeme[a].nazev.localeCompare(rada.zeme[b].nazev, 'cs'));
+  .sort((a, b) => rada.zeme[b].hodnoty[posledni] - rada.zeme[a].hodnoty[posledni] || rada.zeme[a].nazev.localeCompare(rada.zeme[b].nazev, lokal()));
 const pozice = new Map(poradi.map((k, i) => [k, i]));
 const data = JSON.stringify({ ...rada, max, N });
 const zlomy = (rada.zlomyRady ?? []).filter((r) => roky.includes(r));
 const ref = rada.reference?.hodnoty[posledni];
 // místo vpravo od pruhu pro číslo: podle nejdelšího popisku (na mobilu se velká čísla zkracují)
 const nejdelsi = Math.max(...vse.map((v) => `${c(v)}${jedn}`.length));
-const kratke = (v: number) => (v >= 1e6 ? `${cislo(v / 1e6, 2)} mil.` : v >= 1e4 ? `${cislo(v / 1e3, 0)} tis.` : `${c(v)}${jedn}`);
+const kratke = (v: number) => (v >= 1e6 ? `${cislo(v / 1e6, 2)}${t(' mil.', 'M')}` : v >= 1e4 ? `${cislo(v / 1e3, 0)}${t(' tis.', 'k')}` : `${c(v)}${jedn}`);
 const nejdelsiKratke = Math.max(...vse.map((v) => kratke(v).length));
 ---
 
 <div class="zvc" data-zvc data-rada={data} style={`--radku: ${N}; --popisek: ${(nejdelsi * 0.5 + 0.7).toFixed(2)}rem; --popisek-uzky: ${(nejdelsiKratke * 0.47 + 0.6).toFixed(2)}rem;`}>
   <div class="zvc__lista">
-    <div class="segment zvc__pohled" role="group" aria-label="Způsob zobrazení">
-      <button type="button" aria-pressed="true" data-zvc-pohled="graf">Graf</button>
-      <button type="button" aria-pressed="false" data-zvc-pohled="tabulka">Tabulka</button>
+    <div class="segment zvc__pohled" role="group" aria-label={t('Způsob zobrazení', 'View')}>
+      <button type="button" aria-pressed="true" data-zvc-pohled="graf">{t('Graf', 'Chart')}</button>
+      <button type="button" aria-pressed="false" data-zvc-pohled="tabulka">{t('Tabulka', 'Table')}</button>
     </div>
     <div class="zvc__cas">
-      <button type="button" class="zvc__prehrat" data-zvc-prehrat aria-label={`Přehrát vývoj od roku ${roky[0]}`}>
+      <button type="button" class="zvc__prehrat" data-zvc-prehrat aria-label={t(`Přehrát vývoj od roku ${roky[0]}`, `Play from ${roky[0]}`)}>
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor" /></svg>
       </button>
       <label class="zvc__osa">
-        <span class="sr-only">Rok</span>
+        <span class="sr-only">{t('Rok', 'Year')}</span>
         <input type="range" min="0" max={roky.length - 1} value={roky.length - 1} step="1" data-zvc-posuvnik />
         <span class="zvc__osa-popisky" aria-hidden="true"><span>{roky[0]}</span><span>{posledni}</span></span>
       </label>
@@ -97,7 +98,7 @@ const nejdelsiKratke = Math.max(...vse.map((v) => kratke(v).length));
                 <span class="zvc__nazev">{z.nazev}</span>
                 <span class="zvc__draha">
                   <span class="zvc__pruh"></span>
-                  <span class="zvc__hodnota" data-zvc-hodnota>{v !== undefined ? `${c(v)}${jedn}` : 'bez dat'}</span>
+                  <span class="zvc__hodnota" data-zvc-hodnota>{v !== undefined ? `${c(v)}${jedn}` : t('bez dat', 'no data')}</span>
                 </span>
               </button>
             </li>
@@ -108,7 +109,7 @@ const nejdelsiKratke = Math.max(...vse.map((v) => kratke(v).length));
     <div class="zvc__pod">
       {napoveda && <p class="drobne">{napoveda}</p>}
       {zlomy.length > 0 && (
-        <p class="drobne">V letech {zlomy.join(', ')} se změnila metodika šetření. Skok v těchto letech může být zčásti metodický.</p>
+        <p class="drobne">{t(`V letech ${zlomy.join(', ')} se změnila metodika šetření. Skok v těchto letech může být zčásti metodický.`, `The survey methodology changed in ${zlomy.join(', ')}. Jumps in those years may be partly methodological.`)}</p>
       )}
     </div>
   </div>
@@ -116,9 +117,9 @@ const nejdelsiKratke = Math.max(...vse.map((v) => kratke(v).length));
   <div data-zvc-obsah="tabulka" hidden>
     <div class="tabulka-obal">
       <table>
-        <caption class="drobne" data-zvc-titulek-tabulky>Rok {posledni}</caption>
+        <caption class="drobne" data-zvc-titulek-tabulky>{t('Rok', 'Year')} {posledni}</caption>
         <thead>
-          <tr><th scope="col" class="cislo">Pořadí</th><th scope="col">Země</th><th scope="col" class="cislo">{nazevHodnoty}</th><th scope="col" class="cislo" data-zvc-hlavicka-zmeny>Změna od {roky[0]}</th></tr>
+          <tr><th scope="col" class="cislo">{t('Pořadí', 'Rank')}</th><th scope="col">{t('Země', 'Country')}</th><th scope="col" class="cislo">{nazevHodnoty}</th><th scope="col" class="cislo" data-zvc-hlavicka-zmeny>{t('Změna od', 'Change since')} {roky[0]}</th></tr>
         </thead>
         <tbody data-zvc-tabulka></tbody>
       </table>
@@ -189,6 +190,7 @@ const nejdelsiKratke = Math.max(...vse.map((v) => kratke(v).length));
 </style>
 
 <script>
+  import { t as tx, lokal } from '../lib/jazyk';
   type Rada = {
     jednotka: string; desetinna: number; roky: string[]; max: number; N: number; zvyraznit?: string;
     zeme: Record<string, { nazev: string; a2: string; hodnoty: Record<string, number> }>;
@@ -200,14 +202,15 @@ const nejdelsiKratke = Math.max(...vse.map((v) => kratke(v).length));
 
   for (const koren of document.querySelectorAll<HTMLElement>('[data-zvc]')) {
     const R = JSON.parse(koren.dataset.rada!) as Rada;
-    const fmt = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: R.desetinna, maximumFractionDigits: R.desetinna });
-    const jedn = R.jednotka === '%' ? ' %' : '';
+    const L = lokal();
+    const fmt = new Intl.NumberFormat(L, { minimumFractionDigits: R.desetinna, maximumFractionDigits: R.desetinna });
+    const jedn = R.jednotka === '%' ? tx(' %', '%') : '';
     const t = (v: number) => `${fmt.format(v)}${jedn}`;
     const uzky = matchMedia('(max-width: 560px)');
-    const f2 = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    const f0 = new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0 });
+    const f2 = new Intl.NumberFormat(L, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    const f0 = new Intl.NumberFormat(L, { maximumFractionDigits: 0 });
     // popisek u pruhu: na mobilu velká čísla zkráceně (2,32 mil.), přesně jsou v tabulce
-    const tPruh = (v: number) => (!uzky.matches || v < 1e4 ? t(v) : v >= 1e6 ? `${f2.format(v / 1e6)} mil.` : `${f0.format(v / 1e3)} tis.`);
+    const tPruh = (v: number) => (!uzky.matches || v < 1e4 ? t(v) : v >= 1e6 ? `${f2.format(v / 1e6)}${tx(' mil.', 'M')}` : `${f0.format(v / 1e3)}${tx(' tis.', 'k')}`);
     const $ = <T extends Element>(s: string) => koren.querySelector<T>(s)!;
     const posuvnik = $<HTMLInputElement>('[data-zvc-posuvnik]');
     const prehrat = $<HTMLButtonElement>('[data-zvc-prehrat]');
@@ -218,8 +221,8 @@ const nejdelsiKratke = Math.max(...vse.map((v) => kratke(v).length));
     for (const li of koren.querySelectorAll<HTMLLIElement>('.zvc__radek')) radky.set(li.dataset.kod!, li);
     const prvniRok = R.roky[0];
     const zmena = (a: number, b: number) => {
-      if (R.jednotka === '%') { const d = b - a; return `${d > 0 ? '+' : d < 0 ? '−' : ''}${fmt.format(Math.abs(d))} p. b.`; }
-      const p = (b / a - 1) * 100; return `${p > 0 ? '+' : p < 0 ? '−' : ''}${new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: 0 }).format(Math.abs(p))} %`;
+      if (R.jednotka === '%') { const d = b - a; return `${d > 0 ? '+' : d < 0 ? '−' : ''}${fmt.format(Math.abs(d))} ${tx('p. b.', 'pp')}`; }
+      const p = (b / a - 1) * 100; return `${p > 0 ? '+' : p < 0 ? '−' : ''}${new Intl.NumberFormat(L, { maximumFractionDigits: 0 }).format(Math.abs(p))}${tx(' %', '%')}`;
     };
 
     function ukaz(i: number) {
@@ -229,7 +232,7 @@ const nejdelsiKratke = Math.max(...vse.map((v) => kratke(v).length));
       posuvnik.value = String(i);
       const poradi = Object.keys(R.zeme)
         .filter((k) => R.zeme[k].hodnoty[rok] !== undefined)
-        .sort((a, b) => R.zeme[b].hodnoty[rok] - R.zeme[a].hodnoty[rok] || R.zeme[a].nazev.localeCompare(R.zeme[b].nazev, 'cs'));
+        .sort((a, b) => R.zeme[b].hodnoty[rok] - R.zeme[a].hodnoty[rok] || R.zeme[a].nazev.localeCompare(R.zeme[b].nazev, L));
       const pozice = new Map(poradi.map((k, j) => [k, j]));
       for (const [k, li] of radky) {
         const j = pozice.get(k);
@@ -242,7 +245,7 @@ const nejdelsiKratke = Math.max(...vse.map((v) => kratke(v).length));
         const b = li.querySelector<HTMLButtonElement>('button')!;
         b.tabIndex = videt ? 0 : -1;
         li.querySelector<HTMLElement>('[data-zvc-poradi]')!.textContent = j !== undefined ? `${j + 1}.` : '';
-        li.querySelector<HTMLElement>('[data-zvc-hodnota]')!.textContent = v !== undefined ? tPruh(v) : 'bez dat';
+        li.querySelector<HTMLElement>('[data-zvc-hodnota]')!.textContent = v !== undefined ? tPruh(v) : tx('bez dat', 'no data');
       }
       if (R.reference) {
         const ref = R.reference.hodnoty[rok];
@@ -253,7 +256,7 @@ const nejdelsiKratke = Math.max(...vse.map((v) => kratke(v).length));
         }
       }
       // tabulka pro zvolený rok
-      $<HTMLElement>('[data-zvc-titulek-tabulky]').textContent = `Rok ${rok}`;
+      $<HTMLElement>('[data-zvc-titulek-tabulky]').textContent = `${tx('Rok', 'Year')} ${rok}`;
       tabulka.replaceChildren(...poradi.map((k, j) => {
         const tr = document.createElement('tr');
         const a = R.zeme[k].hodnoty[prvniRok];
@@ -276,14 +279,14 @@ const nejdelsiKratke = Math.max(...vse.map((v) => kratke(v).length));
       if (casovac !== null) clearInterval(casovac);
       casovac = null;
       prehrat.innerHTML = IKONA_PLAY;
-      prehrat.setAttribute('aria-label', `Přehrát vývoj od roku ${R.roky[0]}`);
+      prehrat.setAttribute('aria-label', tx(`Přehrát vývoj od roku ${R.roky[0]}`, `Play from ${R.roky[0]}`));
     }
     prehrat.addEventListener('click', () => {
       if (casovac !== null) return zastav();
       let i = Number(posuvnik.value);
       if (i >= R.roky.length - 1) { i = 0; ukaz(0); }
       prehrat.innerHTML = IKONA_PAUZA;
-      prehrat.setAttribute('aria-label', 'Zastavit přehrávání');
+      prehrat.setAttribute('aria-label', tx('Zastavit přehrávání', 'Stop'));
       casovac = window.setInterval(() => {
         i += 1;
         ukaz(i);

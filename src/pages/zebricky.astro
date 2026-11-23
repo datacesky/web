@@ -3,28 +3,33 @@ import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import ZebrickySveta from '../components/ZebrickySveta.astro';
 import ArchivGrafu from '../components/ArchivGrafu.astro';
+import { t, jeEn } from '../lib/jazyk';
+import { lokalizujGraf, maAnglictinu } from '../lib/grafy';
 
-const grafy = (await getCollection('grafy')).sort((a, b) => b.data.datum.valueOf() - a.data.datum.valueOf());
+const grafy = (await getCollection('grafy'))
+  .filter((g) => !jeEn() || maAnglictinu(g))
+  .sort((a, b) => b.data.datum.valueOf() - a.data.datum.valueOf())
+  .map((g) => ({ id: g.id, data: lokalizujGraf(g.data) }));
 ---
 
 <Base
-  titul="Žebříčky — data.cesky"
-  popis="Kde je Česko ve světových žebříčcích štěstí, bohatství, svobody tisku nebo korupce a kdo vede v žebříčcích z Česka. Každý žebříček má uvedený zdroj."
+  titul={t('Žebříčky — data.cesky', 'Rankings — data.cesky')}
+  popis={t('Kde je Česko ve světových žebříčcích štěstí, bohatství, svobody tisku nebo korupce a kdo vede v žebříčcích z Česka. Každý žebříček má uvedený zdroj.', 'Where Czechia ranks in world rankings of happiness, wealth, press freedom or corruption, and who leads the rankings from Czechia. Every ranking states its source.')}
 >
   <section class="obal zb-uvod">
     <div class="zb-uvod__text">
-      <span class="nadhlavi">Žebříčky</span>
-      <h1>Kde je Česko a&nbsp;kdo vede</h1>
+      <span class="nadhlavi">{t('Žebříčky', 'Rankings')}</span>
+      <h1>{t('Kde je Česko a\u00a0kdo vede', 'Where Czechia ranks and who leads')}</h1>
     </div>
-    <p class="perex">Česko ve světových žebříčcích a žebříčky z Česka. U každého je zdroj a rok dat.</p>
+    <p class="perex">{t('Česko ve světových žebříčcích a žebříčky z Česka. U každého je zdroj a rok dat.', 'Czechia in world rankings, and rankings from Czechia. Each one shows its source and the year of the data.')}</p>
   </section>
 
   <section class="obal sekce--mala" id="svet">
     <ZebrickySveta>
       <div class="nadpis">
-        <span class="nadhlavi">Česko ve světě</span>
-        <h2>Na kolikátém místě je Česko</h2>
-        <p class="drobne">Vyber žebříček: kde je Česko, kdo vede a jak jsou na tom sousedé.</p>
+        <span class="nadhlavi">{t('Česko ve světě', 'Czechia in the world')}</span>
+        <h2>{t('Na kolikátém místě je Česko', 'Where does Czechia rank')}</h2>
+        <p class="drobne">{t('Vyber žebříček: kde je Česko, kdo vede a jak jsou na tom sousedé.', 'Pick a ranking: where Czechia is, who leads and how the neighbours compare.')}</p>
       </div>
     </ZebrickySveta>
   </section>
@@ -32,10 +37,10 @@ const grafy = (await getCollection('grafy')).sort((a, b) => b.data.datum.valueOf
   <section class="obal sekce--mala" id="grafy">
     <div class="nadpis-sekce">
       <div class="nadpis">
-        <span class="nadhlavi">Žebříčky z Česka</span>
-        <h2>Firmy, boháči, obchody a turisté</h2>
+        <span class="nadhlavi">{t('Žebříčky z Česka', 'Rankings from Czechia')}</span>
+        <h2>{t('Firmy, boháči, obchody a turisté', 'Companies, the rich, education and tourists')}</h2>
       </div>
-      <p class="drobne" style="max-width: 40ch;">Klikni na graf. Uvnitř je celý žebříček, zdroj, metodika a u některých i vývoj v čase nebo porovnání se sebou.</p>
+      <p class="drobne" style="max-width: 40ch;">{t('Klikni na graf. Uvnitř je celý žebříček, zdroj, metodika a u některých i vývoj v čase nebo porovnání se sebou.', 'Click a chart. Inside you will find the full ranking, source, methodology and for some also the trend over time or a comparison with yourself.')}</p>
     </div>
     <ArchivGrafu grafy={grafy} />
   </section>

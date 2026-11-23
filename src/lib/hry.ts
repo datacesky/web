@@ -2,6 +2,7 @@
 // Ukládá se jen do prohlížeče na tomhle zařízení (localStorage, klíč „hry_profil“), na žádný server.
 // Každá hra po dokončení zapíše „záznam“ (zapis). Záznam jde i vrátit (vrat), proto funguje krok zpět
 // i po konci hry. Nová hra jen zavolá zapis() se svým id (např. 'vlajky') a svými čísly.
+import { jeEn, lokal } from './jazyk';
 
 export type HracSiny = { jmeno: string; hry: number; vyhry: number; body: number; spravne: number; tahu: number; posledni: string };
 export type Profil = {
@@ -57,8 +58,8 @@ export function smazProfil() {
 const dnes = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const vcera = () => { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 export const klicJmena = (j: string) => j.trim().toLowerCase().replace(/\s+/g, ' ');
-// Výchozí jména („Hráč 1“) se do síně slávy nepočítají
-export const vychoziJmeno = (j: string) => /^hráč\s*\d+$/i.test(j.trim()) || !j.trim();
+// Výchozí jména („Hráč 1“, „Player 1“) se do síně slávy nepočítají
+export const vychoziJmeno = (j: string) => /^(hráč|player)\s*\d+$/i.test(j.trim()) || !j.trim();
 
 /** Zapíše výsledek hry do profilu. Vrací záznam doplněný o to, co bylo nové (pro vrat). */
 export function zapis(z: Zaznam): Zaznam {
@@ -119,20 +120,24 @@ export function vrat(z: Zaznam) {
 // Úrovně: první dostaneš rychle, další jsou čím dál dál od sebe
 const PRAHY = [0, 20, 50, 100, 175, 275, 400, 575, 800, 1100, 1500, 2000];
 const TITULY = ['Turista', 'Výletník', 'Cestovatel', 'Objevitel', 'Průzkumník', 'Kartograf', 'Geograf', 'Diplomat', 'Velvyslanec', 'Světoběžník', 'Mistr atlasu', 'Legenda'];
+const TITULY_EN = ['Tourist', 'Day-tripper', 'Traveller', 'Discoverer', 'Explorer', 'Cartographer', 'Geographer', 'Diplomat', 'Ambassador', 'Globetrotter', 'Atlas master', 'Legend'];
 export function uroven(skore: number) {
   let i = 0;
   while (i + 1 < PRAHY.length && skore >= PRAHY[i + 1]) i++;
-  let od = PRAHY[i], doo = PRAHY[i + 1], cislo = i + 1, nazev = TITULY[i];
+  const tituly = jeEn() ? TITULY_EN : TITULY;
+  let od = PRAHY[i], doo = PRAHY[i + 1], cislo = i + 1, nazev = tituly[i];
   if (i === PRAHY.length - 1) {
     // Za poslední úrovní každých 600 bodů další stupeň „Legendy“
     const navic = Math.floor((skore - od) / 600);
-    od += navic * 600; doo = od + 600; cislo += navic; if (navic) nazev = `${TITULY[i]} ${navic + 1}`;
+    od += navic * 600; doo = od + 600; cislo += navic; if (navic) nazev = `${tituly[i]} ${navic + 1}`;
   }
   return { cislo, nazev, od, do: doo, chybi: doo - skore, podil: Math.min(1, (skore - od) / (doo - od)) };
 }
 
-export const sklonuj = (n: number, jeden: string, dva: string, pet: string) => (n === 1 ? jeden : n >= 2 && n <= 4 ? dva : pet);
-export const cislo = (n: number) => new Intl.NumberFormat('cs-CZ').format(n).replace(/ /g, ' ');
+// Na anglické stránce s posledními dvěma tvary: sklonuj(n, 'bod', 'body', 'bodů', 'point', 'points')
+export const sklonuj = (n: number, jeden: string, dva: string, pet: string, en1?: string, enN?: string) =>
+  jeEn() && en1 !== undefined ? (n === 1 ? en1 : enN ?? en1) : n === 1 ? jeden : n >= 2 && n <= 4 ? dva : pet;
+export const cislo = (n: number) => new Intl.NumberFormat(lokal()).format(n).replace(/ /g, ' ');
 
 /** Síň slávy seřazená podle výher, pak bodů */
 export const sinSlavy = (p: Profil) => Object.values(p.sin).sort((a, b) => b.vyhry - a.vyhry || b.body - a.body || b.hry - a.hry);

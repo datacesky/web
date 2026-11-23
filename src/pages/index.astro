@@ -10,26 +10,39 @@ import VideoKarta from '../components/VideoKarta.astro';
 import { posledniNovinky, posledniSouhrn } from '../lib/novinky';
 import { nactiVidea } from '../lib/dily';
 import { datum } from '../lib/format';
+import { t, jeEn, odkaz } from '../lib/jazyk';
+import { epizody, odkazDilu } from '../data/epizody';
+import type { Dil } from '../lib/dily';
+
+// Anglicky: bez Novinek (jsou jen česky), graf týdne jen z grafů s anglickým překladem
+// a v pásu videí jen díly Česko vs. svět, které mají anglický název i popis.
+const en = jeEn();
 
 // Úvodní stránka je jeden souvislý příběh: nahoře glóbus, který se při scrollování otáčí a přibližuje
 // (souhrn měsíce → Svět → Žebříčky → Evropa → Česko, src/components/uvod/Cesta.astro), pod ním plynule
 // navazují novinky z dat, Česko v číslech (graf týdne a mapa krajů) a pás s videi. Žádné samostatné boxy:
 // sekce se střídají jako pásy přes celou šířku a vpravo je rozcestník, kde právě jsi.
-const grafy = (await getCollection('grafy')).sort((a, b) => b.data.datum.valueOf() - a.data.datum.valueOf());
+const grafy = (await getCollection('grafy')).filter((g) => !en || (g.data as any).en).sort((a, b) => b.data.datum.valueOf() - a.data.datum.valueOf());
 const tydne = grafy[0];
 const videa = await nactiVidea();
-const nejnovejsiVidea = videa.vse.filter((d) => !d.brzy).slice(0, 10);
+const dilyEn: Dil[] = [...epizody].reverse().slice(0, 10).map((e) => ({
+  slug: `cesko-vs-svet-${e.dil}`, serie: 'Czechia vs. the World', serieId: 'cesko-vs-svet', typ: 'vs', dil: e.dil,
+  nazev: e.nazev, titul: `Czechia vs. ${e.nazev}`, stitek: 'Czechia vs. the World', popis: e.popis, datum: e.datum,
+  odkaz: odkazDilu(e), vyslo: Boolean(e.instagram), brzy: false, a3: e.a3, tema: ['svet'], hledat: '',
+}));
+const nejnovejsiVidea = en ? dilyEn : videa.vse.filter((d) => !d.brzy).slice(0, 10);
 // Pod příběhem jen novinky, které nejsou v souhrnu měsíce (ten je hned nahoře v kapitole Tento měsíc),
 // ať úvod neříká stejná čísla dvakrát. Všechny novinky jsou na stránce Novinky.
 const souhrn = await posledniSouhrn();
 const vSouhrnu = new Set((souhrn?.souhrn.body ?? []).map((b) => b.novinka).filter(Boolean));
-const novinky = (await posledniNovinky(24)).filter((n) => !vSouhrnu.has(n.id)).slice(0, 3);
+const novinky = en ? [] : (await posledniNovinky(24)).filter((n) => !vSouhrnu.has(n.id)).slice(0, 3);
 const aktualizovano = novinky.length ? new Date(Math.max(...novinky.map((n) => n.datumVydani.valueOf()))) : null;
 
 // V grafu týdne ukážeme až 10 řádků a Česko vždycky.
 const polozkyTydne = (() => {
   if (!tydne) return [];
-  const p = tydne.data.polozky;
+  const enG = en ? (tydne.data as any).en : undefined;
+  const p = tydne.data.polozky.map((x, i) => (enG?.polozky?.[i] ? { ...x, nazev: enG.polozky[i] } : x));
   const prvni = p.slice(0, 10);
   const cesko = p.find((x) => x.kategorie === 'Česko');
   return cesko && !prvni.includes(cesko) ? [...prvni.slice(0, 9), cesko] : prvni;
@@ -38,7 +51,14 @@ const polozkyTydne = (() => {
 const IG = 'https://www.instagram.com/data.cesky/';
 const TT = 'https://www.tiktok.com/@data.cesky';
 const FB = 'https://www.facebook.com/data.cesky';
-const ROZCESTNIK = [
+const ROZCESTNIK = en ? [
+  { id: 'nahoru', nazev: 'Home' },
+  { id: 'k-svet', nazev: 'World' },
+  { id: 'k-zebricky', nazev: 'Rankings' },
+  { id: 'k-cesko', nazev: 'Supermarkets' },
+  { id: 'cisla', nazev: 'Czechia in numbers' },
+  { id: 'videa', nazev: 'Videos' },
+] : [
   { id: 'nahoru', nazev: 'Úvod' },
   { id: 'k-mesic', nazev: 'Tento měsíc' },
   { id: 'k-svet', nazev: 'Svět' },
@@ -49,9 +69,11 @@ const ROZCESTNIK = [
   { id: 'cisla', nazev: 'Česko v číslech' },
   { id: 'videa', nazev: 'Videa' },
 ];
+const tydneEn = en && tydne ? (tydne.data as any).en : undefined;
+const tydneTitul = tydneEn?.titul ?? tydne?.data.titul;
 ---
 
-<Base titul="data.cesky — Česko v mapách, grafech a číslech" obrazek="/og/uvod.png">
+<Base titul={t('data.cesky — Česko v mapách, grafech a číslech', 'data.cesky — Czechia in maps, charts and numbers')} obrazek="/og/uvod.png">
   <div class="uvod-pozadi" id="nahoru">
     <Cesta />
   </div>
@@ -77,29 +99,29 @@ const ROZCESTNIK = [
     <div class="obal pas-papir__obsah">
       <div class="nadpis-sekce odhal">
         <div class="nadpis">
-          <span class="nadhlavi">Česko v číslech</span>
-          <h2 id="cisla-titul">Graf týdne a kraje na jedné mapě</h2>
+          <span class="nadhlavi">{t('Česko v číslech', 'Czechia in numbers')}</span>
+          <h2 id="cisla-titul">{t('Graf týdne a kraje na jedné mapě', 'Chart of the week and the regions on one map')}</h2>
         </div>
-        <a class="odkaz-dal" href="/zebricky/">Všechny žebříčky</a>
+        <a class="odkaz-dal" href={odkaz('/zebricky/')}>{t('Všechny žebříčky', 'All rankings')}</a>
       </div>
 
       {tydne && (
-        <a class="tydne odhal" href={`/grafy/${tydne.id}/`}>
+        <a class="tydne odhal" href={odkaz(`/grafy/${tydne.id}/`)}>
           <div class="tydne__text">
-            <span class="nadhlavi">Graf týdne</span>
-            <h3 class="tydne__titul">{tydne.data.titul}</h3>
-            <p class="perex">{tydne.data.perex}</p>
-            <span class="drobne tydne__meta"><span>Zdroj: {tydne.data.zdroj}</span><span>Vyšlo {datum(tydne.data.datum)}</span></span>
-            <span class="tydne__dal">Celý graf a data →</span>
+            <span class="nadhlavi">{t('Graf týdne', 'Chart of the week')}</span>
+            <h3 class="tydne__titul">{tydneTitul}</h3>
+            <p class="perex">{tydneEn?.perex ?? tydne.data.perex}</p>
+            <span class="drobne tydne__meta"><span>{t('Zdroj', 'Source')}: {tydneEn?.zdroj ?? tydne.data.zdroj}</span><span>{t('Vyšlo', 'Published')} {datum(tydne.data.datum)}</span></span>
+            <span class="tydne__dal">{t('Celý graf a data →', 'Full chart and data →')}</span>
           </div>
           <div class="tydne__graf">
             <div class="sloupec" style="gap: 0.3rem; text-align: center;">
-              <span class="nadpis-grafu">{tydne.data.titul}</span>
-              {tydne.data.popisGrafu && <span class="stitek">{tydne.data.popisGrafu}</span>}
+              <span class="nadpis-grafu">{tydneTitul}</span>
+              {(tydneEn?.popisGrafu ?? tydne.data.popisGrafu) && <span class="stitek">{tydneEn?.popisGrafu ?? tydne.data.popisGrafu}</span>}
             </div>
             <BarChart polozky={polozkyTydne} barvy={tydne.data.barvy} desetinna={tydne.data.desetinna} legenda={true} />
             <div class="rada rada--mezi">
-              <span class="drobne">Zdroj: {tydne.data.zdroj}</span>
+              <span class="drobne">{t('Zdroj', 'Source')}: {tydneEn?.zdroj ?? tydne.data.zdroj}</span>
               <span class="znacka">@data<span>.cesky</span></span>
             </div>
           </div>
@@ -112,9 +134,9 @@ const ROZCESTNIK = [
     <div class="obal pas-papir__obsah">
       <div class="pas-papir__mapa">
         <div class="nadpis odhal">
-          <span class="nadhlavi">Mapa Česka</span>
-          <h3 class="tydne__titul" id="kraje-titul">Porovnej kraje</h3>
-          <p class="drobne">Na celé mapě jsou i města, satelit, vlaky za 24 hodin a vývoj v čase. <a href="/mapa/">Otevřít celou mapu →</a></p>
+          <span class="nadhlavi">{t('Mapa Česka', 'Map of Czechia')}</span>
+          <h3 class="tydne__titul" id="kraje-titul">{t('Porovnej kraje', 'Compare the regions')}</h3>
+          <p class="drobne">{t('Na celé mapě jsou i města, satelit, vlaky za 24 hodin a vývoj v čase.', 'The full map also has cities, a satellite view, trains in 24 hours and change over time.')} <a href={odkaz('/mapa/')}>{t('Otevřít celou mapu →', 'Open the full map →')}</a></p>
         </div>
         <MapaMini />
       </div>
@@ -125,9 +147,9 @@ const ROZCESTNIK = [
   <section class="pas-tmavy" id="videa" aria-labelledby="videa-titul">
     <div class="obal pas-tmavy__hlava">
       <div class="sloupec odhal" style="gap: 0.6rem;">
-        <span class="nadhlavi pas-tmavy__nadhlavi">Videa</span>
-        <h2 id="videa-titul">Nový graf každý týden</h2>
-        <p class="pas-tmavy__perex">Animované verze grafů vycházejí nejdřív na sociálních sítích. Sleduj data.cesky, ať ti nic neuteče.</p>
+        <span class="nadhlavi pas-tmavy__nadhlavi">{t('Videa', 'Videos')}</span>
+        <h2 id="videa-titul">{t('Nový graf každý týden', 'A new chart every week')}</h2>
+        <p class="pas-tmavy__perex">{t('Animované verze grafů vycházejí nejdřív na sociálních sítích. Sleduj data.cesky, ať ti nic neuteče.', 'Animated versions of the charts come out first on social media. The videos are in Czech, but the numbers speak for themselves.')}</p>
       </div>
       <div class="rada pas-tmavy__site odhal">
         <a class="tlacitko tlacitko--oranzovy" href={IG}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z M9 12a3 3 0 1 0 6 0a3 3 0 0 0-6 0 M16.5 7.5v.01" /></svg>Instagram</a>
@@ -135,12 +157,12 @@ const ROZCESTNIK = [
         <a class="tlacitko tlacitko--svetly" href={FB}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 10v4h3v7h4v-7h3l1-4h-4V8a1 1 0 0 1 1-1h3V3h-3a5 5 0 0 0-5 5v2z" /></svg>Facebook</a>
       </div>
     </div>
-    <div class="kolej" data-kolej aria-label="Nejnovější videa">
+    <div class="kolej" data-kolej aria-label={t('Nejnovější videa', 'Latest videos')}>
       <ul class="kolej__pas" data-kolej-pas>
         {nejnovejsiVidea.map((d) => <li><VideoKarta d={d} bezPopisu /></li>)}
       </ul>
     </div>
-    <p class="obal pas-tmavy__vse"><a href="/videa/">Všechna videa a série →</a></p>
+    {!en && <p class="obal pas-tmavy__vse"><a href="/videa/">Všechna videa a série →</a></p>}
   </section>
 
   <Rozcestnik polozky={ROZCESTNIK} />

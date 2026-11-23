@@ -1,3 +1,4 @@
+import { t } from './jazyk';
 // Našeptávač pro vyhledávání (státy, kraje, města). Hledá bez ohledu na diakritiku
 // a velká písmena, ovládá se šipkami, Enterem a Escape.
 
@@ -63,7 +64,7 @@ export function naseptavac(vstup: HTMLInputElement, seznam: HTMLElement, polozky
     if (!shody.length) {
       const li = document.createElement('li');
       li.className = 'naseptavac__nic';
-      li.textContent = 'Nic takového nemám.';
+      li.textContent = t('Nic takového nemám.', 'Nothing like that here.');
       seznam.replaceChildren(li);
     } else {
       seznam.replaceChildren(...shody.map((p, i) => {

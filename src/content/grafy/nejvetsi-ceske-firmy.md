@@ -24,6 +24,17 @@ polozky:
   - { nazev: "Čepro", hodnota: 76.8 }
   - { nazev: "Kaufland", hodnota: 76.5 }
   - { nazev: "Moravia Steel", hodnota: 74.5 }
+en:
+  titul: "Largest Czech companies by revenue"
+  perex: "EP Group took in the most in 2024, CZK 692 billion. Second-placed Škoda Auto had CZK 639.8 billion."
+  zdroj: "CZECH TOP 100, 31st edition (revenue for 2024)"
+  jednotka: "CZK bn"
+  popisGrafu: "Revenue for 2024 in billions of CZK"
+  metodika: "The CZECH TOP 100 ranking orders companies by their revenue for 2024. Values are in billions of Czech crowns."
+  text: |
+    Together, the top ten took in CZK 2,636 billion. The two largest companies, EP Group and Škoda Auto, account for more than half of that.
+
+    Then comes a big drop: third-placed ČEZ has roughly half of Škoda Auto's revenue.
 ---
 
 První desítka dohromady utržila 2 636 miliard korun. Dvě největší firmy, EP Group a Škoda Auto, z toho mají víc než polovinu.

@@ -2,6 +2,7 @@
 // Karta grafu: nahoře samotný graf (pruhy naskočí při vjetí do obrazu), pod ním název, popis a zdroj.
 import BarChart from './BarChart.astro';
 import { datum } from '../lib/format';
+import { t, odkaz } from '../lib/jazyk';
 
 interface Props {
   id: string;
@@ -23,14 +24,14 @@ const dalsich = data.polozky.length - polozky.length;
 ---
 
 <li class:list={['kg', { 'kg--velka': velka }]} data-tema={data.tema} data-hledani={hledani}>
-  <a href={`/grafy/${id}/`} class="kg__odkaz">
+  <a href={odkaz(`/grafy/${id}/`)} class="kg__odkaz">
     <div class="kg__vizual">
       <div class="kg__stitky">
         <span class="kg__tema">{data.tema}</span>
         {(data.vyvoj || data.porovnej) && (
           <span class="kg__umi">
-            {data.vyvoj && <span>Vývoj v čase</span>}
-            {data.porovnej && <span>Porovnej se</span>}
+            {data.vyvoj && <span>{t('Vývoj v čase', 'Over time')}</span>}
+            {data.porovnej && <span>{t('Porovnej se', 'Compare yourself')}</span>}
           </span>
         )}
       </div>
@@ -41,7 +42,7 @@ const dalsich = data.polozky.length - polozky.length;
           <BarChart polozky={polozky} barvy={data.barvy} desetinna={data.desetinna} velikost={velka ? 'stredni' : 'mala'} />
         )}
       </div>
-      {dalsich > 0 && <span class="kg__dalsi">a {dalsich} {dalsich <= 4 ? 'další' : 'dalších'} v žebříčku</span>}
+      {dalsich > 0 && <span class="kg__dalsi">{t(`a ${dalsich} ${dalsich <= 4 ? 'další' : 'dalších'} v žebříčku`, `and ${dalsich} more in the ranking`)}</span>}
     </div>
     <div class="kg__hlava">
       <h3>{data.titul}</h3>
@@ -49,7 +50,7 @@ const dalsich = data.polozky.length - polozky.length;
       {velka && <p class="kg__perex">{data.perex}</p>}
     </div>
     <div class="kg__pata">
-      <span>Zdroj: {data.zdroj}</span>
+      <span>{t('Zdroj', 'Source')}: {data.zdroj}</span>
       <span>{datum(data.datum)}</span>
     </div>
   </a>
