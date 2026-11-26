@@ -21,9 +21,11 @@ export const bezJazyka = (cesta: string) => (jazykAdresy(cesta) === 'en' ? cesta
 
 // Stránky, které mají anglickou verzi. Mapa supermarketů je mezi grafy, ale zůstává česky.
 const SUPERMARKETY = '/grafy/supermarkety-v-cesku/';
+// Hra Top 5 dne má otázky o českých značkách a krajích, je proto jen česky
+const JEN_CESKY = [SUPERMARKETY, '/hry/top-5-dne/'];
 export const maPreklad = (cesta: string) => {
   const c = bezJazyka(cesta);
-  if (c.startsWith(SUPERMARKETY)) return false;
+  if (JEN_CESKY.some((p) => c.startsWith(p))) return false;
   return c === '/' || ['/svet/', '/mapa/', '/zebricky/', '/grafy/', '/hry/', '/metodika/', '/hlasovani/', '/hledani.json'].some((p) => c.startsWith(p));
 };
 
