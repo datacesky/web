@@ -16,5 +16,5 @@ export const web = {
   seznam: '',
   goatcounter: '',
   trasy: 'https://datacesky-trasy.reporting-annicka.workers.dev',
-  ucet: { url: '', klic: '' },
+  ucet: { url: 'https://bkmgmwuaneyhjvkciqxb.supabase.co', klic: 'sb_publishable_GNi6TdI4jeNQc8UD-FgQfg_NfHiK7WD' },
 };
