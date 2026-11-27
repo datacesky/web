@@ -7,6 +7,9 @@
 // 2) Trasa k jedné prodejně i s čárou na mapu (Routing):
 //    GET /?trasa=1&z=14.4378,50.0755&do=14.44,50.07&typ=foot_fast
 //    Odpověď: { m: délka v metrech, s: čas v sekundách, cara: [[lon, lat], …] }
+// 3) Dnešní pohled z Panoramy pro hru Kde a kdy? (statický obrázek, vkládá se jako <img>):
+//    GET /pano?ll=14.4244,50.0838&yaw=2.36   (yaw v radiánech 0–2π, 0 = sever; nebo auto / point)
+//    Odpověď: obrázek JPEG od Mapy.com. Obrázek nemá Origin, proto se hlídá Referer z datacesky.cz.
 
 const TYPY = new Set(['car_fast', 'foot_fast']);
 const MAX_CILU = 25;
@@ -34,6 +37,7 @@ export default {
     const odpoved = (telo, status = 200, navic = {}) => new Response(JSON.stringify(telo), { status, headers: { ...hlavicky, ...navic } });
 
     if (request.method === 'OPTIONS') return new Response(null, { headers: hlavicky });
+    if (new URL(request.url).pathname === '/pano') return pano(request, env, povolene);
     if (request.method !== 'GET') return odpoved({ chyba: 'Jen GET' }, 405);
     // Jen z webu datacesky.cz (a z náhledu na localhostu, když ho povolíš v POVOLENE)
     if (!povolene.includes(origin)) return odpoved({ chyba: 'Nepovolený web' }, 403);
@@ -99,4 +103,29 @@ async function trasa(z, d, typ, env, ctx, hlavicky, odpoved) {
   const telo = JSON.stringify({ m: data.length, s: data.duration, cara });
   ctx.waitUntil(mezipamet.put(klic, new Response(telo, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'public, max-age=604800' } })));
   return new Response(telo, { headers: hlavicky });
+}
+
+// Statický snímek z Panoramy Mapy.com. Mapy.com nechtějí snímky dlouhodobě ukládat, proto jen hodina v prohlížeči
+// a žádná mezipaměť workeru.
+async function pano(request, env, povolene) {
+  const ref = request.headers.get('Referer') || '';
+  if (request.method !== 'GET') return new Response('Jen GET', { status: 405 });
+  if (!povolene.some((p) => ref === p || ref.startsWith(p + '/'))) return new Response('Nepovolený web', { status: 403 });
+  if (!env.MAPY_KLIC) return new Response('Chybí klíč Mapy.com (MAPY_KLIC)', { status: 500 });
+  const url = new URL(request.url);
+  const ll = souradnice(url.searchParams.get('ll'));
+  const y = url.searchParams.get('yaw') || 'auto';
+  const yaw = y === 'auto' || y === 'point' ? y : /^\d(\.\d{1,4})?$/.test(y) && Number(y) <= 6.2832 ? y : null;
+  if (!ll || !yaw) return new Response('Špatný dotaz', { status: 400 });
+  const mapy = new URL('https://api.mapy.com/v1/static/pano');
+  mapy.searchParams.set('lon', String(ll[0]));
+  mapy.searchParams.set('lat', String(ll[1]));
+  mapy.searchParams.set('yaw', yaw);
+  mapy.searchParams.set('width', '1024');
+  mapy.searchParams.set('height', '768');
+  mapy.searchParams.set('radius', '80');
+  mapy.searchParams.set('lang', 'cs');
+  const r = await fetch(mapy, { headers: { 'X-Mapy-Api-Key': env.MAPY_KLIC } });
+  if (!r.ok) return new Response('Panorama tu není', { status: 404 });
+  return new Response(r.body, { headers: { 'Content-Type': r.headers.get('Content-Type') || 'image/jpeg', 'Cache-Control': 'public, max-age=3600' } });
 }

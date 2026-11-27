@@ -16,6 +16,20 @@ export type HraNaWebu = {
 
 export const HRY: HraNaWebu[] = ([
   {
+    id: 'kdeakdy',
+    nazev: 'Kde a kdy?',
+    href: '/hry/kde-a-kdy/',
+    popis: 'Stará fotka z Česka: zapíchni špendlík do mapy a nastav rok. Po každém kole uvidíš, jak místo vypadá dnes, a data ČSÚ, která k němu patří.',
+    rezimy: ['5 fotek v sadě', 'Místo a rok', 'Tehdy × dnes', 'Album míst'],
+    obr: '/hry/kde-a-kdy/ph1956-m.webp',
+    barva: '#F08829',
+    en: {
+      nazev: 'Where and when? (in Czech)',
+      popis: 'An old photo from Czechia: drop a pin on the map and set the year. After each round you see the place today and Czech Statistical Office data about it. Czech only.',
+      rezimy: ['5 photos per set', 'Place and year', 'Then and now', 'Album of places'],
+    },
+  },
+  {
     id: 'vlajky',
     nazev: 'Vlajky světa',
     href: '/hry/vlajky-sveta/',

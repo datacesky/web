@@ -11,6 +11,8 @@ const sUctem = !!(web.ucet.url && web.ucet.klic);
 
 const VEJIR = ['cz', 'jp', 'br'];
 // Vějíř karet u Pětiboje: tři ilustrace z otázek
+// Vějíř u hry Kde a kdy?: tři staré fotky z první sady
+const VEJIR_KK = ['kv1907', 'ph1956', 'zl1949'];
 const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132" aria-hidden="true"><circle cx="60" cy="62" r="58" fill="url(#hry-t5-zare)"/>${IC[k]}</svg>`);
 ---
 
@@ -43,7 +45,9 @@ const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132"
           <span class="hry-hra__vejir" aria-hidden="true">
             {h.id === 'top5'
               ? VEJIR_T5.map((s) => <span class="hry-hra__ilu" set:html={s} />)
-              : VEJIR.map((v) => <span><img src={`/vlajky/${v}.svg`} alt="" width="640" height="480" loading="lazy" /></span>)}
+              : h.id === 'kdeakdy'
+                ? VEJIR_KK.map((f) => <span class="hry-hra__foto"><img src={`/hry/kde-a-kdy/${f}-m.webp`} alt="" loading="lazy" /></span>)
+                : VEJIR.map((v) => <span><img src={`/vlajky/${v}.svg`} alt="" width="640" height="480" loading="lazy" /></span>)}
           </span>
           <span class="hry-hra__text">
             <b>{h.nazev}</b>
@@ -109,6 +113,10 @@ const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132"
   @media (max-width: 760px) { .hry-seznam { grid-template-columns: minmax(0, 1fr); } }
   /* Pětiboj je nejnovější denní hra: nahoře přes celou šířku, pod ní Vlajky s denní výzvou */
   .hry-hra--top5 { grid-column: 1 / -1; order: -1; }
+  /* Kde a kdy? je nejnovější: hned pod Pětibojem přes celou šířku */
+  .hry-hra--kdeakdy { grid-column: 1 / -1; }
+  .hry-hra__vejir .hry-hra__foto { background: #1B2A4A; border-color: #1B2A4A; overflow: hidden; padding: 0; }
+  .hry-hra__vejir .hry-hra__foto img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; box-shadow: none; filter: grayscale(1) contrast(1.05); }
   .hry-hra {
     position: relative; overflow: hidden; display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: center; gap: 1.5rem;
     padding: 1.4rem 1.5rem; border-radius: var(--radius); background: var(--paper); border: 1px solid var(--line); box-shadow: var(--stin);
@@ -172,6 +180,7 @@ const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132"
   import { HRY } from '../../data/hry';
   import { t } from '../../lib/jazyk';
   import { vysledekTop5, cisloHry, pocetRazitek } from '../../lib/top5';
+  import { sadaDne, vysledekSady } from '../../lib/kdeakdy-stav';
   import { spustUcet, stavUctu, naZmenuUctu, nactiZebricek, type RadekZebricku } from '../../lib/ucet';
   import { vlozUcet, otevriPrihlaseni, otevriZebricek } from '../../lib/ucet-panel';
 
@@ -203,6 +212,11 @@ const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132"
       if (h.id === 'vlajky') {
         if (c.rekord) casti.push(t(`rekord bleskovky ${c.rekord}`, `blitz record ${c.rekord}`));
         if (objev) casti.push(t(`objeveno ${objev} z ${VSECH_STATU} států`, `${objev} of ${VSECH_STATU} countries discovered`));
+      }
+      if (h.id === 'kdeakdy') {
+        const v = vysledekSady(sadaDne(dnes()).od), mista = (p.objev.kdeakdy ?? []).length;
+        casti.push(v ? `aktuální sada: ${cislo(v.b)} b.` : 'nová sada fotek čeká');
+        if (mista) casti.push(`${mista} ${sklonuj(mista, 'místo', 'místa', 'míst')} v albu`);
       }
       if (h.id === 'top5') {
         const v = vysledekTop5(dnes()), raz = (p.objev.top5 ?? []).length;

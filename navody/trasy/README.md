@@ -60,3 +60,10 @@ Až se zeptá, vlož klíč z Mapy.com a potvrď Enterem. Klíč se uloží jen 
 
 Worker odpovídá jen datacesky.cz. Kdybys chtěl trasy zkoušet i na `http://localhost:4321`, přidej ve `wrangler.toml`
 do `POVOLENE` na konec `,http://localhost:4321` a znovu spusť `npx wrangler deploy`.
+
+## Panorama pro hru Kde a kdy?
+
+Worker umí i `/pano`: vrátí statický snímek z Panoramy Mapy.com pro „tehdy × dnes“ ve hře `/hry/kde-a-kdy/`
+(stejný klíč `MAPY_KLIC`, nic dalšího se nenastavuje). Po stažení nové verze `worker.js` stačí ve složce `navody/trasy`
+znovu spustit `npx wrangler deploy`. Dokud worker `/pano` nemá, hra ukáže jen starou fotku a odkaz na Mapy.com.
+
