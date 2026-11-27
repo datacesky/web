@@ -8,9 +8,13 @@
 // trasy: adresa Cloudflare Workeru, který počítá vzdálenost a čas po silnici přes Mapy.com
 //   (návod v navody/trasy/README.md), např. 'https://datacesky-trasy.tvuj-ucet.workers.dev'.
 //   Dokud je prázdná, mapa supermarketů ukazuje vzdálenost vzdušnou čarou.
+// ucet: přihlášení do her přes Google nebo e-mail, skóre se pak ukládá k účtu (Supabase, návod v navody/ucty/README.md).
+//   url = Project URL (https://….supabase.co), klic = Publishable key (sb_publishable_…, případně starší „anon public“).
+//   Oba údaje jsou veřejné a patří přímo sem. Dokud jsou prázdné, hry ukládají skóre jen do prohlížeče jako dřív.
 export const web = {
   google: '',
   seznam: '',
   goatcounter: '',
   trasy: 'https://datacesky-trasy.reporting-annicka.workers.dev',
+  ucet: { url: '', klic: '' },
 };

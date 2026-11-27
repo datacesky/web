@@ -1,14 +1,15 @@
 // Denní výzva slepé mapy: každý den 10 států, pro všechny stejných (podle data v pražském čase).
 // Hraje se jednou denně, výsledek jde sdílet jako řádek barevných čtverečků.
 // Výběr je deterministický: z data se spočítá seminko a z něj „náhodný“ výběr, takže ho nikam nemusíme ukládat.
-// Ukládá se jen do prohlížeče (localStorage), stejně jako zbytek her.
+// Ukládá se do prohlížeče (localStorage), stejně jako zbytek her. Výsledky si přihlášený hráč nese s účtem (src/lib/ucet.ts).
 
 import { t, datumEn } from './jazyk';
+import { oznamZmenu } from './hry';
 
 export const EPOCHA = '2026-11-18'; // výzva č. 1
 const ZONA = 'Europe/Prague';
-const K_VYSLEDKY = 'hra_vlajky_vyzvy';
-const K_ROZEHRANA = 'hra_vlajky_vyzvaRozehrana';
+export const K_VYSLEDKY = 'hra_vlajky_vyzvy';
+export const K_ROZEHRANA = 'hra_vlajky_vyzvaRozehrana';
 
 /** Dnešní datum v Praze jako RRRR-MM-DD (o půlnoci se mění výzva pro všechny naráz) */
 export const dnes = () => new Intl.DateTimeFormat('sv-SE', { timeZone: ZONA }).format(new Date());
@@ -64,7 +65,7 @@ const uloz = (k: string, v: unknown) => { try { if (v == null) localStorage.remo
 
 export const vysledky = () => nacti<Record<string, Vysledek>>(K_VYSLEDKY, {});
 export const vysledekDne = (d: string) => vysledky()[d] ?? null;
-export function ulozVysledek(d: string, v: Vysledek) { const r = vysledky(); r[d] = v; uloz(K_VYSLEDKY, r); uloz(K_ROZEHRANA, null); }
+export function ulozVysledek(d: string, v: Vysledek) { const r = vysledky(); r[d] = v; uloz(K_VYSLEDKY, r); uloz(K_ROZEHRANA, null); oznamZmenu(); }
 export const rozehrana = (d: string) => { const r = nacti<Rozehrana | null>(K_ROZEHRANA, null); return r && r.datum === d ? r : null; };
 export const ulozRozehranou = (r: Rozehrana) => uloz(K_ROZEHRANA, r);
 

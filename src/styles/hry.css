@@ -52,3 +52,116 @@ button.hry-profil:active { transform: scale(0.985); }
 /* Nová úroveň */
 .hry-levelup { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin: 0.4rem auto 0; padding: 0.45rem 0.9rem; width: fit-content; border-radius: 999px; background: var(--oranzova-svetla); color: var(--orange-text); font-weight: 800; font-size: 0.9rem; }
 .hry-zisk { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 800; color: var(--teal-text); }
+
+/* Účet: řádek pod skóre a okno přihlášení (src/lib/ucet-panel.ts) */
+.hry-ucet-misto[hidden] { display: none; }
+.hry-karta-profilu .hry-ucet-misto { padding-top: 1rem; border-top: 1px solid color-mix(in srgb, var(--na-panelu) 16%, transparent); }
+.hry-ucet { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.8rem; }
+.hry-ucet .tlacitko { width: auto; white-space: nowrap; }
+.hry-ucet__ikona, .hry-ucet__avatar { width: 42px; height: 42px; flex: none; border-radius: 50%; display: grid; place-items: center; }
+.hry-ucet__ikona { background: color-mix(in srgb, currentColor 11%, transparent); }
+.hry-ucet__avatar { background: var(--orange); color: var(--na-oranzove); font-weight: 900; font-size: 1.1rem; line-height: 1; }
+.hry-ucet__avatar--velky { width: 56px; height: 56px; font-size: 1.45rem; }
+.hry-ucet__text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.hry-ucet__text > b { font-weight: 800; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hry-ucet__text > small { display: flex; align-items: center; gap: 0.3rem; font-size: 0.8rem; font-weight: 600; line-height: 1.4; color: var(--muted); }
+.hry-ucet-misto--tmave .hry-ucet__text > small { color: var(--na-panelu-2); }
+.hry-ucet__text > small svg { flex: none; }
+.hry-ucet__chyba { color: var(--valka-text); font-weight: 700; }
+.hry-ucet-misto--tmave .hry-ucet__chyba { color: #FFB4A8; }
+.hry-ucet__stav--ulozeno svg { color: var(--teal); }
+.hry-ucet__stav--offline svg, .hry-ucet__stav--chyba svg { color: var(--orange); }
+.hry-ucet__stav--uklada svg { animation: hry-ucet-tocit 1s linear infinite; }
+@keyframes hry-ucet-tocit { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .hry-ucet__stav--uklada svg { animation: none; } }
+.hry-ucet--otazka { grid-template-columns: auto minmax(0, 1fr); }
+.hry-ucet--otazka .hry-ucet__text > b { white-space: normal; }
+.hry-ucet--otazka .hry-ucet__text > small { display: block; }
+.hry-ucet__tl { grid-column: 2; display: flex; flex-wrap: wrap; gap: 0.5rem; }
+@media (max-width: 480px) {
+  .hry-ucet--odhlaseny { grid-template-columns: auto minmax(0, 1fr); }
+  .hry-ucet--odhlaseny .tlacitko { grid-column: 1 / -1; width: 100%; }
+  .hry-ucet__tl { grid-column: 1 / -1; }
+  .hry-ucet__tl .tlacitko { flex: 1; }
+}
+
+.hry-ucet-okno {
+  width: min(440px, calc(100vw - 1.5rem)); max-width: none; max-height: calc(100dvh - 1.5rem); margin: auto; padding: 0;
+  border: 1px solid var(--line); border-radius: 24px; background: var(--paper); color: var(--navy); box-shadow: var(--stin-velky);
+}
+.hry-ucet-okno[open] { animation: hry-ucet-pop 0.25s var(--ease-out); }
+@keyframes hry-ucet-pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+@media (prefers-reduced-motion: reduce) { .hry-ucet-okno[open] { animation: none; } }
+.hry-ucet-okno::backdrop { background: var(--zavoj); }
+.hry-ucet-okno__obsah { position: relative; display: flex; flex-direction: column; gap: 0.9rem; padding: 1.5rem 1.4rem 1.35rem; }
+.hry-ucet-okno h2 { font-size: 1.45rem; line-height: 1.2; letter-spacing: -0.015em; padding-right: 2.6rem; overflow-wrap: anywhere; }
+.hry-ucet-okno p { font-size: 0.95rem; font-weight: 600; line-height: 1.55; color: var(--text-2); }
+.hry-ucet-okno p.drobne { font-size: 0.84rem; font-weight: 500; color: var(--muted); }
+.hry-ucet-okno b { color: var(--navy); overflow-wrap: anywhere; }
+.hry-ucet-okno__roh {
+  position: absolute; top: 0.9rem; right: 0.9rem; width: 42px; height: 42px; border: 0; border-radius: 50%;
+  display: grid; place-items: center; background: var(--plocha-2); color: var(--navy); cursor: pointer;
+}
+.hry-ucet-okno__obsah > .hry-ucet-okno__roh--zpet { position: static; margin: -0.4rem 0 -0.3rem -0.4rem; }
+.hry-ucet-okno__obsah > .hry-ucet-okno__roh--zpet + h2 { padding-right: 0; }
+@media (hover: hover) and (pointer: fine) { .hry-ucet-okno__roh:hover { background: var(--hover-silny); } }
+.hry-ucet-google {
+  display: flex; align-items: center; justify-content: center; gap: 0.7rem; width: 100%; min-height: 52px; padding: 0 1.2rem;
+  border: 1.5px solid #DADCE0; border-radius: 999px; background: #FFFFFF; color: #1F1F1F;
+  font-family: inherit; font-size: 1rem; font-weight: 800; cursor: pointer; transition: transform var(--stisk) var(--ease-out), background-color 0.2s ease;
+}
+@media (hover: hover) and (pointer: fine) { .hry-ucet-google:hover { background: #F7F8F8; } }
+.hry-ucet-google:active:not([disabled]) { transform: scale(0.98); }
+.hry-ucet-google[disabled] { opacity: 0.65; cursor: wait; }
+.hry-ucet-okno__nebo { display: flex; align-items: center; gap: 0.8rem; font-size: 0.8rem; font-weight: 700; color: var(--muted); }
+.hry-ucet-okno__nebo::before, .hry-ucet-okno__nebo::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+.hry-ucet-okno form { display: flex; flex-direction: column; gap: 0.5rem; }
+.hry-ucet-okno input[type='email'], .hry-ucet-okno .hry-ucet-kod {
+  width: 100%; min-height: 52px; padding: 0 1.1rem; border: 1.5px solid var(--line-2); border-radius: 14px;
+  background: var(--paper); color: var(--navy); font-family: inherit; font-size: 1rem; font-weight: 600;
+}
+.hry-ucet-okno input:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; border-color: var(--orange); }
+.hry-ucet-okno input::placeholder { color: var(--placeholder); font-weight: 500; }
+.hry-ucet-okno .hry-ucet-kod { font-size: 1.6rem; font-weight: 800; letter-spacing: 0.32em; text-align: center; font-variant-numeric: tabular-nums; }
+.hry-ucet-okno .hry-ucet-kod::placeholder { letter-spacing: 0.32em; opacity: 0.45; }
+.hry-ucet-okno form .tlacitko { margin-top: 0.25rem; }
+.hry-ucet-okno__chyba { font-size: 0.88rem !important; font-weight: 700 !important; color: var(--valka-text) !important; }
+.hry-ucet-okno__chyba:empty { display: none; }
+.hry-ucet-okno__rada { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.4rem 1rem; }
+.hry-ucet-odkaz {
+  padding: 0.45rem 0; border: 0; background: none; cursor: pointer; font-family: inherit; font-size: 0.9rem; font-weight: 700;
+  color: var(--orange-text); text-decoration: underline; text-underline-offset: 3px; width: fit-content;
+}
+.hry-ucet-odkaz[disabled] { color: var(--muted); text-decoration: none; cursor: default; font-variant-numeric: tabular-nums; }
+.hry-ucet-odkaz--cervene { color: var(--valka-text); align-self: center; }
+.hry-ucet-okno__dva { display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; }
+.hry-ucet-okno__dva .tlacitko { padding: 0 1rem; }
+.tlacitko.hry-ucet-cervene { border-color: var(--valka); background: var(--valka); color: #FFFFFF; }
+@media (hover: hover) and (pointer: fine) { .tlacitko.hry-ucet-cervene:hover { background: var(--valka-text); border-color: var(--valka-text); color: #FFFFFF; } }
+.hry-ucet-okno__hlava { display: flex; align-items: center; gap: 0.9rem; padding-right: 2.6rem; min-width: 0; }
+.hry-ucet-okno__hlava > div { min-width: 0; }
+.hry-ucet-okno__hlava h2 { padding-right: 0; }
+.hry-ucet-okno__fakta { display: grid; gap: 0.55rem; margin: 0; padding: 0.85rem 1rem; list-style: none; border-radius: 14px; background: var(--plocha-2); border: 1px solid var(--line-jemna); }
+.hry-ucet-okno__fakta li { display: flex; align-items: center; gap: 0.55rem; font-size: 0.9rem; font-weight: 700; }
+.hry-ucet-okno__fakta svg { flex: none; }
+
+.hry-ucet-okno__fakta li > span { min-width: 0; overflow-wrap: anywhere; }
+.hry-ucet-okno__vpravo { margin-left: auto; padding: 0 0 0 0.5rem; font-size: 0.86rem; flex: none; }
+
+/* Žebříček hráčů na stránce Hry (src/pages/hry/index.astro), řádky jako síň slávy */
+.hry-zebricek__hlava { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.hry-zebricek ol { margin: 0; padding: 0; list-style: none; }
+.hry-zebricek .hry-sin__radek { grid-template-columns: 30px minmax(0, 1fr) auto; }
+.hry-zebricek .hry-sin__radek .hry-sin__misto { background: var(--line); color: var(--navy); }
+.hry-zebricek .hry-sin__radek[data-misto='1'] .hry-sin__misto { background: var(--orange); color: var(--na-oranzove); }
+.hry-zebricek .hry-sin__radek[data-misto='2'] .hry-sin__misto { background: var(--slate); color: #fff; }
+.hry-zebricek .hry-sin__radek[data-misto='3'] .hry-sin__misto { background: var(--hneda); color: #fff; }
+.hry-zebricek .hry-sin__misto { width: auto; min-width: 30px; padding: 0 0.3rem; border-radius: 999px; font-variant-numeric: tabular-nums; }
+.hry-zebricek__ja { border-color: var(--orange) !important; box-shadow: inset 0 0 0 1px var(--orange); }
+.hry-zebricek__ty { display: inline-block; margin-left: 0.35rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--orange); color: var(--na-oranzove); font-size: 0.68rem; font-weight: 800; vertical-align: 0.12em; }
+.hry-zebricek__mezera { text-align: center; color: var(--muted); font-weight: 900; letter-spacing: 0.2em; line-height: 1; padding: 0.1rem 0; }
+.hry-zebricek__vyzva { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem 1rem; flex-wrap: wrap; padding: 0.85rem 1rem; border-radius: 16px; border: 1.5px dashed var(--line-2); }
+.hry-zebricek__vyzva:empty { display: none; }
+.hry-zebricek__vyzva p { margin: 0; font-weight: 600; line-height: 1.45; color: var(--text-2); flex: 1 1 220px; }
+.hry-zebricek__vyzva .tlacitko { width: auto; }
+@media (min-width: 700px) { .hry-zebricek__dalsi { align-self: center; width: auto !important; padding: 0 1.4rem; } }

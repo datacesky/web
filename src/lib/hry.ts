@@ -1,5 +1,6 @@
 // Dlouhodobé skóre všech her na webu (/hry/).
-// Ukládá se jen do prohlížeče na tomhle zařízení (localStorage, klíč „hry_profil“), na žádný server.
+// Ukládá se do prohlížeče na tomhle zařízení (localStorage, klíč „hry_profil“). Když je hráč přihlášený,
+// src/lib/ucet.ts profil po každé změně uloží i k jeho účtu (ozve se mu událost „dc-skore“).
 // Každá hra po dokončení zapíše „záznam“ (zapis). Záznam jde i vrátit (vrat), proto funguje krok zpět
 // i po konci hry. Nová hra jen zavolá zapis() se svým id (např. 'vlajky') a svými čísly.
 import { jeEn, lokal } from './jazyk';
@@ -15,6 +16,9 @@ export type Profil = {
   hry: Record<string, Record<string, number>>; // čísla jednotlivých her, např. vlajky.bleskovky
   objev: Record<string, string[]>; // co hráč v dané hře „objevil“ (u Vlajek kódy států)
   sin: Record<string, HracSiny>; // síň slávy, klíč = jméno malými písmeny
+  // Které klíče v hry[hra] jsou rekordy (zapisuje zapis). Při slučování skóre z více zařízení se rekordy
+  // neberou jako součet, ale jako ten lepší.
+  rek?: Record<string, string[]>;
 };
 export type Zaznam = {
   hra: string;
@@ -33,10 +37,10 @@ export type Zaznam = {
 };
 
 const KLIC = 'hry_profil';
-const prazdny = (): Profil => ({ v: 1, skore: 0, her: 0, spravne: 0, odpovedi: 0, den: { posledni: '', serie: 0, nejdelsi: 0 }, hry: {}, objev: {}, sin: {} });
+export const prazdnyProfil = (): Profil => ({ v: 1, skore: 0, her: 0, spravne: 0, odpovedi: 0, den: { posledni: '', serie: 0, nejdelsi: 0 }, hry: {}, objev: {}, sin: {} });
 
 export function nactiProfil(): Profil {
-  let p = prazdny();
+  let p = prazdnyProfil();
   try {
     const s = localStorage.getItem(KLIC);
     if (s) p = { ...p, ...JSON.parse(s) };
@@ -50,10 +54,14 @@ export function nactiProfil(): Profil {
 }
 export function ulozProfil(p: Profil) {
   try { localStorage.setItem(KLIC, JSON.stringify(p)); } catch {}
+  oznamZmenu();
 }
 export function smazProfil() {
   try { localStorage.removeItem(KLIC); localStorage.removeItem('hra_vlajky_rekord'); } catch {}
+  oznamZmenu();
 }
+/** Dá vědět účtu (src/lib/ucet.ts), že se změnilo skóre a má ho uložit. Volá se po každém uložení výsledku. */
+export const oznamZmenu = () => { try { dispatchEvent(new Event('dc-skore')); } catch {} };
 
 const dnes = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 const vcera = () => { const d = new Date(); d.setDate(d.getDate() - 1); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -72,6 +80,7 @@ export function zapis(z: Zaznam): Zaznam {
   for (const [k, v] of Object.entries(z.cisla ?? {})) h[k] = (h[k] ?? 0) + v;
   z._predRekordy = {};
   for (const [k, v] of Object.entries(z.rekordy ?? {})) { z._predRekordy[k] = h[k]; if (!(h[k] >= v)) h[k] = v; }
+  if (z.rekordy) { const r = new Set((p.rek ??= {})[z.hra] ?? []); Object.keys(z.rekordy).forEach((k) => r.add(k)); p.rek[z.hra] = [...r]; }
   const o = new Set(p.objev[z.hra] ?? []);
   z._nove = (z.objev ?? []).filter((c) => !o.has(c));
   z._nove.forEach((c) => o.add(c));

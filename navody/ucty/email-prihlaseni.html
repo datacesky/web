@@ -1,0 +1,16 @@
+<!-- Šablona e-mailu s kódem. Supabase → Authentication → Emails → Templates:
+     vlož celé do „Confirm signup“ i do „Magic link“ (první dostane nový hráč, druhou ten, kdo už účet má).
+     Předmět u obou: Kód pro přihlášení do her na data.cesky -->
+<div style="margin:0;padding:24px 12px;background:#F2EDE3;font-family:Montserrat,Arial,Helvetica,sans-serif;color:#1B2A4A">
+  <div style="max-width:440px;margin:0 auto;background:#FFFFFF;border-radius:20px;padding:28px 24px;border:1px solid #E2D9C9">
+    <p style="margin:0 0 18px;font-size:22px;font-weight:900;letter-spacing:-0.02em">data<span style="color:#F08829">.cesky</span></p>
+    <p style="margin:0 0 6px;font-size:18px;font-weight:800">Kód pro přihlášení do her</p>
+    <p style="margin:0 0 18px;font-size:15px;line-height:1.55;color:#3A4763">Opiš ho na webu do okna přihlášení:</p>
+    <p style="margin:0 0 20px;padding:14px 0;border-radius:14px;background:#FDEBD8;text-align:center;font-size:32px;font-weight:900;letter-spacing:8px">{{ .Token }}</p>
+    <p style="margin:0 0 20px;font-size:15px;line-height:1.55;color:#3A4763">Nebo se přihlas jedním klepnutím:</p>
+    <p style="margin:0 0 22px;text-align:center"><a href="{{ .ConfirmationURL }}" style="display:inline-block;padding:13px 26px;border-radius:999px;background:#1B2A4A;color:#F2EDE3;font-size:15px;font-weight:800;text-decoration:none">Přihlásit se</a></p>
+    <p style="margin:0;font-size:13px;line-height:1.5;color:#56627A">Kód i odkaz platí jen chvíli a jen jednou. Když ses nepřihlašoval(a), e-mail klidně smaž, bez kódu se do účtu nikdo nedostane.</p>
+    <hr style="margin:22px 0;border:0;border-top:1px solid #E2D9C9">
+    <p style="margin:0;font-size:13px;line-height:1.5;color:#56627A"><b style="color:#1B2A4A">Sign-in code for the games on data.cesky:</b> enter the code above in the sign-in window, or use the button. If you did not try to sign in, just delete this email.</p>
+  </div>
+</div>

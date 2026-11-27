@@ -4,7 +4,8 @@
 // Výběr je deterministický podle data v pražském čase, takže mají všichni stejnou hru a nic se nemusí ukládat na server.
 // Body: správně 100, za rychlost až 100, za sérii správných odpovědí v řadě 25 až 100.
 // Do celkového skóre všech her (src/lib/hry.ts) jde dvacetina bodů, razítka v Datovém pase jsou „objevy“ hry top5.
-import { nactiProfil, zapis, uroven, cislo, sklonuj, zapniFullscreen, vypniFullscreen, jeFullscreen } from './hry';
+import { nactiProfil, zapis, uroven, cislo, sklonuj, zapniFullscreen, vypniFullscreen, jeFullscreen, oznamZmenu } from './hry';
+import { spustUcet } from './ucet';
 import { dnes, doPulnoci, odpocet } from './vyzva';
 import { zvuk, jeTicho, nastavTicho } from './zvuky';
 import { IC } from './top5-ilustrace';
@@ -434,6 +435,7 @@ export function spust(koren: HTMLElement, data: any) {
     const b = skore(), ok = G.kola.map((R, i) => G.ans[i] === R.win), z = Math.round(b / DO_SKORE);
     zapis({ hra: 'top5', skore: z, her: 1, spravne: ok.filter(Boolean).length, odpovedi: KOLA, cisla: { hry: 1, body: b }, rekordy: { rekord: b }, objev: G.raz });
     const r = vysledkyTop5(); r[DEN] = { b, ok, pts: G.pts, z, raz: G.raz, a: G.ans.slice(0, KOLA), br: G.br }; uloz(K_DNY, r); uloz(K_ROZEHRANA, null);
+    oznamZmenu(); // přihlášenému hráči se výsledek uloží i k účtu
   }
   function dalsi() {
     if (G.i < KOLA - 1) { G.i++; G.zobrazeno = skore(); ulozRozehranou(); prejdi('kolo'); return; }
@@ -555,5 +557,12 @@ export function spust(koren: HTMLElement, data: any) {
   const prvni = nactiDnesni();
   if (prvni !== 'start' && celaPref) nastavCelou(true, false);
   prejdi(prvni);
+  // Přihlášený hráč: výsledky se ukládají i k účtu (src/lib/ucet.ts). Když z jiného zařízení dorazí,
+  // že je dnešní hra odehraná, menu se přepne na výsledek.
+  spustUcet();
+  addEventListener('dc-skore-nacteno', () => {
+    if (G.faze !== 'start' || G.trenink) return;
+    prejdi(nactiDnesni());
+  });
   if (import.meta.env.DEV) (window as any).__top5 = { otazkyDne, G };
 }

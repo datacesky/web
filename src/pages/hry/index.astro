@@ -5,6 +5,9 @@ import { HRY } from '../../data/hry';
 import '../../styles/hry.css';
 import { t, odkaz } from '../../lib/jazyk';
 import { IC } from '../../lib/top5-ilustrace';
+import { web } from '../../data/web';
+
+const sUctem = !!(web.ucet.url && web.ucet.klic);
 
 const VEJIR = ['cz', 'jp', 'br'];
 // Vějíř karet u Pětiboje: tři ilustrace z otázek
@@ -23,12 +26,15 @@ const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132"
       <p class="perex">{t('Hry, ve kterých si ověříš, co víš o světě a o Česku. Body ze všech her se sčítají do tvého celkového skóre a s ním roste i tvoje úroveň.', 'Games that test what you know about the world and about Czechia. Points from all games add up to your total score, and your level grows with it.')}</p>
     </div>
 
-    <div class="hry-karta-profilu" data-profil aria-live="polite">
+    <div class="hry-karta-profilu">
+      <div class="hry-karta-profilu__obsah" data-profil aria-live="polite">
       <div class="hry-profil">
         <span class="hry-uroven" style="--p:0"><b>1</b></span>
         <span class="hry-profil__text"><b>{t('Turista', 'Tourist')}</b><small>{t('Zatím žádné body. Začni třeba Vlajkami světa.', 'No points yet. Start with World Flags, for example.')}</small><span class="hry-pruh"><i style="width:0%"></i></span></span>
         <span class="hry-profil__cislo"><b>0</b><small>{t('bodů', 'points')}</small></span>
       </div>
+      </div>
+      <div data-ucet hidden></div>
     </div>
 
     <div class="hry-seznam">
@@ -66,16 +72,31 @@ const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132"
       </div>
     </div>
 
+    {sUctem && (
+      <div class="sloupec hry-zebricek" data-zebricek style="gap: 0.8rem;">
+        <div class="hry-zebricek__hlava">
+          <h2 class="hry-nadpis">{t('Žebříček hráčů', 'Player leaderboard')}</h2>
+          <span class="drobne" data-zebricek-pocet></span>
+        </div>
+        <p class="drobne">{t('Celkové body ze všech her. Jsou v něm přihlášení hráči, kteří si zvolili přezdívku.', 'Total points from all games. It lists signed-in players who chose a nickname.')}</p>
+        <ol class="hry-sin" data-zebricek-seznam aria-live="polite"><li class="drobne">{t('Načítám žebříček…', 'Loading the leaderboard…')}</li></ol>
+        <button type="button" class="tlacitko tlacitko--male hry-zebricek__dalsi" data-zebricek-dalsi hidden></button>
+        <div class="hry-zebricek__vyzva" data-zebricek-vyzva></div>
+      </div>
+    )}
+
     <div class="sloupec hry-sin-obal" data-sin-obal hidden style="gap: 0.8rem;">
       <h2 class="hry-nadpis">{t('Síň slávy', 'Hall of fame')}</h2>
-      <p class="drobne">{t('Hráči deskové hry s vlastním jménem, seřazení podle výher. Platí pro tohle zařízení.', 'Board game players with their own names, ranked by wins. Applies to this device.')}</p>
+      <p class="drobne">{t('Hráči deskové hry s vlastním jménem, seřazení podle výher.', 'Board game players with their own names, ranked by wins.')} <span data-sin-plati>{t('Platí pro tohle zařízení.', 'Applies to this device.')}</span></p>
       <div class="hry-sin" data-sin></div>
     </div>
 
     <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="hry-t5-zare"><stop offset="0" stop-color="#F08829" stop-opacity=".55" /><stop offset="1" stop-color="#F08829" stop-opacity="0" /></radialGradient></defs></svg>
 
     <div class="hry-pata">
-      <p class="drobne">{t('Skóre se ukládá jen v tomhle prohlížeči, nikam se neposílá. Na jiném zařízení začínáš od nuly. Víc v', 'Your score is saved only in this browser and is not sent anywhere. On another device you start from zero. More under')} <a href={odkaz('/metodika/#soukromi')}>{t('soukromí', 'privacy')}</a>.</p>
+      <p class="drobne"><span data-pata-text>{sUctem
+        ? t('Skóre se ukládá v tomhle prohlížeči. Když se přihlásíš, uloží se i k účtu a budeš ho mít na všech zařízeních. Víc v', 'Your score is saved in this browser. If you sign in, it is also saved to your account and you have it on every device. More under')
+        : t('Skóre se ukládá jen v tomhle prohlížeči, nikam se neposílá. Na jiném zařízení začínáš od nuly. Víc v', 'Your score is saved only in this browser and is not sent anywhere. On another device you start from zero. More under')}</span> <a href={odkaz('/metodika/#soukromi')}>{t('soukromí', 'privacy')}</a>.</p>
       <button type="button" class="tlacitko tlacitko--male" data-smazat hidden>{t('Smazat skóre', 'Delete score')}</button>
     </div>
   </section>
@@ -142,6 +163,7 @@ const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132"
   .hry-brzy__ikona { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--plocha-2); color: var(--muted); margin-bottom: 0.2rem; }
   .hry-pata { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; justify-content: space-between; }
   .hry-pata .tlacitko { width: auto; }
+  .hry-karta-profilu__obsah { display: grid; gap: 1.1rem; }
 </style>
 
 <script>
@@ -150,6 +172,8 @@ const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132"
   import { HRY } from '../../data/hry';
   import { t } from '../../lib/jazyk';
   import { vysledekTop5, cisloHry, pocetRazitek } from '../../lib/top5';
+  import { spustUcet, stavUctu, naZmenuUctu, nactiZebricek, type RadekZebricku } from '../../lib/ucet';
+  import { vlozUcet, otevriPrihlaseni, otevriZebricek } from '../../lib/ucet-panel';
 
   const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
   const VSECH_STATU = 197;
@@ -212,8 +236,92 @@ const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132"
   addEventListener('pageshow', vyzva);
 
   document.querySelector('[data-smazat]')?.addEventListener('click', () => {
-    if (confirm(t('Smazat celkové skóre, úroveň, rekordy a síň slávy ve všech hrách? Vrátit to nejde.', 'Delete your total score, level, records and hall of fame in all games? It cannot be undone.'))) { smazProfil(); vykresli(); }
+    const ucet = stavUctu().prihlasen ? t(' Smaže se i v tvém účtu.', ' It is also deleted from your account.') : '';
+    if (confirm(t('Smazat celkové skóre, úroveň, rekordy a síň slávy ve všech hrách? Vrátit to nejde.', 'Delete your total score, level, records and hall of fame in all games? It cannot be undone.') + ucet)) { smazProfil(); vykresli(); }
   });
+
+  // Účet: řádek pod skóre a texty o tom, kde se skóre ukládá
+  function textyUctu() {
+    const s = stavUctu();
+    if (!s.zapnuto) return;
+    document.querySelector<HTMLElement>('[data-sin-plati]')!.textContent = s.prihlasen ? t('Platí pro tvůj účet.', 'Applies to your account.') : t('Platí pro tohle zařízení.', 'Applies to this device.');
+    document.querySelector<HTMLElement>('[data-pata-text]')!.textContent = s.prihlasen
+      ? t('Skóre se ukládá k tvému účtu, takže ho máš na všech zařízeních, kde se přihlásíš. Víc v', 'Your score is saved to your account, so you have it on every device where you sign in. More under')
+      : t('Skóre se ukládá v tomhle prohlížeči. Když se přihlásíš, uloží se i k účtu a budeš ho mít na všech zařízeních. Víc v', 'Your score is saved in this browser. If you sign in, it is also saved to your account and you have it on every device. More under');
+  }
+  spustUcet();
+  vlozUcet(document.querySelector<HTMLElement>('[data-ucet]')!, { tmave: true });
+  naZmenuUctu(textyUctu);
+  textyUctu();
+  // Skóre stažené z účtu (po přihlášení nebo z jiného zařízení)
+  addEventListener('dc-skore-nacteno', vykresli);
+
+  // Žebříček hráčů: prvních 10, tlačítkem až 50, a vlastní řádek, i když je hráč níž
+  const zeb = document.querySelector<HTMLElement>('[data-zebricek]');
+  if (zeb) {
+    const seznam = zeb.querySelector<HTMLElement>('[data-zebricek-seznam]')!;
+    const dalsi = zeb.querySelector<HTMLButtonElement>('[data-zebricek-dalsi]')!;
+    const vyzva = zeb.querySelector<HTMLElement>('[data-zebricek-vyzva]')!;
+    const PRVNICH = 10;
+    let radky: RadekZebricku[] = [];
+    let vse = false;
+    let chyba = false;
+    let klic = '';
+    let casovac: ReturnType<typeof setTimeout> | undefined;
+    const bodu = (n: number) => `${cislo(n)} ${sklonuj(n, 'bod', 'body', 'bodů', 'point', 'points')}`;
+
+    const radekHTML = (r: RadekZebricku) => {
+      const u = uroven(r.body);
+      return `<li class="hry-sin__radek${r.ja ? ' hry-zebricek__ja' : ''}" data-misto="${r.poradi}"><span class="hry-sin__misto">${r.poradi}.</span><span class="hry-sin__jmeno">${esc(r.prezdivka)}${r.ja ? `<span class="hry-zebricek__ty">${t('ty', 'you')}</span>` : ''}<small>${t('Úroveň', 'Level')} ${u.cislo} · ${esc(u.nazev)}</small></span><span class="hry-sin__cislo"><b>${cislo(r.body)}</b><small>${sklonuj(r.body, 'bod', 'body', 'bodů', 'point', 'points')}</small></span></li>`;
+    };
+
+    function vykresliZebricek() {
+      const s = stavUctu();
+      const celkem = radky[0]?.celkem ?? 0;
+      zeb.querySelector<HTMLElement>('[data-zebricek-pocet]')!.textContent = celkem ? `${cislo(celkem)} ${sklonuj(celkem, 'hráč', 'hráči', 'hráčů', 'player', 'players')}` : '';
+      // Server vrací nejlepších 50 a za nimi případně vlastní řádek hráče, který je níž
+      const hlavni = radky.slice(0, 50);
+      const ukazane = vse ? hlavni : hlavni.slice(0, PRVNICH);
+      const ja = radky.find((r) => r.ja);
+      const jaMimo = !!ja && !ukazane.includes(ja);
+      if (chyba) seznam.innerHTML = `<li class="drobne">${t('Žebříček se teď nepodařilo načíst.', 'The leaderboard could not be loaded right now.')}</li>`;
+      else if (!radky.length) seznam.innerHTML = `<li class="drobne">${t('Zatím tu nikdo není. Přidej se jako první!', 'Nobody here yet. Be the first!')}</li>`;
+      else seznam.innerHTML = ukazane.map(radekHTML).join('') + (jaMimo ? `<li class="hry-zebricek__mezera" aria-hidden="true">···</li>${radekHTML(ja!)}` : '');
+      dalsi.hidden = chyba || hlavni.length <= PRVNICH;
+      dalsi.textContent = vse ? t('Ukázat jen prvních 10', 'Show only the top 10') : t(`Ukázat prvních ${hlavni.length}`, `Show the top ${hlavni.length}`);
+
+      // Výzva pod žebříčkem podle toho, jestli je hráč přihlášený a v žebříčku
+      if (!s.prihlasen) vyzva.innerHTML = s.nacita ? '' : `<p>${t('Přihlas se, zvol si přezdívku a hraj o místo v žebříčku.', 'Sign in, pick a nickname and play for a place on the leaderboard.')}</p><button type="button" class="tlacitko tlacitko--male tlacitko--oranzovy" data-zeb="prihlasit">${t('Přihlásit se', 'Sign in')}</button>`;
+      else if (!s.vZebricku) vyzva.innerHTML = `<p>${t('Chceš být v žebříčku? Ostatní uvidí jen tvou přezdívku a body.', 'Want to be on the leaderboard? Others only see your nickname and points.')}</p><button type="button" class="tlacitko tlacitko--male tlacitko--oranzovy" data-zeb="pridat">${t('Přidat se', 'Join')}</button>`;
+      else if (s.skryty) vyzva.innerHTML = `<p>${t('Správce tě ze žebříčku skryl. Jestli jde o omyl, napiš na data.cesky@gmail.com.', 'The admin has hidden you from the leaderboard. If this is a mistake, write to data.cesky@gmail.com.')}</p>`;
+      else if (!ja) vyzva.innerHTML = `<p>${t(`Jsi v žebříčku jako ${esc(s.prezdivka)}. Ukážeš se v něm po první hře.`, `You're on the leaderboard as ${esc(s.prezdivka)}. You'll show up after your first game.`)}</p><button type="button" class="tlacitko tlacitko--male" data-zeb="pridat">${t('Změnit', 'Change')}</button>`;
+      else vyzva.innerHTML = `<p>${t(`Jsi ${ja.poradi}. z ${cislo(celkem)} s ${bodu(ja.body)}.`, `You're #${ja.poradi} of ${cislo(celkem)} with ${bodu(ja.body)}.`)}</p><button type="button" class="tlacitko tlacitko--male" data-zeb="pridat">${t('Upravit', 'Edit')}</button>`;
+    }
+
+    async function nacti() {
+      try { radky = await nactiZebricek(50); chyba = false; } catch { chyba = true; }
+      vykresliZebricek();
+    }
+    // Znovu načíst, když se změní přihlášení, přezdívka nebo se uloží skóre
+    function poZmeneUctu() {
+      const s = stavUctu();
+      if (s.nacita) return;
+      const novy = [s.prihlasen, s.vZebricku, s.prezdivka, s.skryty, s.ulozeno].join('|');
+      vykresliZebricek();
+      if (novy === klic) return;
+      klic = novy;
+      clearTimeout(casovac);
+      casovac = setTimeout(nacti, 250);
+    }
+    naZmenuUctu(poZmeneUctu);
+    poZmeneUctu();
+    dalsi.addEventListener('click', () => { vse = !vse; vykresliZebricek(); });
+    vyzva.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLElement>('[data-zeb]')?.dataset.zeb;
+      if (a === 'prihlasit') otevriPrihlaseni();
+      else if (a === 'pridat') otevriZebricek();
+    });
+  }
   // Při návratu tlačítkem Zpět z hry se stránka obnoví z mezipaměti, skóre se proto přepočítá
   addEventListener('pageshow', vykresli);
   vykresli();

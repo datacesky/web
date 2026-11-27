@@ -7,6 +7,7 @@ import MetodikaEn from '../components/MetodikaEn.astro';
 import { t, jeEn } from '../lib/jazyk';
 
 const EN = jeEn();
+const ucet = !!(web.ucet.url && web.ucet.klic); // účet ve hrách (navody/ucty)
 
 const vrstvy = SVET_VRSTVY.filter((v) => v.id !== 'epizody');
 ---
@@ -179,10 +180,28 @@ const vrstvy = SVET_VRSTVY.filter((v) => v.id !== 'epizody');
     <ul>
       <li><strong>Hlasování o dalším dílu:</strong> náhodné číslo a země, pro kterou jsi hlasoval(a), aby šlo o každém dílu hlasovat jen jednou. Číslo tě nijak neidentifikuje.</li>
       <li><strong>Můj kraj na Mapě Česka:</strong> který kraj sis vybral(a), aby ho mapa příště rovnou ukázala.</li>
-      <li><strong>Hry:</strong> nastavení hry a jména hráčů, vybrané kontinenty, jestli máš vypnutý zvuk a celou obrazovku, a tvoje dlouhodobé skóre: body, úroveň, rekordy, objevené státy, počet dní v řadě a síň slávy deskové hry (jména, výhry a body). Nic z toho se neposílá na server, skóre smažeš i tlačítkem Smazat skóre na stránce Hry.</li>
+      <li><strong>Hry:</strong> nastavení hry a jména hráčů, vybrané kontinenty, jestli máš vypnutý zvuk a celou obrazovku, a tvoje dlouhodobé skóre: body, úroveň, rekordy, objevené státy, počet dní v řadě a síň slávy deskové hry (jména, výhry a body). {ucet ? 'Bez přihlášení se nic z toho neposílá na server (jak funguje účet, je níže).' : 'Nic z toho se neposílá na server,'} {ucet ? 'Skóre' : 'skóre'} smažeš i tlačítkem Smazat skóre na stránce Hry.</li>
+      {ucet && <li><strong>Účet ve hrách:</strong> jen když se přihlásíš, a to přihlášení, aby tě web příště poznal, a stav ukládání skóre do účtu.</li>}
       <li><strong>Jazyk:</strong> jestli sis přepínačem vybral(a) češtinu, nebo angličtinu, aby se web příště otevřel v tom jazyce.</li>
     </ul>
     <p>Všechno smažeš tím, že v prohlížeči vymažeš data tohoto webu.</p>
+    {ucet && <>
+      <p id="ucet">
+        <strong>Účet ve hrách</strong> je dobrovolný, hry fungují i bez něj. Když se přihlásíš přes Google, nebo kódem poslaným na e-mail,
+        uloží se tvoje skóre k účtu a máš ho na všech zařízeních. U účtu je uložený e-mail (u přihlášení přes Google i jméno z Google účtu)
+        a herní data: body, úroveň, rekordy, objevené státy a razítka, síň slávy deskové hry a výsledky denních výzev a Pětiboje. K ničemu jinému se nepoužívají,
+        nikomu je nedávám a na e-mail ti nic jiného než kód pro přihlášení nepřijde.
+      </p>
+      <p>
+        Účet běží na službě Supabase se servery v EU (Frankfurt). Smažeš ho i se skóre tlačítkem Smazat účet na stránce Hry (v okně Účet).
+        S dotazy k údajům piš na <a href="mailto:data.cesky@gmail.com">data.cesky@gmail.com</a>.
+      </p>
+      <p>
+        <strong>Žebříček hráčů</strong> je taky dobrovolný. Když se do něj přidáš, uvidí kdokoli na webu tvou přezdívku, úroveň a body,
+        nic dalšího (ani e-mail, ani jméno z účtu). Odebereš se v okně Účet → Žebříček a se smazáním účtu zmizíš i ze žebříčku.
+        Nevhodné přezdívky a podezřelé skóre ze žebříčku skrývám.
+      </p>
+    </>}
     <p>
       <strong>Mapa supermarketů</strong> se tě na polohu zeptá, jen když klikneš na Najít nejbližší. Poloha se nikam neukládá a nejbližší prodejny
       spočítá přímo tvůj prohlížeč.{web.trasy && ' Kvůli času a vzdálenosti cesty pošle mapa polohu zaokrouhlenou asi na 10 m a polohy nejbližších prodejen přes server webu (Cloudflare) do Mapy.com.'}
@@ -192,10 +211,12 @@ const vrstvy = SVET_VRSTVY.filter((v) => v.id !== 'epizody');
       <li><strong>GitHub Pages</strong>, kde web běží. Jako každý server zpracovává tvou IP adresu, aby ti mohl stránku poslat.</li>
       <li><strong>Google</strong>, přes který běží hlasování (Apps Script a tabulka). Při načtení výsledků a při hlasování uvidí tvou IP adresu. Cookies ani adresa stránky se mu neposílají.</li>
       {web.goatcounter && <li><strong>GoatCounter</strong> měří návštěvnost bez cookies a bez ukládání čehokoli do prohlížeče. Vidí jen souhrnná čísla, ne jednotlivé lidi.</li>}
+      {ucet && <li><strong>Supabase</strong>, jen když jsi ve hrách přihlášený: vidí tvou IP adresu, e-mail a herní data. Služba, která posílá e-maily s kódem, uvidí tvou e-mailovou adresu.</li>}
+      {ucet && <li><strong>Google</strong>, když se přihlásíš přes Google: dozví se, že ses přihlásil(a) do her na data.cesky.</li>}
       <li><strong>OpenFreeMap</strong>, odkud se načítá podklad mapy supermarketů (ulice, řeky, názvy). Uvidí tvou IP adresu a kterou část mapy si prohlížíš. Cookies nepoužívá.</li>
       {web.trasy && <li><strong>Cloudflare a Mapy.com (Seznam.cz)</strong>, jen když na mapě supermarketů hledáš nejbližší prodejny: Cloudflare vidí tvou IP adresu, Mapy.com jen zaokrouhlenou polohu, ze které počítají trasu.</li>}
     </ul>
-    <p>Písma, vlajky, mapy i data grafů jsou uložené přímo na webu, nic dalšího se odjinud nenačítá. Jedinou výjimkou je podklad mapy supermarketů. Odkazy na Instagram, TikTok a Facebook jsou obyčejné odkazy, jejich obsah se sem nevkládá.</p>
+    <p>Písma, vlajky, mapy i data grafů jsou uložené přímo na webu, nic dalšího se odjinud nenačítá. Jedinou výjimkou je podklad mapy supermarketů{ucet && ' a spojení se Supabase, když jsi ve hrách přihlášený'}. Odkazy na Instagram, TikTok a Facebook jsou obyčejné odkazy, jejich obsah se sem nevkládá.</p>
 
     <h2 id="opravy">Opravy</h2>
     <p>

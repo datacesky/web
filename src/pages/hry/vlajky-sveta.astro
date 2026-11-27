@@ -573,7 +573,9 @@ import { t, odkaz } from '../../lib/jazyk';
 </style>
 
 <script>
-  import { nactiProfil, zapis, vrat, uroven, sinSlavy, smazProfil, cislo, sklonuj, klicJmena, zapniFullscreen, vypniFullscreen, jeFullscreen, type Zaznam, type Profil } from '../../lib/hry';
+  import { nactiProfil, zapis, vrat, uroven, sinSlavy, smazProfil, cislo, sklonuj, klicJmena, zapniFullscreen, vypniFullscreen, jeFullscreen, oznamZmenu, type Zaznam, type Profil } from '../../lib/hry';
+  import { spustUcet, stavUctu } from '../../lib/ucet';
+  import { vlozUcet } from '../../lib/ucet-panel';
   import { slepaMapa, type SlepaMapa, type StavStatu, type Box, type Okraje } from '../../lib/slepa-mapa';
   import { t, jeEn, odkaz } from '../../lib/jazyk';
   const EN = jeEn();
@@ -597,7 +599,7 @@ import { t, odkaz } from '../../lib/jazyk';
   const vyber = <T,>(a: T[]) => a[rnd(a.length)];
   const ulozeni = {
     get<T>(k: string, d: T): T { try { const v = localStorage.getItem('hra_vlajky_' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
-    set(k: string, v: unknown) { try { localStorage.setItem('hra_vlajky_' + k, JSON.stringify(v)); } catch {} },
+    set(k: string, v: unknown) { try { localStorage.setItem('hra_vlajky_' + k, JSON.stringify(v)); } catch {} if (k === 'mapaRekordy') oznamZmenu(); },
   };
 
   // Ikony (Tabler, obrys 24×24)
@@ -912,10 +914,18 @@ import { t, odkaz } from '../../lib/jazyk';
       <div class="hra-objev-mapa">${mapaObjevu(p)}</div>
       <div class="hra-kont-objev">${kont}</div>
       ${sin.length ? `<h3>${ik('trophy', 18)} ${t('Síň slávy deskové hry', 'Board game hall of fame')}</h3><div class="hry-sin">${sin.slice(0, 8).map((s, i) => `<div class="hry-sin__radek"><span class="hry-sin__misto">${i + 1}.</span><span class="hry-sin__jmeno">${esc(s.jmeno)}<small>${s.hry} ${sklonuj(s.hry, 'hra', 'hry', 'her', 'game', 'games')} · ${cislo(s.body)} ${sklonuj(s.body, 'bod', 'body', 'bodů', 'point', 'points')}</small></span><span class="hry-sin__cislo"><b>${s.vyhry}</b><small>${sklonuj(s.vyhry, 'výhra', 'výhry', 'výher', 'win', 'wins')}</small></span></div>`).join('')}</div>` : ''}
-      <p class="drobne" style="margin-top:1rem">${t('Skóre se ukládá jen v tomhle prohlížeči. Body ze všech her na webu se sčítají dohromady, celkový přehled je na stránce', 'Your score is saved only in this browser. Points from all games on the site add up; the overview is on the')} <a href="${odkaz('/hry/')}">${t('Hry', 'Games')}</a>${t('', ' page')}.</p>
+      <div data-ucet-okno style="margin-top:1.1rem"></div>
+      <p class="drobne" style="margin-top:1rem">${kdeSkore()} ${t('Body ze všech her na webu se sčítají dohromady, celkový přehled je na stránce', 'Points from all games on the site add up; the overview is on the')} <a href="${odkaz('/hry/')}">${t('Hry', 'Games')}</a>${t('', ' page')}.</p>
       <div class="hra-dva" style="margin-top:1rem"><button class="tlacitko" data-a="smazatSkore">${t('Smazat skóre', 'Delete score')}</button><button class="tlacitko tlacitko--plny" data-a="zavri">${t('Zavřít', 'Close')}</button></div></div>`);
+    vlozUcet($('[data-ucet-okno]', modal));
   };
-  AKCE.smazatSkore = () => otevri(`<div class="hra-okno" role="dialog" aria-modal="true" aria-label="${t('Smazat skóre', 'Delete score')}" style="text-align:center"><h2>${t('Smazat skóre?', 'Delete score?')}</h2><p>${t('Smaže se celkové skóre, úroveň, objevené státy, rekordy i síň slávy ve všech hrách. Vrátit to nejde.', 'This deletes your total score, level, discovered countries, records and hall of fame in all games. It cannot be undone.')}</p><div class="hra-dva" style="margin-top:1rem"><button class="tlacitko" data-a="statistiky">${t('Nechat', 'Keep')}</button><button class="tlacitko hra-tl-ne" data-a="smazatAno">${t('Smazat', 'Delete')}</button></div></div>`);
+  // Kde je skóre uložené (bez účtu jen v prohlížeči, s účtem i na serveru)
+  const kdeSkore = () => {
+    const s = stavUctu();
+    if (s.prihlasen) return t('Skóre se ukládá k tvému účtu.', 'Your score is saved to your account.');
+    return s.zapnuto ? t('Skóre se ukládá v tomhle prohlížeči, po přihlášení i k účtu.', 'Your score is saved in this browser, and to your account once you sign in.') : t('Skóre se ukládá jen v tomhle prohlížeči.', 'Your score is saved only in this browser.');
+  };
+  AKCE.smazatSkore = () => otevri(`<div class="hra-okno" role="dialog" aria-modal="true" aria-label="${t('Smazat skóre', 'Delete score')}" style="text-align:center"><h2>${t('Smazat skóre?', 'Delete score?')}</h2><p>${t('Smaže se celkové skóre, úroveň, objevené státy, rekordy i síň slávy ve všech hrách. Vrátit to nejde.', 'This deletes your total score, level, discovered countries, records and hall of fame in all games. It cannot be undone.')}${stavUctu().prihlasen ? t(' Smaže se i v tvém účtu.', ' It is also deleted from your account.') : ''}</p><div class="hra-dva" style="margin-top:1rem"><button class="tlacitko" data-a="statistiky">${t('Nechat', 'Keep')}</button><button class="tlacitko hra-tl-ne" data-a="smazatAno">${t('Smazat', 'Delete')}</button></div></div>`);
   AKCE.smazatAno = () => { smazProfil(); zavri(); menu(); toast(t('Skóre je smazané', 'Score deleted')); };
 
   function menu() {
@@ -1911,6 +1921,12 @@ import { t, odkaz } from '../../lib/jazyk';
       for (const k in MAPA.paths) defs += '<path id="hm' + k + '" d="' + MAPA.paths[k] + '"/>';
       document.querySelector('[data-hra-defs]')!.innerHTML = defs + '</g>';
       menu();
+      // Účet: skóre stažené z účtu (po přihlášení nebo z jiného zařízení) překreslí rozcestník a okno se statistikami
+      spustUcet();
+      addEventListener('dc-skore-nacteno', () => {
+        if (!modal.hidden && $('[data-ucet-okno]', modal)) AKCE.statistiky(koren, new Event('x'));
+        else if (modal.hidden && app.querySelector('.hra-menu')) menu();
+      });
       // Odkaz rovnou na slepou mapu: /hry/vlajky-sveta/#slepa-mapa
       const podleOdkazu = () => { if (location.hash === '#slepa-mapa') AKCE.slepaUvod(koren, new Event('x')); else if (location.hash === '#vyzva') AKCE.vyzva(koren, new Event('x')); };
       podleOdkazu();
