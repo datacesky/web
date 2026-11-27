@@ -1,4 +1,4 @@
-// Ilustrace ke hře Top 5 dne: jedna kresba ke každému tématu, kreslené na tmavomodrou kartu (viewBox 0 0 120 120).
+// Ilustrace ke hře Pětiboj: jedna kresba ke každému tématu, kreslené na tmavomodrou kartu (viewBox 0 0 120 120).
 // Barvy jsou pevné, protože karta je tmavá v obou režimech webu. Klíče používá src/data/top5-otazky.ts (pole ic).
 export const IC: Record<string, string> = {
 people: `<rect x="20" y="58" width="28" height="40" rx="14" fill="#E8B04B"/><circle cx="34" cy="46" r="9" fill="#E8B04B"/><rect x="72" y="58" width="28" height="40" rx="14" fill="#8FA7C4"/><circle cx="86" cy="46" r="9" fill="#8FA7C4"/><rect x="41" y="56" width="38" height="46" rx="19" fill="#F0882A"/><circle cx="60" cy="40" r="12.5" fill="#FFF6E6"/><rect x="49" y="60" width="6" height="18" rx="3" fill="#FFF6E6" opacity=".35"/>`,

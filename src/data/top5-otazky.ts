@@ -1,4 +1,4 @@
-// Obsah hry Top 5 dne (/hry/top-5-dne/). Čísla jsou v public/data/hra-top5.json, tady jsou texty otázek
+// Obsah hry Pětiboj (/hry/petiboj/, dřív Top 5 dne). Čísla jsou v public/data/hra-top5.json, tady jsou texty otázek
 // a ručně psané seznamy (hlavní města, značky, firmy, zajímavá čísla o Česku).
 // Hra si z toho každý den poskládá 5 otázek (src/lib/top5.ts), pro všechny stejných.
 //

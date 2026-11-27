@@ -3,7 +3,7 @@
 export type Novinka = { kapitola: 'svet' | 'zebricky' | 'evropa' | 'cesko'; href: string; obr: string; titul: string; text: string };
 
 export const noveNaWebu: Novinka[] = [
-  { kapitola: 'svet', href: '/hry/top-5-dne/', obr: '/nahledy/top5.webp', titul: 'Nová hra: Top 5 dne', text: 'Pět otázek denně, razítka do Datového pasu.' },
+  { kapitola: 'svet', href: '/hry/petiboj/', obr: '/nahledy/top5.webp', titul: 'Nová hra: Pětiboj', text: 'Pět disciplín denně, razítka do Datového pasu.' },
   { kapitola: 'svet', href: '/hry/', obr: '/nahledy/hra.webp', titul: 'Hry: Vlajky světa', text: 'Kostka, kartičky a nově slepá mapa.' },
   { kapitola: 'svet', href: '/svet/#v=konflikty', obr: '/nahledy/konflikty.webp', titul: 'Konflikty ve světě', text: 'Kdo s kým bojuje a od kdy, na glóbusu.' },
   { kapitola: 'svet', href: '/svet/#capi', obr: '/nahledy/capi.webp', titul: 'Cesta čápů do Afriky', text: 'Devět čápů z Česka se satelitní vysílačkou.' },

@@ -31,14 +31,14 @@ export const HRY: HraNaWebu[] = ([
   },
   {
     id: 'top5',
-    nazev: 'Top 5 dne',
-    href: '/hry/top-5-dne/',
-    popis: 'Každý den 5 otázek o světě, Evropě a Česku. Vybíráš z pěti možností, za rychlost a sérii jsou body navíc a správné odpovědi ti přinesou razítka do Datového pasu.',
+    nazev: 'Pětiboj',
+    href: '/hry/petiboj/',
+    popis: 'Každý den pět disciplín: data o světě a Česku, obrázky a mapy, čísla a značky. Vybíráš z pěti možností, za rychlost a sérii jsou body navíc a správné odpovědi ti přinesou razítka do Datového pasu.',
     rezimy: ['Denní hra', 'Obrázky a mapy', 'Hlavní města', 'Značky a firmy', 'Datový pas'],
     obr: '/nahledy/top5.webp',
     barva: '#1B2A4A',
     en: {
-      nazev: 'Top 5 of the day (in Czech)',
+      nazev: 'Pětiboj, daily pentathlon (in Czech)',
       popis: 'Five questions about the world, Europe and Czechia every day, pick one of five options. Speed and streaks earn bonus points, right answers earn stamps for your Data passport. Czech only.',
       rezimy: ['Daily game', 'Pictures and maps', 'Capitals', 'Brands and companies', 'Data passport'],
     },

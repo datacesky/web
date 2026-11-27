@@ -7,7 +7,7 @@ import { t, odkaz } from '../../lib/jazyk';
 import { IC } from '../../lib/top5-ilustrace';
 
 const VEJIR = ['cz', 'jp', 'br'];
-// Vějíř karet u Top 5 dne: tři ilustrace z otázek
+// Vějíř karet u Pětiboje: tři ilustrace z otázek
 const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132" aria-hidden="true"><circle cx="60" cy="62" r="58" fill="url(#hry-t5-zare)"/>${IC[k]}</svg>`);
 ---
 
@@ -86,7 +86,7 @@ const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132"
   .hry-nadpis { font-size: clamp(1.35rem, 2.4vw, 1.7rem); }
   .hry-seznam { display: grid; gap: 1rem; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
   @media (max-width: 760px) { .hry-seznam { grid-template-columns: minmax(0, 1fr); } }
-  /* Top 5 dne je nejnovější denní hra: nahoře přes celou šířku, pod ní Vlajky s denní výzvou */
+  /* Pětiboj je nejnovější denní hra: nahoře přes celou šířku, pod ní Vlajky s denní výzvou */
   .hry-hra--top5 { grid-column: 1 / -1; order: -1; }
   .hry-hra {
     position: relative; overflow: hidden; display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: center; gap: 1.5rem;

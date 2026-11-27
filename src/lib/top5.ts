@@ -1,10 +1,12 @@
-// Hra Top 5 dne (/hry/top-5-dne/): každý den 5 otázek, u každé se vybírá z 5 možností.
+// Hra Pětiboj (/hry/petiboj/, dřív Top 5 dne): každý den 5 otázek, u každé se vybírá z 5 možností.
+// Uvnitř se hra dál jmenuje top5 (id ve skóre, klíče v localStorage, semínko otázek), ať hráčům nic nezmizí.
 // Otázky se skládají z dat (public/data/hra-top5.json) a z textů v src/data/top5-otazky.ts.
 // Výběr je deterministický podle data v pražském čase, takže mají všichni stejnou hru a nic se nemusí ukládat na server.
 // Body: správně 100, za rychlost až 100, za sérii správných odpovědí v řadě 25 až 100.
 // Do celkového skóre všech her (src/lib/hry.ts) jde dvacetina bodů, razítka v Datovém pase jsou „objevy“ hry top5.
 import { nactiProfil, zapis, uroven, cislo, sklonuj, zapniFullscreen, vypniFullscreen, jeFullscreen } from './hry';
 import { dnes, doPulnoci, odpocet } from './vyzva';
+import { zvuk, jeTicho, nastavTicho } from './zvuky';
 import { IC } from './top5-ilustrace';
 import { TEMATA, HLAVNI_MESTA, MESTA_ZNACEK, ZNACKY_MESTA, ZNACKY_FIRMY, FAKTA, type Format } from '../data/top5-otazky';
 
@@ -21,11 +23,12 @@ export const cisloHry = (d: string) => denCislo(d) - denCislo(EPOCHA) + 1;
 const nacti = <T,>(k: string, d: T): T => { try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch { return d; } };
 const uloz = (k: string, v: unknown) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 
-/** Výsledek dne: b = body ve hře, ok = správně u jednotlivých otázek, z = kolik šlo do celkového skóre */
-export type VysledekDne = { b: number; ok: boolean[]; pts: number[]; z: number; raz?: string[] };
+/** Výsledek dne: b = body ve hře, ok = správně u jednotlivých otázek, z = kolik šlo do celkového skóre,
+ *  a = zvolené odpovědi (null = vypršel čas), br = z čeho se skládaly body; a a br jsou pro přehled otázek po dohrání */
+export type VysledekDne = { b: number; ok: boolean[]; pts: number[]; z: number; raz?: string[]; a?: (string | null)[]; br?: any[] };
 export const vysledkyTop5 = () => nacti<Record<string, VysledekDne>>(K_DNY, {});
 export const vysledekTop5 = (d: string) => vysledkyTop5()[d] ?? null;
-type Rozehrana = { datum: string; i: number; ans: (string | null)[]; pts: number[]; br: any[]; raz: string[] };
+type Rozehrana = { datum: string; i: number; ans: (string | null)[]; pts: number[]; br: any[]; raz: string[]; u?: number[] };
 export const rozehranaTop5 = (d: string) => { const r = nacti<Rozehrana | null>(K_ROZEHRANA, null); return r && r.datum === d ? r : null; };
 export function serieTop5() {
   const r = vysledkyTop5(); let n = 0, k = denCislo(dnes());
@@ -207,20 +210,59 @@ export const polozka = (id: string) => VSE[id];
 export const vsechnyRazitka = () => [...STATY, ...KRAJE];
 
 /* ---------- hra ---------- */
+// Obrazovky: start (menu hry), kolo (otázka), konec (výsledek), prehled (zpětný průchod otázkami s možnostmi).
+// Kolo, konec a přehled se vejdou na jednu obrazovku: velikosti se řídí výškou hry (jednotky cqh v CSS).
+type Faze = 'start' | 'kolo' | 'konec' | 'prehled';
+const IKONY: Record<string, string> = {
+  zpet: '<path d="M15 6l-6 6l6 6"/>',
+  dal: '<path d="M9 6l6 6l-6 6"/>',
+  vol: '<path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/>',
+  voloff: '<path d="M15 8a5 5 0 0 1 1.912 4.934m-1.377 2.602a5 5 0 0 1 -.535 .464"/><path d="M17.7 5a9 9 0 0 1 2.362 11.086m-1.676 2.299a9 9 0 0 1 -.686 .615"/><path d="M9.069 5.054l.431 -.554a.8 .8 0 0 1 1.5 .5v2m0 4v8a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l1.294 -1.664"/><path d="M3 3l18 18"/>',
+  celaZap: '<path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"/>',
+  celaVyp: '<path d="M9 4v5H4 M15 4v5h5 M9 20v-5H4 M15 20v-5h5"/>',
+  pas: '<path d="M6 3h11a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1z"/><path d="M12 8a3 3 0 1 0 0 6a3 3 0 1 0 0-6"/><path d="M9 17h6"/>',
+  zavrit: '<path d="M6 6l12 12 M18 6L6 18"/>',
+  sdilet: '<path d="M8 9h-1a2 2 0 0 0 -2 2v8a2 2 0 0 0 2 2h10a2 2 0 0 0 2 -2v-8a2 2 0 0 0 -2 -2h-1"/><path d="M12 14v-11"/><path d="M9 6l3 -3l3 3"/>',
+};
+const ik = (k: string, s = 20) => `<svg viewBox="0 0 24 24" width="${s}" height="${s}" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKONY[k]}</svg>`;
+
 export function spust(koren: HTMLElement, data: any) {
   pripravData(data);
   const app = koren.querySelector<HTMLElement>('[data-t5-app]')!;
   const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const DEN = dnes(), CISLO = cisloHry(DEN);
-  type Stav = { faze: 'start' | 'kolo' | 'konec'; kola: Otazka[]; i: number; ans: (string | null)[]; pts: number[]; br: any[]; raz: string[]; trenink: boolean; zobrazeno: number; t0: number; casovac: number; nove: string | null; zisk: number };
-  const G: Stav = { faze: 'start', kola: [], i: 0, ans: [], pts: [], br: [], raz: [], trenink: false, zobrazeno: 0, t0: 0, casovac: 0, nove: null, zisk: 0 };
+  type Stav = {
+    faze: Faze; kola: Otazka[]; i: number; ans: (string | null)[]; pts: number[]; br: any[]; raz: string[];
+    u: number[]; // kolik sekund z času na otázku už uplynulo (krok zpět do menu čas zastaví, po návratu běží dál)
+    trenink: boolean; zobrazeno: number; t0: number; casovac: number; nove: string | null; p: number; tik: number;
+  };
+  const G: Stav = { faze: 'start', kola: [], i: 0, ans: [], pts: [], br: [], raz: [], u: [], trenink: false, zobrazeno: 0, t0: 0, casovac: 0, nove: null, p: 0, tik: 0 };
   const skore = () => G.pts.reduce((a, b) => a + (b || 0), 0);
   const serieOtazek = (i: number) => { let n = 0; for (let j = i; j >= 0 && G.ans[j] === G.kola[j].win; j--) n++; return n; };
   const mamRazitko = (id: string) => (nactiProfil().objev.top5 ?? []).includes(id) || G.raz.includes(id);
   const $ = (s: string) => koren.querySelector<HTMLElement>(s);
+  const hotovaHra = () => G.ans.length >= KOLA && G.ans.every((x) => x !== undefined);
 
   function nova(trenink: boolean) {
-    Object.assign(G, { faze: 'start', kola: otazkyDne(trenink ? 'trenink-' + Date.now() : 'datacesky-top5-' + DEN), i: 0, ans: [], pts: [], br: [], raz: [], trenink, zobrazeno: 0, nove: null });
+    Object.assign(G, { faze: 'start', kola: otazkyDne(trenink ? 'trenink-' + Date.now() : 'datacesky-top5-' + DEN), i: 0, ans: [], pts: [], br: [], raz: [], u: [], trenink, zobrazeno: 0, nove: null, p: 0 });
+  }
+  /** Dnešní hra: hotová → výsledek, rozehraná → pokračuje u další otázky, jinak nová */
+  function nactiDnesni() {
+    nova(false);
+    const vysl = vysledekTop5(DEN), roz = rozehranaTop5(DEN);
+    if (vysl) {
+      G.pts = vysl.pts; G.br = vysl.br ?? []; G.raz = vysl.raz ?? [];
+      // starší výsledky si nepamatovaly, co hráč zvolil: u chybné odpovědi je pak „?“
+      G.kola.forEach((R, i) => { G.ans[i] = vysl.a ? vysl.a[i] : vysl.ok[i] ? R.win : '?'; });
+      G.i = KOLA - 1; G.zobrazeno = skore();
+      return 'konec' as Faze;
+    }
+    if (roz) {
+      Object.assign(G, { ans: roz.ans, pts: roz.pts, br: roz.br, raz: roz.raz ?? [], u: roz.u ?? [] });
+      G.i = Math.min(roz.ans.length, KOLA - 1);
+      G.zobrazeno = skore();
+    }
+    return 'start' as Faze;
   }
 
   /* celá obrazovka: na telefonu rovnou při startu, jinak tlačítkem */
@@ -229,55 +271,110 @@ export function spust(koren: HTMLElement, data: any) {
   function nastavCelou(on: boolean, api = true) {
     cela = on; koren.classList.toggle('cela', on); document.documentElement.classList.toggle('hry-cela', on);
     if (on && api) zapniFullscreen();
-    if (!on) { vypniFullscreen(); requestAnimationFrame(() => koren.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior })); }
-    koren.querySelectorAll<HTMLElement>('[data-a="cela"]').forEach((b) => { b.setAttribute('aria-pressed', String(on)); b.innerHTML = ikCela(on); b.setAttribute('aria-label', on ? 'Ukončit celou obrazovku' : 'Hra na celou obrazovku'); });
+    if (!on) vypniFullscreen();
+    koren.querySelectorAll<HTMLElement>('[data-a="cela"]').forEach((b) => { b.setAttribute('aria-pressed', String(on)); b.innerHTML = ik(on ? 'celaVyp' : 'celaZap', 19); b.setAttribute('aria-label', on ? 'Ukončit celou obrazovku' : 'Hra na celou obrazovku'); });
   }
-  const ikCela = (on: boolean) => `<svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${on ? 'M9 4v5H4 M15 4v5h5 M9 20v-5H4 M15 20v-5h5' : 'M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5'}"/></svg>`;
   const zmenaFs = () => { if (jeFullscreen()) apiCela = true; else if (apiCela) { apiCela = false; if (cela) nastavCelou(false, false); } };
   document.addEventListener('fullscreenchange', zmenaFs);
   document.addEventListener('webkitfullscreenchange', zmenaFs);
 
   function ulozRozehranou() {
-    if (G.trenink) return;
-    uloz(K_ROZEHRANA, { datum: DEN, i: G.i, ans: G.ans, pts: G.pts, br: G.br, raz: G.raz });
+    if (G.trenink || hotovaHra()) return;
+    uloz(K_ROZEHRANA, { datum: DEN, i: G.i, ans: G.ans, pts: G.pts, br: G.br, raz: G.raz, u: G.u });
+  }
+  /** Zastaví čas u rozehrané otázky (krok zpět do menu, odchod ze stránky) */
+  function zastavCas() {
+    clearInterval(G.casovac);
+    if (G.faze === 'kolo' && G.ans[G.i] === undefined && G.t0) { G.u[G.i] = Math.min(CAS - 0.5, (performance.now() - G.t0) / 1000); G.t0 = 0; ulozRozehranou(); }
+  }
+  addEventListener('pagehide', zastavCas);
+
+  /** Přepne obrazovku. Mimo celou obrazovku se hra při hraní vejde pod hlavičku webu (třída hraje). */
+  function prejdi(f: Faze) {
+    zastavCas();
+    G.faze = f;
+    koren.classList.toggle('hraje', f !== 'start');
+    clearInterval(G.casovac);
+    ({ start: kresliStart, kolo: kresliKolo, konec: kresliKonec, prehled: kresliPrehled })[f]();
+    app.scrollTop = 0;
+    if (!cela) requestAnimationFrame(() => {
+      const r = koren.getBoundingClientRect(), h = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hlavicka-vyska')) || 64;
+      if (f !== 'start' ? Math.abs(r.top - h) > 24 : r.top < 0) scrollTo({ top: scrollY + r.top - (f !== 'start' ? h : h + 8), behavior: RM ? 'auto' : 'smooth' });
+    });
   }
 
-  const vykresli = () => { clearInterval(G.casovac); ({ start: kresliStart, kolo: kresliKolo, konec: kresliKonec })[G.faze](); };
+  /* ---------- společné kousky obrazovek ---------- */
+  const tlZpet = (popis: string) => `<button class="t5-kulate" data-a="zpet" aria-label="${popis}" title="${popis}">${ik('zpet', 21)}</button>`;
+  const tlZvuk = () => `<button class="t5-kulate" data-a="zvuk" aria-pressed="${!jeTicho()}" aria-label="${jeTicho() ? 'Zapnout zvuk' : 'Vypnout zvuk'}">${ik(jeTicho() ? 'voloff' : 'vol', 19)}</button>`;
+  const tlCela = () => `<button class="t5-kulate t5-kulate--cela" data-a="cela" aria-pressed="${cela}" aria-label="${cela ? 'Ukončit celou obrazovku' : 'Hra na celou obrazovku'}">${ik(cela ? 'celaVyp' : 'celaZap', 19)}</button>`;
+  const stavTecky = (R: Otazka, i: number) => (G.ans[i] === undefined ? '' : G.ans[i] === R.win ? 'w' : 'l');
+  const tecky = (cur: number, klik = false) => `<div class="t5-tecky">${G.kola.map((R, i) => klik
+    ? `<button class="${stavTecky(R, i)} ${i === cur ? 'cur' : ''}" data-a="prehled" data-i="${i}" aria-label="Otázka ${i + 1}"${i === cur ? ' aria-current="true"' : ''}></button>`
+    : `<i class="${stavTecky(R, i)} ${i === cur ? 'cur' : ''}"></i>`).join('')}</div>`;
+  const spravnaOdpoved = (Q: Otazka) => Q.opts.find((o) => o.id === Q.win)!.label.replace(/^asi /, '');
 
+  /** Karta s otázkou a pět možností. Po odpovědi (i v přehledu) ukáže hodnoty, správnou a tvoji volbu. */
+  function otazka(i: number, hotovo: boolean, prehled = false) {
+    const Q = G.kola[i], volba = G.ans[i], ok = volba === Q.win;
+    const st = (o: Moznost) => (!hotovo ? '' : o.id === Q.win ? 'win' : o.id === volba ? 'bad' : '');
+    const telo = Q.kind === 'dlazdice'
+      ? `<div class="t5-dlazdice ${hotovo ? 'done' : ''}" data-moznosti>${Q.opts.map((o, k) => `<button class="t5-dl ${st(o)} ${hotovo && !st(o) ? 'dim' : ''}" data-id="${o.id}" ${hotovo ? 'disabled' : ''} aria-label="${hotovo ? o.label : `Možnost ${k + 1}`}">${o.img}<span class="tl">${hotovo ? o.label : ''}</span>${prehled && o.id === volba && !ok ? '<span class="t5-tvoje">tvoje</span>' : ''}</button>`).join('')}</div>`
+      : `<div class="t5-moznosti ${hotovo ? 'done' : ''}" data-moznosti>${Q.opts.map((o) => `<button class="t5-m ${o.img ? '' : 'ni'} ${st(o)}" data-id="${o.id}" ${hotovo ? 'disabled' : ''}><span class="fill" style="width:${hotovo && Q.bars ? o.bar!.toFixed(1) : 0}%"></span>${o.img || ''}<span class="on">${o.label}${prehled && o.id === volba && !ok ? ' <small class="t5-tvoje">tvoje</small>' : ''}</span><span class="ov">${o.val || ''}</span></button>`).join('')}</div>`;
+    const it = hotovo && ok && Q.raz ? VSE[Q.raz] : null;
+    const sub = !it ? Q.sub
+      : prehled ? `Razítko: ${it.n}`
+      : G.nove === it.id ? `Nové razítko do pasu: <b>${it.n}</b>` : G.trenink ? 'Trénink: razítko se nepřipisuje' : `${it.n} už v pasu máš`;
+    const karta = `<div class="t5-karta ${it ? 'ma-raz' : ''}">${KARTA_VRST}${obrazek(Q.pic)}${it ? `<div class="t5-karta__raz ${G.nove === it.id && !prehled ? 'nove' : ''}">${razitko(it, false, -8)}</div>` : ''}<div class="t5-karta__text"><span class="t5-tag">${Q.tag} · ${i + 1}/${KOLA}${G.trenink ? ' · trénink' : ''}</span><div class="t5-otazka">${Q.q}</div><div class="t5-sub">${sub}</div></div><div class="t5-cas"><i data-cas style="width:${hotovo ? 0 : 100}%"></i></div></div>`;
+    return { karta, telo };
+  }
+  /** Body za otázku po odpovědi: velké číslo a z čeho se skládá */
+  function vysledekOtazky(i: number) {
+    const Q = G.kola[i], volba = G.ans[i], ok = volba === Q.win, b = G.br[i] || {};
+    const zdroj = [Q.exact ? `Přesně ${Q.exact}` : '', Q.src ? `Zdroj: ${Q.src}` : ''].filter(Boolean).join(' · ');
+    const radek = ok
+      ? `<span class="t5-celkem">+${cislo(G.pts[i] || 0)}</span><span class="t5-rozpad">${b.zaklad != null ? `+${b.zaklad} správně · +${b.rychlost} rychlost${b.serie ? ` · +${b.serie} série ${b.n}×` : ''}` : 'Správně'}</span>`
+      : `<span class="t5-celkem t5-celkem--ne">${volba === null ? 'Čas vypršel' : 'Vedle'} +0</span><span class="t5-rozpad">Správně: <b>${spravnaOdpoved(Q)}</b></span>`;
+    return `<div class="t5-vysledek">${radek}</div><div class="t5-zdroj">${zdroj || '&nbsp;'}</div>`;
+  }
+
+  /* ---------- start (menu hry) ---------- */
   function kresliStart() {
     const p = nactiProfil(), u = uroven(p.skore), maRaz = (p.objev.top5 ?? []).length;
-    const r = mulberry(seminko('hero' + DEN)), hrdinove = zamichej(STATY, r).slice(0, 3), poz = [[58, -4, -12], [74, 34, 10], [50, 46, 4]];
-    const roz = !G.trenink && rozehranaTop5(DEN);
-    app.innerHTML = `<div class="t5-start"><div class="t5-karta">${KARTA_VRST}<div class="t5-start__obsah"><div class="t5-start__razitka" aria-hidden="true">${hrdinove.map((it, i) => razitko(it, false, poz[i][2], `left:${poz[i][0]}%;top:${poz[i][1]}px;`)).join('')}<h2>Top 5<br><span>dne</span></h2></div><p>Pět otázek, vždycky ťukneš na jednu z pěti možností. Rychlost a série správných odpovědí přidávají body.</p></div></div>
-      <button class="t5-btn t5-btn--hlavni t5-start__hraj" data-a="hraj">${G.trenink ? 'Hrát trénink' : roz ? 'Pokračovat' : 'Hrát'}</button>
-      <div class="t5-dnes" aria-label="Dnešní otázky">${G.kola.map((Q) => `<div>${mini(Q.ic)}<span>${Q.tag.split(' · ')[0]}</span></div>`).join('')}</div>
-      <div class="t5-cisla"><div><b>#${CISLO}</b><span>${G.trenink ? 'trénink' : 'dnešní hra'}</span></div><div><b>${maRaz}/${pocetRazitek()}</b><span>razítek v pasu</span></div><div><b>${u.nazev}</b><span>úroveň ${u.cislo} na webu</span></div></div>
-      <p class="t5-jak">Za správnou odpověď dostaneš razítko státu nebo kraje do Datového pasu. Body se ti připíšou i do celkového skóre všech her.</p></div>`;
+    const r = mulberry(seminko('hero' + DEN)), hrdinove = zamichej(STATY, r).slice(0, 3), poz = [[38, 4, -12], [56, -2, 8], [74, 6, -4]];
+    const dnesHotovo = !!vysledekTop5(DEN), rozehrano = (G.ans.length > 0 || (G.u[G.i] ?? 0) > 0) && !hotovaHra();
+    const tlacitka = G.trenink
+      ? `<button class="t5-btn t5-btn--hlavni" data-a="hraj">${rozehrano ? `Pokračovat v tréninku · ${G.i + 1}/${KOLA}` : hotovaHra() ? 'Další trénink' : 'Hrát trénink'}</button>${dnesHotovo ? '<button class="t5-btn t5-btn--obrys" data-a="dnesni">Dnešní výsledek</button>' : ''}`
+      : dnesHotovo
+        ? `<button class="t5-btn t5-btn--hlavni" data-a="vysledek">Dnešní výsledek</button><button class="t5-btn t5-btn--obrys" data-a="trenink">Trénink</button>`
+        : `<button class="t5-btn t5-btn--hlavni" data-a="hraj">${rozehrano ? `Pokračovat · otázka ${G.i + 1} z ${KOLA}` : 'Hrát'}</button>`;
+    app.innerHTML = `<div class="t5-obr t5-obr--start"><div class="t5-karta t5-start__karta">${KARTA_VRST}<div class="t5-start__obsah"><div class="t5-start__razitka" aria-hidden="true">${hrdinove.map((it, i) => razitko(it, false, poz[i][2], `left:${poz[i][0]}%;top:${poz[i][1]}px;`)).join('')}</div><h2>Pětiboj</h2><p>Pět disciplín denně: svět, Česko, obrázky, čísla a značky. Vždy vybíráš z pěti možností, rychlost a série přidávají body.</p></div></div>
+      <div class="t5-start__tlacitka">${tlacitka}</div>
+      <div class="t5-dnes" aria-label="Dnešní disciplíny">${G.kola.map((Q, i) => `<div class="${stavTecky(Q, i)}">${mini(Q.ic)}<span>${Q.tag.split(' · ')[0]}</span></div>`).join('')}</div>
+      <div class="t5-cisla"><div><b>#${CISLO}</b><span>${G.trenink ? 'trénink' : 'dnešní hra'}</span></div><div><b>${maRaz}/${pocetRazitek()}</b><span>razítek v pasu</span></div><div><b>${u.nazev}</b><span>úroveň ${u.cislo}</span></div></div>
+      <p class="t5-jak">Za správnou odpověď dostaneš razítko státu nebo kraje do Datového pasu. Body se připíšou i do celkového skóre všech her. Nová hra každý den o půlnoci.</p></div>`;
   }
 
+  /* ---------- kolo ---------- */
   function kresliKolo() {
-    const Q = G.kola[G.i], hotovo = G.ans[G.i] !== undefined, ok = G.ans[G.i] === Q.win, b = G.br[G.i] || {};
-    const tecky = G.kola.map((R, i) => `<i class="${G.ans[i] === undefined ? '' : G.ans[i] === R.win ? 'w' : 'l'} ${i === G.i ? 'cur' : ''}"></i>`).join('');
-    const st = (o: Moznost) => (!hotovo ? '' : o.id === Q.win ? 'win' : o.id === G.ans[G.i] ? 'bad' : '');
-    const telo = Q.kind === 'dlazdice'
-      ? `<div class="t5-dlazdice ${hotovo ? 'done' : ''}" data-moznosti>${Q.opts.map((o) => `<button class="t5-dl ${st(o)} ${hotovo && !st(o) ? 'dim' : ''}" data-id="${o.id}" ${hotovo ? 'disabled' : ''} aria-label="Možnost">${o.img}<span class="tl">${hotovo ? o.label : ''}</span></button>`).join('')}</div>`
-      : `<div class="t5-moznosti ${hotovo ? 'done' : ''}" data-moznosti>${Q.opts.map((o) => `<button class="t5-m ${o.img ? '' : 'ni'} ${st(o)}" data-id="${o.id}" ${hotovo ? 'disabled' : ''}><span class="fill" style="width:${hotovo && Q.bars ? o.bar!.toFixed(1) : 0}%"></span>${o.img || ''}<span class="on">${o.label}</span><span class="ov">${o.val || ''}</span></button>`).join('')}</div>`;
-    const it = Q.raz ? VSE[Q.raz] : null;
-    const spravne = Q.opts.find((o) => o.id === Q.win)!.label.replace(/^asi /, '');
-    const chipy = !hotovo ? '' : ok
-      ? `<span class="t5-chip" style="animation-delay:.1s">Správně <b>+${b.zaklad}</b></span><span class="t5-chip" style="animation-delay:.25s">Rychlost <b>+${b.rychlost}</b></span>${b.serie ? `<span class="t5-chip" style="animation-delay:.4s">Série ${b.n}× <b>+${b.serie}</b></span>` : ''}<span class="t5-chip t5-chip--celkem" style="animation-delay:.55s">Celkem <b>+${b.zaklad + b.rychlost + b.serie}</b></span>`
-      : `<span class="t5-chip t5-chip--ne">${G.ans[G.i] === null ? 'Čas vypršel' : 'Vedle'} · <b>+0</b></span><span class="t5-chip" style="animation-delay:.15s">Správně: <b>${spravne}</b></span>`;
-    app.innerHTML = `<div class="t5-lista"><div class="t5-tecky">${tecky}</div><div class="t5-lista__vpravo"><div class="t5-pill" data-pill><i></i><span data-skore>${cislo(G.zobrazeno)}</span>${NB}b.</div><button class="t5-kulate" data-a="cela" aria-pressed="${cela}" aria-label="${cela ? 'Ukončit celou obrazovku' : 'Hra na celou obrazovku'}">${ikCela(cela)}</button></div></div>
-      <div class="t5-karta">${KARTA_VRST}${obrazek(Q.pic)}<div class="t5-karta__text"><span class="t5-tag">${Q.tag} · ${G.i + 1}/${KOLA}${G.trenink ? ' · trénink' : ''}</span><div class="t5-otazka">${Q.q}</div><div class="t5-sub">${Q.sub}</div></div><div class="t5-cas"><i data-cas style="width:${hotovo ? 0 : 100}%"></i></div></div>
-      ${telo}
-      ${hotovo ? `<div class="t5-po"><div class="t5-chipy">${chipy}${Q.exact ? `<span class="t5-chip" style="animation-delay:.7s">Přesně <b>${Q.exact}</b></span>` : ''}</div>${Q.src ? `<div class="t5-zdroj">Zdroj: ${Q.src}</div>` : ''}
-      ${ok && it ? `<div class="t5-zisk">${razitko(it)}<span>${G.nove === it.id ? `Nové razítko do pasu: <b>${it.n}</b>` : G.trenink ? 'Trénink: razítko se nepřipisuje' : `${it.n} už v pasu máš`}</span></div>` : ''}
-      <button class="t5-btn" data-a="dalsi">${G.i < KOLA - 1 ? 'Další otázka' : 'Výsledek'}</button></div>` : ''}`;
+    const hotovo = G.ans[G.i] !== undefined;
+    const { karta, telo } = otazka(G.i, hotovo);
+    const zbyva = Math.max(0.5, CAS - (G.u[G.i] || 0));
+    const spodek = hotovo
+      ? `${vysledekOtazky(G.i)}<button class="t5-btn" data-a="dalsi">${G.i < KOLA - 1 ? 'Další otázka' : 'Výsledek'}${ik('dal', 20)}</button>`
+      : `<p class="t5-napoveda"><b data-sekundy>${Math.ceil(zbyva)}</b> s<span> · ťukni na jednu z pěti možností</span><span class="t5-klavesy"> · klávesy 1–5</span></p>`;
+    app.innerHTML = `<div class="t5-obr t5-obr--kolo"><div class="t5-lista">${tlZpet('Zpět do menu hry')}${tecky(G.i)}<div class="t5-lista__vpravo"><div class="t5-pill" data-pill><i></i><span data-skore>${cislo(G.zobrazeno)}</span>${NB}b.</div>${tlZvuk()}${tlCela()}</div></div>
+      <div class="t5-stred">${karta}${telo}<div class="t5-spodek ${hotovo ? 'po' : ''}">${spodek}</div></div></div>`;
     if (hotovo) return;
-    G.t0 = performance.now();
-    const bar = $('[data-cas]')!;
-    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = `width ${CAS}s linear`; bar.style.width = '0%'; }));
-    G.casovac = window.setInterval(() => { if ((performance.now() - G.t0) / 1000 >= CAS) odpovez(null); }, 100);
+    G.t0 = performance.now() - (G.u[G.i] || 0) * 1000;
+    G.tik = Math.ceil(zbyva);
+    const bar = $('[data-cas]')!, sek = $('[data-sekundy]');
+    bar.style.width = `${(zbyva / CAS) * 100}%`;
+    requestAnimationFrame(() => requestAnimationFrame(() => { bar.style.transition = `width ${zbyva}s linear`; bar.style.width = '0%'; }));
+    G.casovac = window.setInterval(() => {
+      const zb = CAS - (performance.now() - G.t0) / 1000, cele = Math.max(0, Math.ceil(zb));
+      if (cele !== G.tik) { G.tik = cele; if (sek) sek.textContent = String(cele); if (cele <= 3 && cele > 0) { zvuk('tik'); sek?.parentElement?.classList.add('dochazi'); } }
+      if (zb <= 0) odpovez(null);
+    }, 100);
   }
 
   const pocitej = (el: HTMLElement | null, od: number, kam: number, ms: number) => {
@@ -287,13 +384,13 @@ export function spust(koren: HTMLElement, data: any) {
     const krok = (now: number) => { const p = Math.min(1, (now - t0) / ms), e = 1 - (1 - p) ** 3; el.textContent = cislo(Math.round(od + (kam - od) * e)); if (p < 1) requestAnimationFrame(krok); };
     requestAnimationFrame(krok);
   };
-  const konfety = (el?: HTMLElement) => {
+  const konfety = (el?: HTMLElement, n = 18) => {
     if (RM || !el) return;
     const r = el.getBoundingClientRect(), cx = r.left + r.width * 0.4, cy = r.top + r.height / 2, barvy = ['#F08829', '#E8B04B', '#1B2A4A', '#E0664F', '#8FA7C4'];
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < n; i++) {
       const d = document.createElement('i'); d.className = 't5-konfeta'; d.style.left = cx + 'px'; d.style.top = cy + 'px'; d.style.background = barvy[i % barvy.length]; document.body.appendChild(d);
-      const a = Math.random() * Math.PI * 2, dist = 50 + Math.random() * 90;
-      d.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * dist}px,${Math.sin(a) * dist - 30}px) rotate(${Math.random() * 400}deg)`, opacity: 0 }], { duration: 700 + Math.random() * 400, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => d.remove();
+      const a = Math.random() * Math.PI * 2, dist = 50 + Math.random() * (n > 20 ? 160 : 90);
+      d.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${Math.cos(a) * dist}px,${Math.sin(a) * dist - 30}px) rotate(${Math.random() * 400}deg)`, opacity: 0 }], { duration: 700 + Math.random() * 500, easing: 'cubic-bezier(.2,.7,.3,1)' }).onfinish = () => d.remove();
     }
   };
   const letiBody = (z: HTMLElement | undefined, body: number, hotovo: () => void) => {
@@ -310,11 +407,15 @@ export function spust(koren: HTMLElement, data: any) {
     if (G.faze !== 'kolo' || G.ans[G.i] !== undefined) return;
     clearInterval(G.casovac);
     const Q = G.kola[G.i], s = (performance.now() - G.t0) / 1000, ok = id === Q.win;
-    G.ans[G.i] = id; G.nove = null;
-    if (ok) { const n = serieOtazek(G.i), b = { zaklad: 100, rychlost: Math.round((100 * Math.max(0, CAS - s)) / CAS), n, serie: n >= 2 ? Math.min(100, 25 * (n - 1)) : 0 }; G.br[G.i] = b; G.pts[G.i] = b.zaklad + b.rychlost + b.serie; }
+    G.ans[G.i] = id; G.nove = null; G.t0 = 0;
+    let n = 0;
+    if (ok) { n = serieOtazek(G.i); const b = { zaklad: 100, rychlost: Math.round((100 * Math.max(0, CAS - s)) / CAS), n, serie: n >= 2 ? Math.min(100, 25 * (n - 1)) : 0 }; G.br[G.i] = b; G.pts[G.i] = b.zaklad + b.rychlost + b.serie; }
     else { G.br[G.i] = {}; G.pts[G.i] = 0; }
     if (ok && !G.trenink && Q.raz && !mamRazitko(Q.raz)) { G.raz.push(Q.raz); G.nove = Q.raz; }
     ulozRozehranou();
+    if (hotovaHra()) ulozVysledek();
+    zvuk(ok ? 'ano' : id === null ? 'cas' : 'ne', n);
+    if (G.nove) setTimeout(() => zvuk('razitko'), RM ? 0 : 520);
     const pred = G.zobrazeno;
     kresliKolo();
     const o = $('[data-moznosti]')!;
@@ -322,72 +423,137 @@ export function spust(koren: HTMLElement, data: any) {
     o.querySelectorAll<HTMLElement>('.fill').forEach((f) => { const w = f.style.width; f.style.width = '0'; requestAnimationFrame(() => requestAnimationFrame(() => { f.style.width = w; })); });
     requestAnimationFrame(() => o.classList.add('done'));
     const vEl = [...o.children].find((c) => (c as HTMLElement).dataset.id === Q.win) as HTMLElement | undefined;
-    if (ok) { konfety(vEl); letiBody(vEl, G.pts[G.i], () => { G.zobrazeno = skore(); pocitej($('[data-skore]'), pred, G.zobrazeno, 600); const p = $('[data-pill]'); if (p) { p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); } }); }
+    if (ok) { konfety(vEl); letiBody(vEl, G.pts[G.i], () => { zvuk('mince'); G.zobrazeno = skore(); pocitej($('[data-skore]'), pred, G.zobrazeno, 600); const p = $('[data-pill]'); if (p) { p.classList.remove('bump'); void p.offsetWidth; p.classList.add('bump'); } }); }
     else G.zobrazeno = skore();
+    ($('[data-a="dalsi"]') as HTMLElement | null)?.focus({ preventScroll: true });
   }
 
+  /** Po poslední odpovědi se výsledek uloží hned (i kdyby hráč stránku zavřel dřív, než klikne na Výsledek) */
+  function ulozVysledek() {
+    if (G.trenink || vysledekTop5(DEN)) return;
+    const b = skore(), ok = G.kola.map((R, i) => G.ans[i] === R.win), z = Math.round(b / DO_SKORE);
+    zapis({ hra: 'top5', skore: z, her: 1, spravne: ok.filter(Boolean).length, odpovedi: KOLA, cisla: { hry: 1, body: b }, rekordy: { rekord: b }, objev: G.raz });
+    const r = vysledkyTop5(); r[DEN] = { b, ok, pts: G.pts, z, raz: G.raz, a: G.ans.slice(0, KOLA), br: G.br }; uloz(K_DNY, r); uloz(K_ROZEHRANA, null);
+  }
   function dalsi() {
-    if (G.i < KOLA - 1) { G.i++; G.zobrazeno = skore(); ulozRozehranou(); vykresli(); app.scrollTop = 0; if (!cela) koren.scrollIntoView({ block: 'start', behavior: 'smooth' }); return; }
-    G.faze = 'konec';
-    if (!G.trenink && !vysledekTop5(DEN)) {
-      const b = skore(), ok = G.kola.map((R, i) => G.ans[i] === R.win), z = Math.round(b / DO_SKORE);
-      zapis({ hra: 'top5', skore: z, her: 1, spravne: ok.filter(Boolean).length, odpovedi: KOLA, cisla: { hry: 1, body: b }, rekordy: { rekord: b }, objev: G.raz });
-      const r = vysledkyTop5(); r[DEN] = { b, ok, pts: G.pts, z, raz: G.raz }; uloz(K_DNY, r); uloz(K_ROZEHRANA, null);
-    }
-    vykresli(); app.scrollTop = 0;
+    if (G.i < KOLA - 1) { G.i++; G.zobrazeno = skore(); ulozRozehranou(); prejdi('kolo'); return; }
+    prejdi('konec');
+    const spravne = G.kola.filter((R, i) => G.ans[i] === R.win).length;
+    zvuk(spravne === 5 ? 'perfekt' : 'konec');
+    if (spravne === 5) konfety($('.t5-souhrn') ?? undefined, 40);
   }
 
+  /* ---------- konec ---------- */
   const ctverce = () => G.kola.map((R, i) => (G.ans[i] === R.win ? '🟩' : '🟥')).join('');
   function kresliKonec() {
-    const p = nactiProfil(), u = uroven(p.skore), sc = skore(), vysl = vysledekTop5(DEN), spravne = G.kola.filter((R, i) => G.ans[i] === R.win).length;
-    const ziskane = [...new Set(vysl?.raz ?? G.raz)].map((id) => VSE[id]).filter(Boolean);
+    const p = nactiProfil(), u = uroven(p.skore), sc = skore(), vysl = G.trenink ? null : vysledekTop5(DEN), spravne = G.kola.filter((R, i) => G.ans[i] === R.win).length;
+    const ziskane = G.trenink ? [] : [...new Set(vysl?.raz ?? G.raz)].map((id) => VSE[id]).filter(Boolean);
     const titul = spravne === 5 ? 'Perfektní den!' : spravne >= 3 ? 'Dobrá práce' : 'Zítra to vyjde líp';
-    const ser = serieTop5(), mojeRaz = new Set(p.objev.top5 ?? []);
-    app.innerHTML = `<div class="t5-lista"><div class="t5-tecky">${G.kola.map((R, i) => `<i class="${G.ans[i] === R.win ? 'w' : 'l'}"></i>`).join('')}</div><div class="t5-lista__vpravo"><button class="t5-kulate" data-a="cela" aria-pressed="${cela}" aria-label="${cela ? 'Ukončit celou obrazovku' : 'Hra na celou obrazovku'}">${ikCela(cela)}</button></div></div>
-      <div class="t5-konec"><div class="t5-karta">${KARTA_VRST}<div class="t5-konec__hlava"><h2>${titul}</h2><div class="t5-skore"><span data-konec-skore>0</span><small>bodů</small></div><div class="t5-ctverce">${ctverce()}</div>${G.trenink ? '<p>Trénink, do skóre se nepočítá.</p>' : `<p>Do celkového skóre všech her: <b>+${vysl ? vysl.z : Math.round(sc / DO_SKORE)}</b></p>`}</div></div>
-      <div class="t5-recap">${G.kola.map((R, i) => { const ok = G.ans[i] === R.win; return `<div>${mini(R.ic)}<span>${R.q}<small>${ok ? 'Správně' : 'Správně bylo'}: ${R.opts.find((o) => o.id === R.win)!.label.replace(/^asi /, '')}</small></span><b class="${ok ? 'w' : 'l'}">+${G.pts[i] || 0}</b></div>`; }).join('')}</div>
-      ${G.trenink ? '' : `<div class="t5-blok"><h3>Dnes do pasu</h3><p>${ziskane.length ? `${ziskane.length} ${sklonuj(ziskane.length, 'nové razítko', 'nová razítka', 'nových razítek')} z dnešní hry` : spravne ? 'Dnes žádné nové razítko, tyhle už v pasu máš.' : 'Dnes bez razítka.'}</p>${ziskane.length ? `<div class="t5-nova">${ziskane.map((it, i) => razitko(it, false, i % 2 ? 7 : -7)).join('')}</div>` : ''}</div>`}
-      <div class="hry-profil"><span class="hry-uroven" style="--p:${u.podil.toFixed(3)}"><b>${u.cislo}</b></span><span class="hry-profil__text"><b>${u.nazev}</b><small>Úroveň ${u.cislo} · další za ${cislo(u.chybi)} ${sklonuj(u.chybi, 'bod', 'body', 'bodů')}</small><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></span><span class="hry-profil__cislo"><b>${cislo(p.skore)}</b><small>${sklonuj(p.skore, 'bod', 'body', 'bodů')} celkem</small></span></div>
-      <details class="t5-blok"><summary><h3>Datový pas · ${mojeRaz.size} z ${pocetRazitek()}</h3><p>Klepni a prohlédni si sbírku razítek.</p></summary><div class="t5-pas">${vsechnyRazitka().map((it) => razitko(it, !mojeRaz.has(it.id))).join('')}</div></details>
-      <div class="t5-tlacitka"><button class="t5-btn t5-btn--hlavni" data-a="sdilej">Zkopírovat výsledek</button><button class="t5-btn t5-btn--obrys" data-a="trenink">${G.trenink ? 'Další trénink' : 'Trénink · nepočítá se'}</button></div>
-      <p class="t5-dole">${ser ? `Série: ${ser} ${sklonuj(ser, 'den', 'dny', 'dní')} v řadě · ` : ''}Nová hra za <span data-odpocet>${odpocet(doPulnoci())}</span></p></div>`;
-    pocitej($('[data-konec-skore]'), 0, sc, 1200);
+    const ser = serieTop5(), z = vysl ? vysl.z : Math.round(sc / DO_SKORE);
+    const radky = G.kola.map((R, i) => { const ok = G.ans[i] === R.win; return `<button class="t5-recap__radek" data-a="prehled" data-i="${i}">${mini(R.ic)}<span class="t5-recap__text"><span>${R.q}</span><small class="${ok ? 'w' : 'l'}">${ok ? 'Správně' : G.ans[i] === null ? 'Čas vypršel, správně' : 'Správně bylo'}: ${spravnaOdpoved(R)}</small></span><b class="${ok ? 'w' : 'l'}">+${cislo(G.pts[i] || 0)}</b>${ik('dal', 18)}</button>`; }).join('');
+    app.innerHTML = `<div class="t5-obr t5-obr--konec"><div class="t5-lista">${tlZpet('Zpět do menu hry')}${tecky(-1)}<div class="t5-lista__vpravo">${tlZvuk()}${tlCela()}</div></div>
+      <div class="t5-stred">
+      <div class="t5-karta t5-souhrn">${KARTA_VRST}<div class="t5-souhrn__obsah">
+        <div class="t5-souhrn__hlava"><div><h2>${titul}</h2><p>${G.trenink ? 'Trénink · do skóre se nepočítá' : `#${CISLO} · ${spravne} z ${KOLA} správně`}</p></div><div class="t5-skore"><span data-konec-skore>${RM ? cislo(sc) : 0}</span><small>b.</small></div></div>
+        <div class="t5-souhrn__radek"><span class="t5-ctverce" aria-label="${spravne} z ${KOLA} správně">${ctverce()}</span>${ziskane.length ? `<span class="t5-souhrn__raz" title="Nová razítka do pasu">${ziskane.slice(0, 5).map((it, i) => razitko(it, false, i % 2 ? 7 : -7)).join('')}<small>+${ziskane.length} ${sklonuj(ziskane.length, 'razítko', 'razítka', 'razítek')}</small></span>` : ''}</div>
+        ${G.trenink ? '' : `<div class="t5-souhrn__uroven"><span><b>+${cislo(z)}</b> do skóre všech her · ${u.nazev}, úroveň ${u.cislo}</span><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></div>`}
+      </div></div>
+      <div class="t5-recap"><p class="t5-recap__nadpis">Otázky · klepni a projdi si všechny možnosti</p>${radky}</div>
+      <div class="t5-tlacitka"><button class="t5-btn t5-btn--hlavni" data-a="sdilej">${ik('sdilet', 19)}Sdílet výsledek</button><button class="t5-btn t5-btn--obrys" data-a="trenink">${G.trenink ? 'Další trénink' : 'Trénink'}</button></div>
+      <div class="t5-dole"><button class="t5-odkaz" data-a="pas">${ik('pas', 17)}Datový pas · ${(p.objev.top5 ?? []).length}/${pocetRazitek()}</button><span>${ser && !G.trenink ? `${ser} ${sklonuj(ser, 'den', 'dny', 'dní')} v řadě · ` : ''}nová hra za <b data-odpocet>${odpocet(doPulnoci())}</b></span></div>
+      </div></div>`;
+    if (!RM) pocitej($('[data-konec-skore]'), 0, sc, 1200);
   }
   setInterval(() => { const el = $('[data-odpocet]'); if (el) el.textContent = odpocet(doPulnoci()); }, 1000);
 
+  /* ---------- přehled otázek po dohrání ---------- */
+  function kresliPrehled() {
+    const i = G.p, { karta, telo } = otazka(i, true, true);
+    app.innerHTML = `<div class="t5-obr t5-obr--prehled"><div class="t5-lista">${tlZpet('Zpět na výsledek')}${tecky(i, true)}<div class="t5-lista__vpravo"><span class="t5-pill t5-pill--male">${i + 1}/${KOLA}</span>${tlCela()}</div></div>
+      <div class="t5-stred">${karta}${telo}<div class="t5-spodek po">${vysledekOtazky(i)}<div class="t5-listovani"><button class="t5-btn t5-btn--obrys" data-a="predchozi" ${i === 0 ? 'disabled' : ''} aria-label="Předchozí otázka">${ik('zpet', 20)}</button><button class="t5-btn" data-a="${i < KOLA - 1 ? 'nasledujici' : 'zpet'}">${i < KOLA - 1 ? `Další otázka${ik('dal', 20)}` : 'Zpět na výsledek'}</button></div></div></div></div>`;
+  }
+  function listuj(k: number) {
+    const n = Math.max(0, Math.min(KOLA - 1, G.p + k));
+    if (n === G.p) return;
+    G.p = n; zvuk('list'); kresliPrehled();
+    const s = $('.t5-stred');
+    if (s && !RM) s.animate([{ opacity: 0, transform: `translateX(${Math.sign(k) * 24}px)` }, { opacity: 1, transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.2,.8,.3,1)' });
+  }
+
+  /* ---------- Datový pas (vrstva přes hru) ---------- */
+  function otevriPas() {
+    const moje = new Set(nactiProfil().objev.top5 ?? []);
+    const el = document.createElement('div');
+    el.className = 't5-vrstva'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Datový pas');
+    el.innerHTML = `<div class="t5-vrstva__hlava"><div><h3>Datový pas</h3><p>${moje.size} z ${pocetRazitek()} razítek. Každá správná odpověď o státu nebo kraji přidá razítko.</p></div><button class="t5-kulate" data-a="zavrit" aria-label="Zavřít">${ik('zavrit', 19)}</button></div><div class="t5-pas"><div class="t5-pas__mrizka">${vsechnyRazitka().sort((a, b) => Number(moje.has(b.id)) - Number(moje.has(a.id))).map((it) => razitko(it, !moje.has(it.id))).join('')}</div></div>`;
+    app.appendChild(el);
+    requestAnimationFrame(() => el.classList.add('je-videt'));
+    (el.querySelector('[data-a="zavrit"]') as HTMLElement).focus({ preventScroll: true });
+  }
+  const zavriPas = () => { const el = app.querySelector<HTMLElement>('.t5-vrstva'); if (!el) return false; el.remove(); return true; };
+
+  /* ---------- ovládání ---------- */
+  function zpet() {
+    if (zavriPas()) return;
+    zvuk('klik');
+    if (G.faze === 'prehled') { prejdi('konec'); return; }
+    if (cela) nastavCelou(false);
+    prejdi('start');
+  }
   app.addEventListener('click', (e) => {
     const t = e.target as HTMLElement;
-    const o = t.closest<HTMLButtonElement>('.t5-m,.t5-dl'); if (o && !o.disabled) { odpovez(o.dataset.id!); return; }
-    const b = t.closest<HTMLElement>('[data-a]'); if (!b) return;
+    const o = t.closest<HTMLButtonElement>('.t5-m,.t5-dl'); if (o && !o.disabled && G.faze === 'kolo') { odpovez(o.dataset.id!); return; }
+    const b = t.closest<HTMLElement>('[data-a]'); if (!b || (b as HTMLButtonElement).disabled) return;
     const a = b.dataset.a;
-    if (a === 'hraj') { if (celaPref && !cela) nastavCelou(true); G.faze = 'kolo'; vykresli(); }
-    else if (a === 'dalsi') dalsi();
+    if (a === 'hraj') {
+      if (G.trenink && hotovaHra()) nova(true);
+      if (celaPref && !cela) nastavCelou(true);
+      zvuk('start'); prejdi('kolo');
+    }
+    else if (a === 'dalsi') { zvuk('klik'); dalsi(); }
+    else if (a === 'zpet') zpet();
+    else if (a === 'zvuk') { nastavTicho(!jeTicho()); koren.querySelectorAll<HTMLElement>('[data-a="zvuk"]').forEach((x) => { x.outerHTML = tlZvuk(); }); zvuk('klik'); }
     else if (a === 'cela') { celaPref = !cela; uloz(K_CELA, celaPref); nastavCelou(!cela); }
-    else if (a === 'trenink') { nova(true); vykresli(); app.scrollTop = 0; }
+    else if (a === 'trenink') { nova(true); if (celaPref && !cela) nastavCelou(true); zvuk('start'); prejdi('kolo'); }
+    else if (a === 'vysledek') { if (celaPref && !cela) nastavCelou(true); zvuk('klik'); prejdi('konec'); }
+    else if (a === 'dnesni') { const f = nactiDnesni(); if (f !== 'start' && celaPref && !cela) nastavCelou(true); zvuk('klik'); prejdi(f); }
+    else if (a === 'prehled') { const i = Number(b.dataset.i ?? 0); if (G.faze === 'prehled') listuj(i - G.p); else { G.p = i; zvuk('list'); prejdi('prehled'); } }
+    else if (a === 'predchozi') listuj(-1);
+    else if (a === 'nasledujici') listuj(1);
+    else if (a === 'pas') { zvuk('klik'); otevriPas(); }
+    else if (a === 'zavrit') zavriPas();
     else if (a === 'sdilej') {
-      const txt = `Top 5 dne #${CISLO} · ${cislo(skore())} b.\n${ctverce()}\ndatacesky.cz/hry/top-5-dne/`;
-      const zalozni = () => { if (app.querySelector('.t5-kopie')) return; const ta = document.createElement('textarea'); ta.className = 't5-kopie'; ta.value = txt; b.after(ta); ta.select(); };
-      try { navigator.clipboard.writeText(txt).then(() => { b.textContent = 'Zkopírováno'; }, zalozni); } catch { zalozni(); }
+      const txt = `Pětiboj #${CISLO} · ${cislo(skore())} b.\n${ctverce()}\ndatacesky.cz/hry/petiboj/`;
+      const hotovo = () => { b.innerHTML = `${ik('sdilet', 19)}Zkopírováno`; };
+      const zalozni = () => { if (app.querySelector('.t5-kopie')) return; const ta = document.createElement('textarea'); ta.className = 't5-kopie'; ta.value = txt; ta.readOnly = true; app.querySelector('.t5-stred')?.appendChild(ta); ta.select(); };
+      const kopiruj = () => { try { navigator.clipboard.writeText(txt).then(hotovo, zalozni); } catch { zalozni(); } };
+      // Na telefonu nabídka sdílení (WhatsApp, Instagram…), jinde zkopírování
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) navigator.share({ text: txt }).catch((err) => { if (err?.name !== 'AbortError') kopiruj(); });
+      else kopiruj();
     }
   });
+  // Přehled otázek: na telefonu přejetím prstem do strany
+  let dotyk: { x: number; y: number } | null = null;
+  app.addEventListener('touchstart', (e) => { dotyk = G.faze === 'prehled' ? { x: e.touches[0].clientX, y: e.touches[0].clientY } : null; }, { passive: true });
+  app.addEventListener('touchend', (e) => {
+    if (!dotyk) return;
+    const dx = e.changedTouches[0].clientX - dotyk.x, dy = e.changedTouches[0].clientY - dotyk.y;
+    dotyk = null;
+    if (Math.abs(dx) > 56 && Math.abs(dx) > Math.abs(dy) * 1.4) listuj(dx < 0 ? 1 : -1);
+  }, { passive: true });
   document.addEventListener('keydown', (e) => {
-    if (G.faze !== 'kolo' || (e.target as HTMLElement)?.closest?.('input,textarea')) return;
+    if ((e.target as HTMLElement)?.closest?.('input,textarea') || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (e.key === 'Escape') { if (zavriPas()) return; if (G.faze !== 'start') { e.preventDefault(); zpet(); } return; }
+    if (G.faze === 'prehled') { if (e.key === 'ArrowLeft') listuj(-1); else if (e.key === 'ArrowRight') listuj(1); return; }
+    if (G.faze !== 'kolo') return;
     const k = +e.key;
     if (k >= 1 && k <= 5 && G.ans[G.i] === undefined) odpovez(G.kola[G.i].opts[k - 1].id);
-    else if (e.key === 'Enter' && G.ans[G.i] !== undefined) dalsi();
-    else if (e.key === 'Escape' && cela) nastavCelou(false);
+    else if (e.key === 'Enter' && G.ans[G.i] !== undefined && !(e.target as HTMLElement)?.closest?.('button')) dalsi();
   });
 
-  // Start: dnešní hra hotová → výsledek, rozehraná → pokračování u další otázky, jinak úvod
-  nova(false);
-  const vysl = vysledekTop5(DEN), roz = rozehranaTop5(DEN);
-  if (vysl) { G.faze = 'konec'; G.pts = vysl.pts; G.kola.forEach((R, i) => { G.ans[i] = vysl.ok[i] ? R.win : 'x'; }); }
-  else if (roz) {
-    Object.assign(G, { ans: roz.ans, pts: roz.pts, br: roz.br, raz: roz.raz ?? [] });
-    G.i = Math.min(roz.ans.length, KOLA - 1);
-    if (roz.ans.length > roz.i && roz.ans.length < KOLA) G.i = roz.ans.length;
-    G.zobrazeno = skore();
-  }
-  vykresli();
+  // Start: dnešní hra hotová → výsledek (na telefonu rovnou přes celou obrazovku), rozehraná → menu s tlačítkem Pokračovat, jinak menu
+  const prvni = nactiDnesni();
+  if (prvni !== 'start' && celaPref) nastavCelou(true, false);
+  prejdi(prvni);
   if (import.meta.env.DEV) (window as any).__top5 = { otazkyDne, G };
 }
