@@ -1,0 +1,129 @@
+---
+// Skrytá pomůcka (není v menu ani v sitemapě): doladění dnešního pohledu z Panoramy Mapy.com u kol hry Kde a kdy?.
+// Vlevo stará fotka, vpravo Panorama přes worker /pano. Posun a otočení se pamatují v prohlížeči, tlačítko
+// zkopíruje hodnoty všech upravených kol a ty se pak přepíšou do pano v src/data/kdeakdy.ts.
+import { SADY } from '../../../data/kdeakdy';
+import { web } from '../../../data/web';
+const kola = SADY.flatMap((s) => s.kola.filter((k) => k.pano).map((k) => ({ id: k.id, nazev: `${k.nazev} ${k.rok}`, od: s.od, pano: k.pano })));
+---
+
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Ladění pohledů · Kde a kdy?</title>
+    <style>
+      body { margin: 0; font: 15px/1.45 system-ui, sans-serif; background: #F3EEE4; color: #1B2A4A; }
+      main { max-width: 1200px; margin: 0 auto; padding: 14px; display: grid; gap: 12px; }
+      h1 { font-size: 20px; margin: 0; }
+      p { margin: 0; color: #56627A; }
+      select, input, button { font: inherit; min-height: 40px; border-radius: 10px; border: 1px solid #D8CDB8; background: #fff; color: inherit; padding: 0 10px; }
+      button { cursor: pointer; font-weight: 700; }
+      button.hl { background: #F08829; border-color: #F08829; }
+      .obr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+      .obr figure { margin: 0; background: #1B2A4A; border-radius: 14px; overflow: hidden; aspect-ratio: 4 / 3; position: relative; }
+      .obr img { width: 100%; height: 100%; object-fit: contain; display: block; }
+      .obr figcaption { position: absolute; left: 8px; top: 8px; background: rgba(27, 42, 74, .8); color: #fff; font-size: 12px; padding: 3px 8px; border-radius: 99px; }
+      .rada { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+      .krizek { display: grid; grid-template-columns: repeat(3, 44px); gap: 4px; }
+      .krizek button { padding: 0; }
+      input[type=range] { flex: 1; min-width: 200px; padding: 0; }
+      code { background: #fff; padding: 8px 10px; border-radius: 10px; display: block; white-space: pre-wrap; font-size: 13px; }
+      .chyba { color: #B3261E; font-weight: 700; }
+      @media (max-width: 700px) { .obr { grid-template-columns: minmax(0, 1fr); } }
+    </style>
+  </head>
+  <body>
+    <main data-ladeni data-kola={JSON.stringify(kola)} data-worker={web.trasy ?? ''}>
+      <h1>Ladění pohledů „dnes“ · Kde a kdy?</h1>
+      <p>Vyber kolo, postav se na správné místo a otoč pohled, aby seděl se starou fotkou. Souřadnice jdou vložit i z Mapy.com (pravým tlačítkem na místo → zkopírovat souřadnice). Nakonec zkopíruj hodnoty a pošli je do chatu.</p>
+      <div class="rada"><select data-kolo aria-label="Kolo"></select><span data-stav></span></div>
+      <div class="obr">
+        <figure><img data-stara alt="Stará fotka" /><figcaption>tehdy</figcaption></figure>
+        <figure><img data-pano alt="Panorama" /><figcaption>dnes · Panorama Mapy.com</figcaption></figure>
+      </div>
+      <div class="rada">
+        <strong>Směr</strong>
+        <button data-o="-10">−10°</button><button data-o="-1">−1°</button>
+        <input type="range" min="0" max="359" step="1" data-yaw aria-label="Směr pohledu ve stupních" />
+        <button data-o="1">+1°</button><button data-o="10">+10°</button>
+        <span data-yaw-text></span>
+        <button data-point>Natočit k místu</button>
+      </div>
+      <div class="rada">
+        <strong>Místo</strong>
+        <div class="krizek">
+          <span></span><button data-m="0,1" aria-label="Na sever">↑</button><span></span>
+          <button data-m="-1,0" aria-label="Na západ">←</button><span></span><button data-m="1,0" aria-label="Na východ">→</button>
+          <span></span><button data-m="0,-1" aria-label="Na jih">↓</button><span></span>
+        </div>
+        <select data-krok aria-label="Krok posunu"><option value="5">5 m</option><option value="10" selected>10 m</option><option value="25">25 m</option><option value="60">60 m</option></select>
+        <input data-souradnice placeholder="50.0822N, 14.4262E" aria-label="Vložit souřadnice" />
+        <button data-vlozit>Použít</button>
+        <button data-reset>Vrátit původní</button>
+      </div>
+      <div class="rada"><button class="hl" data-kopirovat>Zkopírovat upravená kola</button><span data-hotovo></span></div>
+      <code data-vystup></code>
+    </main>
+    <script>
+      const root = document.querySelector<HTMLElement>('[data-ladeni]')!;
+      type P = { lon: number; lat: number; yaw: number | 'point' | 'auto' };
+      const kola: { id: string; nazev: string; od: string; pano: P }[] = JSON.parse(root.dataset.kola!);
+      const worker = (root.dataset.worker || '').replace(/\/+$/, '');
+      const K = 'kdeakdy_ladeni';
+      let upravy: Record<string, P> = {};
+      try { upravy = JSON.parse(localStorage.getItem(K) || '{}'); } catch {}
+      const q = <T extends Element>(s: string) => root.querySelector<T>(s)!;
+      const sel = q<HTMLSelectElement>('[data-kolo]');
+      sel.innerHTML = kola.map((k) => `<option value="${k.id}">${k.nazev} · sada ${k.od}</option>`).join('');
+      let id = kola[0]?.id, t = 0;
+      const ted = () => upravy[id] ?? kola.find((k) => k.id === id)!.pano;
+      const uloz = () => { try { localStorage.setItem(K, JSON.stringify(upravy)); } catch {} vypis(); };
+      function vypis() {
+        const r = Object.entries(upravy).map(([i, p]) => `${i}: { lon: ${p.lon}, lat: ${p.lat}, yaw: ${typeof p.yaw === 'number' ? p.yaw : `'${p.yaw}'`} }`);
+        q('[data-vystup]').textContent = r.length ? r.join('\n') : 'Zatím žádné úpravy.';
+      }
+      function kresli() {
+        const p = ted();
+        q<HTMLImageElement>('[data-stara]').src = `/hry/kde-a-kdy/${id}-m.webp`;
+        const deg = typeof p.yaw === 'number' ? Math.round((p.yaw * 180) / Math.PI) % 360 : null;
+        q<HTMLInputElement>('[data-yaw]').value = String(deg ?? 0);
+        q('[data-yaw-text]').textContent = deg == null ? `režim ${p.yaw}` : `${deg}°`;
+        q('[data-stav]').textContent = `${p.lat.toFixed(5)}, ${p.lon.toFixed(5)}`;
+        clearTimeout(t);
+        t = window.setTimeout(() => {
+          const img = q<HTMLImageElement>('[data-pano]');
+          img.onerror = () => { q('[data-stav]').innerHTML = '<span class="chyba">Panorama tu není, posuň místo</span>'; };
+          img.src = `${worker}/pano?ll=${p.lon.toFixed(5)},${p.lat.toFixed(5)}&yaw=${p.yaw}`;
+        }, 350);
+      }
+      const nastav = (p: P) => { upravy[id] = { lon: +p.lon.toFixed(5), lat: +p.lat.toFixed(5), yaw: typeof p.yaw === 'number' ? +p.yaw.toFixed(4) : p.yaw }; uloz(); kresli(); };
+      const naRad = (deg: number) => (((deg % 360) + 360) % 360) * Math.PI / 180;
+      sel.addEventListener('change', () => { id = sel.value; kresli(); });
+      q<HTMLInputElement>('[data-yaw]').addEventListener('input', (e) => nastav({ ...ted(), yaw: naRad(+(e.target as HTMLInputElement).value) }));
+      root.querySelectorAll<HTMLButtonElement>('[data-o]').forEach((b) => b.addEventListener('click', () => {
+        const p = ted(), deg = typeof p.yaw === 'number' ? (p.yaw * 180) / Math.PI : 0;
+        nastav({ ...p, yaw: naRad(deg + +b.dataset.o!) });
+      }));
+      q('[data-point]').addEventListener('click', () => nastav({ ...ted(), yaw: 'point' }));
+      root.querySelectorAll<HTMLButtonElement>('[data-m]').forEach((b) => b.addEventListener('click', () => {
+        const [dx, dy] = b.dataset.m!.split(',').map(Number), krok = +q<HTMLSelectElement>('[data-krok]').value, p = ted();
+        nastav({ ...p, lat: p.lat + (dy * krok) / 111320, lon: p.lon + (dx * krok) / (111320 * Math.cos((p.lat * Math.PI) / 180)) });
+      }));
+      q('[data-vlozit]').addEventListener('click', () => {
+        const v = q<HTMLInputElement>('[data-souradnice]').value, c = v.match(/-?\d+(?:[.,]\d+)?/g)?.map((x) => +x.replace(',', '.'));
+        if (!c || c.length < 2) return;
+        let [lat, lon] = c; if (/E.*N/i.test(v) || lat < 30) [lat, lon] = [lon, lat];
+        nastav({ ...ted(), lat, lon });
+      });
+      q('[data-reset]').addEventListener('click', () => { delete upravy[id]; uloz(); kresli(); });
+      q('[data-kopirovat]').addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(q('[data-vystup]').textContent || ''); q('[data-hotovo]').textContent = 'Zkopírováno, vlož to do chatu.'; }
+        catch { q('[data-hotovo]').textContent = 'Označ text níž a zkopíruj ho ručně.'; }
+      });
+      vypis(); kresli();
+    </script>
+  </body>
+</html>

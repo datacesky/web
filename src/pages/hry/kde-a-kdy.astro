@@ -48,7 +48,8 @@ import '../../styles/hry.css';
   .kk.cela { position: fixed; inset: 0; z-index: 70; width: auto; max-width: none; margin: 0; padding: max(0.6rem, env(safe-area-inset-top)) max(0.8rem, env(safe-area-inset-right)) max(0.7rem, env(safe-area-inset-bottom)) max(0.8rem, env(safe-area-inset-left)); background: var(--cream); display: flex; flex-direction: column; }
   .kk.cela .kk__zpet-obal { display: none; }
   .kk.cela .kk__app { flex: 1; min-height: 0; }
-  .kk-hra { height: 100%; display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(340px, 1fr); grid-template-rows: auto minmax(0, 1fr); gap: 0.8rem; }
+  .kk-hra { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); grid-template-rows: auto minmax(0, 1fr); gap: 0.8rem; }
+  .kk-prepinac, .kk-mini { display: none; }
   .kk-lista { grid-column: 1 / -1; display: flex; align-items: center; gap: 0.5rem; }
   .kk-zavrit { width: 40px; height: 40px; border-radius: 50%; background: var(--paper) !important; box-shadow: var(--stin-maly); display: grid; place-items: center; }
   .kk-nazev { font-weight: 900; font-size: 1.05rem; margin-right: auto; }
@@ -62,10 +63,10 @@ import '../../styles/hry.css';
   .kk-mapa { position: relative; flex: 1; min-height: 160px; border-radius: var(--kk-r); overflow: hidden; box-shadow: var(--stin); background: var(--pevnina); }
   .kk-mapa__el { position: absolute; inset: 0; }
   .kk-hint { position: absolute; left: 50%; top: 10px; transform: translateX(-50%); z-index: 2; background: var(--paper); font-size: 0.8rem; font-weight: 700; padding: 0.4rem 0.85rem; border-radius: 999px; box-shadow: var(--stin-maly); white-space: nowrap; pointer-events: none; transition: opacity 0.3s; }
-  .kk-zvetsit { display: none; position: absolute; right: 10px; top: 10px; z-index: 2; width: 44px; height: 44px; border-radius: 12px; background: var(--paper) !important; box-shadow: var(--stin-maly); place-items: center; }
   .kk-pin { width: 26px; height: 26px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #F08829; border: 3px solid #fff; box-shadow: 0 3px 8px rgba(27, 42, 74, 0.35); cursor: grab; }
   .kk-pin.prava { background: #1B2A4A; border-color: #F6C08C; }
   .kk-dok, .kk-vysl { background: var(--paper); border-radius: var(--kk-r); box-shadow: var(--stin); padding: 0.9rem 1rem; display: grid; gap: 0.6rem; }
+  .kk-rokrada { display: grid; grid-template-columns: minmax(0, 210px) minmax(0, 1fr); gap: 1rem; align-items: center; }
   .kk-rok { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; align-items: center; gap: 0.6rem; }
   .kk-krok { width: 44px; height: 44px; border-radius: 12px; background: var(--kk-soft) !important; font-size: 1.4rem !important; font-weight: 800; }
   .kk-rok__cislo { text-align: center; font-weight: 900; font-size: clamp(1.9rem, 4vw, 2.5rem); line-height: 1; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
@@ -83,8 +84,9 @@ import '../../styles/hry.css';
   .kk-err { font-size: 0.85rem; color: var(--valka-text); }
   .kk-err:empty { display: none; }
   /* výsledek kola */
-  .kk-hra.vysledek .kk-mapa { flex: 1 1 36%; }
-  .kk-vysl { flex: 0 1 auto; max-height: 66%; overflow: auto; padding-bottom: 0; gap: 0.7rem; }
+  .kk-hra.vysledek .kk-mapa { flex: 1 1 44%; min-height: 220px; }
+  .kk-hra.vysledek .kk-hint { display: none; }
+  .kk-vysl { flex: 0 1 auto; max-height: 56%; overflow: auto; padding-bottom: 0; gap: 0.7rem; }
   .kk-vysl h2 { margin: 0; font-size: 1.2rem; line-height: 1.2; }
   .kk-kde { font-size: 0.82rem; color: var(--muted); }
   .kk-body { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
@@ -106,6 +108,10 @@ import '../../styles/hry.css';
   .kk-platy { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 4px; max-width: 420px; }
   .kk-platy span { height: 22px; border-radius: 4px; background: var(--orange); }
   .kk-platy span.cast { background: linear-gradient(90deg, var(--orange) var(--c), var(--line) var(--c)); }
+  .kk-fakta { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+  .kk-fakta div { background: var(--kk-soft); border-radius: 14px; padding: 0.6rem 0.75rem; }
+  .kk-fakta b { display: block; font-size: 1.4rem; font-weight: 900; color: var(--orange-text); font-variant-numeric: tabular-nums; }
+  .kk-fakta span { font-size: 0.78rem; color: var(--muted); line-height: 1.35; display: block; }
   .kk-sticky { position: sticky; bottom: 0; padding: 0.6rem 0 1rem; background: linear-gradient(transparent, var(--paper) 30%); margin-top: auto; }
   .kk-sticky .kk-btn { width: 100%; }
   /* tehdy × dnes */
@@ -140,16 +146,28 @@ import '../../styles/hry.css';
     .kk-kroky div { display: flex; gap: 0.6rem; align-items: center; }
     .kk-kroky b { font-size: 1.15rem; }
     .kk-start .kk-btn { flex: 1; white-space: nowrap; font-size: 0.92rem; padding-inline: 0.8rem; }
-    .kk-hra { display: flex; flex-direction: column; gap: 0.55rem; }
-    .kk-foto { flex: 0 0 34dvh; border-radius: 16px; }
-    .kk-hra.velka .kk-foto { flex-basis: 15dvh; }
-    .kk-side { flex: 1; gap: 0.55rem; }
-    .kk-mapa { border-radius: 16px; min-height: 140px; }
-    .kk-zvetsit { display: grid; }
+    .kk-hra { display: flex; flex-direction: column; gap: 0.5rem; }
+    .kk-prepinac { display: flex; gap: 4px; background: var(--paper); padding: 4px; border-radius: 14px; box-shadow: var(--stin-maly); }
+    .kk-prepinac button { flex: 1; min-height: 40px; border-radius: 10px; font-weight: 800 !important; font-size: 0.9rem !important; color: var(--muted) !important; }
+    .kk-prepinac button[aria-selected='true'] { background: var(--navy) !important; color: var(--cream) !important; }
+    .kk-hra.predmet .kk-prepinac { display: none; }
+    .kk-foto { flex: 1; border-radius: 16px; min-height: 0; }
+    .kk-side { flex: 1; gap: 0.5rem; min-height: 0; }
+    .kk-hra[data-pohled='mapa'] .kk-foto { display: none; }
+    .kk-hra[data-pohled='foto']:not(.predmet) .kk-side { flex: 0 0 auto; }
+    .kk-hra[data-pohled='foto'] .kk-mapa { display: none !important; }
+    .kk-mapa { border-radius: 16px; min-height: 0; }
+    .kk-mini { display: block; position: absolute; left: 10px; top: 10px; z-index: 3; width: 78px; height: 58px; border-radius: 10px; overflow: hidden; box-shadow: var(--stin); border: 2px solid var(--paper) !important; padding: 0 !important; }
+    .kk-mini img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .kk-hint { left: auto; right: 10px; transform: none; max-width: calc(100% - 110px); white-space: normal; text-align: center; }
     .kk-dok { padding: 0.6rem 0.75rem; border-radius: 16px; gap: 0.45rem; }
-    .kk-chip { padding: 0 0.6rem !important; font-size: 0.74rem !important; }
-    .kk-hra.vysledek .kk-foto { flex-basis: 22dvh; }
-    .kk-hra.vysledek .kk-mapa { flex: 0 0 24dvh; }
+    .kk-rokrada { grid-template-columns: minmax(0, 1fr); gap: 0.35rem; }
+    .kk-rok__cislo { font-size: 1.9rem; }
+    .kk-chip { padding: 0 0.6rem !important; font-size: 0.74rem !important; min-height: 40px; }
+    .kk-hra.vysledek[data-pohled='mapa'] .kk-mapa { flex: 0 0 36dvh; }
+    .kk-hra.vysledek[data-pohled='foto'] .kk-foto { flex: 0 0 40dvh; }
+    .kk-hra.vysledek[data-pohled='foto'] .kk-side { flex: 1; }
+    .kk-hra.vysledek.predmet .kk-foto { flex: 0 0 30dvh; }
     .kk-vysl { flex: 1; max-height: none; border-radius: 16px; padding: 0.75rem 0.75rem 0; }
     .kk-bod { padding: 0.5rem 0.6rem; }
     .kk-bod b { font-size: 1.1rem; }

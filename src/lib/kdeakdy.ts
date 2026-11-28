@@ -6,7 +6,7 @@
 // Kola a fotky: src/data/kdeakdy.ts. Kraje pro nápovědu a maska okolí Česka: public/data/hra-kde-a-kdy.json.
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
-import { stylMapy, prebarvi } from './mapa-styl';
+import { stylMapy, prebarvi, PODKLAD } from './mapa-styl';
 import { zapis, oznamZmenu, cislo, nactiProfil } from './hry';
 import { spustUcet } from './ucet';
 import { dnes } from './vyzva';
@@ -28,6 +28,7 @@ const bodyMisto = (d: number) => Math.round(5000 * Math.exp(-Math.max(0, d - 0.3
 const bodyRok = (r: number) => Math.round(5000 * Math.exp(-r / 10));
 const tmavy = () => document.documentElement.dataset.tema === 'tmavy';
 const foto = (k: Kolo, mobil = false) => `/hry/kde-a-kdy/${k.id}${mobil ? '-m' : ''}.webp`;
+const dalsiText = (od?: string) => od ? `Další sada: ${new Date(od + 'T12:00').toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric' })}.` : 'Další sada se chystá.';
 const let_ = (n: number) => (n === 1 ? 'rok' : n < 5 ? 'roky' : 'let');
 
 export function spust(koren: HTMLElement) {
@@ -59,7 +60,7 @@ export function spust(koren: HTMLElement) {
             ${v ? `<button class="tlacitko tlacitko--oranzovy kk-btn" data-a="konec">Tvůj výsledek: ${cislo(v.b)} b.</button><button class="tlacitko kk-btn kk-btn--sec" data-a="trenink">Zahrát znovu bez bodů</button>`
               : `<button class="tlacitko tlacitko--oranzovy kk-btn" data-a="hrat">${rozehrana ? `Pokračovat (kolo ${r!.i + 1} z ${KOL})` : 'Hrát'}</button>`}
           </div>
-          <span class="drobne">${v ? (dalsiSada ? `Nová sada fotek bude ${esc(new Date(dalsiSada.od).toLocaleDateString('cs-CZ'))}.` : 'Nová sada fotek přibude brzy.') : 'Až 10 000 bodů za kolo: 5 000 za místo a 5 000 za rok. U předmětu se hádá jen rok a body se počítají dvakrát. Každá sada se hraje jednou a body jdou do tvého skóre i žebříčku.'}</span>
+          <span class="drobne">${v ? `${dalsiText(dalsiSada?.od)} Nové sady vycházejí v pondělí a ve čtvrtek.` : 'Až 10 000 bodů za kolo: 5 000 za místo a 5 000 za rok. U předmětu se hádá jen rok a body se počítají dvakrát. Každá sada se hraje jednou a body jdou do tvého skóre i žebříčku.'}</span>
         </div>
         <div class="kk-panel">
           <h2>Album míst</h2>
@@ -79,7 +80,7 @@ export function spust(koren: HTMLElement) {
     if (mapa) { el.replaceWith(mapa.getContainer()); return; }
     mapa = new maplibregl.Map({
       container: el, style: stylMapy(tmavy()), bounds: CZ, fitBoundsOptions: { padding: 24 },
-      maxBounds: [[10.6, 47.4], [20.4, 52.2]], minZoom: 5, maxZoom: 15, dragRotate: false, pitchWithRotate: false, touchPitch: false,
+      maxBounds: [[8.2, 45.2], [22.8, 54.2]], minZoom: 4.5, maxZoom: 15, dragRotate: false, pitchWithRotate: false, touchPitch: false,
       attributionControl: false,
       locale: { 'NavigationControl.ZoomIn': 'Přiblížit', 'NavigationControl.ZoomOut': 'Oddálit', 'AttributionControl.ToggleAttribution': 'Zdroje mapy' },
     });
@@ -96,7 +97,35 @@ export function spust(koren: HTMLElement) {
     mapa.addLayer({ id: 'kk-kraj', type: 'fill', source: 'kk-kraje', filter: ['==', ['get', 'kod'], ''], paint: { 'fill-color': '#F08829', 'fill-opacity': 0.16 } }, pred);
     mapa.addLayer({ id: 'kk-kraj-obrys', type: 'line', source: 'kk-kraje', filter: ['==', ['get', 'kod'], ''], paint: { 'line-color': '#F08829', 'line-width': 2.4 } }, pred);
     mapa.addLayer({ id: 'kk-cara', type: 'line', source: 'kk-cara', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#F08829', 'line-width': 3, 'line-dasharray': [1.2, 1.6] } });
-    document.addEventListener('tema', () => { if (!mapa) return; prebarvi(mapa, tmavy()); mapa.setPaintProperty('kk-maska', 'fill-color', tmavy() ? '#0B1322' : '#E3DCCF'); });
+    // Města i při oddálení: podklad OpenFreeMap má na malém zoomu jen pár velkých měst, proto vlastní vrstva
+    // krajských (t 1), okresních (t 2) a dalších větších měst (t 3) až do zoomu 9,5, dál přebírá podklad.
+    const videt = ['any', ['==', ['get', 't'], 1], ['all', ['==', ['get', 't'], 2], ['>=', ['zoom'], 6.2]], ['>=', ['zoom'], 7.2]] as any;
+    mapa.addSource('kk-mesta', { type: 'geojson', data: data.mesta });
+    mapa.addLayer({ id: 'kk-mesta-tecky', type: 'circle', source: 'kk-mesta', maxzoom: 9.5, filter: videt, paint: { 'circle-radius': ['match', ['get', 't'], 1, 3.6, 2, 2.6, 2.2], 'circle-stroke-width': ['match', ['get', 't'], 1, 1.6, 1.1] } }, 'kk-cara');
+    mapa.addLayer({ id: 'kk-mesta', type: 'symbol', source: 'kk-mesta', maxzoom: 9.5, filter: videt,
+      layout: { 'text-field': ['get', 'n'], 'text-font': ['match', ['get', 't'], 1, ['literal', ['Noto Sans Bold']], ['literal', ['Noto Sans Regular']]],
+        'text-size': ['interpolate', ['linear'], ['zoom'], 5, ['match', ['get', 't'], 1, 12.5, 2, 11, 10.5], 9.5, ['match', ['get', 't'], 1, 16, 2, 13.5, 12.5]],
+        'text-variable-anchor': ['top', 'bottom', 'right', 'left'], 'text-radial-offset': 0.55, 'text-justify': 'auto', 'symbol-sort-key': ['get', 't'], 'text-max-width': 8 },
+      paint: { 'text-halo-width': 1.6 } });
+    if (mapa.getLayer('nazvy-obci')) mapa.setFilter('nazvy-obci', ['any',
+      ['all', ['in', ['get', 'class'], ['literal', ['city', 'town']]], ['>=', ['zoom'], 9.5]],
+      ['all', ['==', ['get', 'class'], 'village'], ['>=', ['zoom'], 11]],
+      ['all', ['in', ['get', 'class'], ['literal', ['suburb', 'quarter']]], ['>=', ['zoom'], 12]]]);
+    barvyMest();
+    document.addEventListener('tema', () => { if (!mapa) return; prebarvi(mapa, tmavy()); mapa.setPaintProperty('kk-maska', 'fill-color', tmavy() ? '#0B1322' : '#E3DCCF'); barvyMest(); });
+  }
+  function barvyMest() {
+    const p = PODKLAD(tmavy());
+    mapa!.setPaintProperty('kk-mesta', 'text-color', ['match', ['get', 't'], 3, p.textSlaby, p.text]);
+    mapa!.setPaintProperty('kk-mesta', 'text-halo-color', p.halo);
+    mapa!.setPaintProperty('kk-mesta-tecky', 'circle-color', p.pozadi);
+    mapa!.setPaintProperty('kk-mesta-tecky', 'circle-stroke-color', p.text);
+  }
+  function pohled(p: 'foto' | 'mapa') {
+    const hra = app.querySelector<HTMLElement>('[data-kk-hra]'); if (!hra) return;
+    hra.dataset.pohled = p;
+    hra.querySelectorAll<HTMLElement>('.kk-prepinac button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.p === p)));
+    if (p === 'mapa') setTimeout(() => { mapa?.resize(); if (stav === 'tip' && !tip) vycentruj(); }, 30);
   }
   const pin = (cls: string) => { const el = document.createElement('div'); el.innerHTML = `<div class="kk-pin ${cls}"></div>`; return el; };
   function polozTip(ll: [number, number]) {
@@ -124,21 +153,26 @@ export function spust(koren: HTMLElement) {
           <b class="kk-nazev">Kde a kdy?${trenink ? ' <small>bez bodů</small>' : ''}</b>
           <span class="kk-pill" data-kolo></span><span class="kk-pill" data-soucet></span>
         </div>
+        <div class="kk-prepinac" role="tablist" aria-label="Zobrazit">
+          <button role="tab" data-a="pohled" data-p="foto" aria-selected="true">Fotka</button><button role="tab" data-a="pohled" data-p="mapa" aria-selected="false">Mapa</button>
+        </div>
         <div class="kk-foto" data-foto></div>
         <div class="kk-side">
           <div class="kk-mapa" data-mapa-box>
             <div class="kk-mapa__el" data-mapa></div>
             <div class="kk-hint" data-hint>Klikni do mapy a zapíchni špendlík</div>
-            <button class="kk-zvetsit" data-a="zvetsit" aria-label="Zvětšit mapu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+            <button class="kk-mini" data-a="pohled" data-p="foto" aria-label="Zpět na fotku"><img data-mini alt=""></button>
           </div>
           <div class="kk-dok" data-dok>
-            <div class="kk-rok">
-              <button class="kk-krok" data-a="minus" aria-label="O rok dřív">−</button>
-              <div class="kk-rok__cislo"><span data-rok>1960</span><small data-rok-pop>tvůj tip roku</small></div>
-              <button class="kk-krok" data-a="plus" aria-label="O rok později">+</button>
+            <div class="kk-rokrada">
+              <div class="kk-rok">
+                <button class="kk-krok" data-a="minus" aria-label="O rok dřív">−</button>
+                <div class="kk-rok__cislo"><span data-rok>1960</span><small data-rok-pop>tvůj tip roku</small></div>
+                <button class="kk-krok" data-a="plus" aria-label="O rok později">+</button>
+              </div>
+              <div><input type="range" data-slider min="1900" max="2025" step="1" value="1960" aria-label="Rok">
+                <div class="kk-osa"><span>1900</span><span>1925</span><span>1950</span><span>1975</span><span>2000</span><span>2025</span></div></div>
             </div>
-            <div><input type="range" data-slider min="1900" max="2025" step="1" value="1960" aria-label="Rok">
-              <div class="kk-osa"><span>1900</span><span>1925</span><span>1950</span><span>1975</span><span>2000</span><span>2025</span></div></div>
             <div class="kk-akce"><button class="kk-chip" data-a="kraj">Ukázat kraj −1 000</button><button class="kk-chip" data-a="dekada">Ukázat desetiletí −1 000</button></div>
             <div class="kk-err" data-err></div>
             <button class="tlacitko tlacitko--oranzovy kk-btn" data-a="potvrdit">Potvrdit tip</button>
@@ -170,6 +204,10 @@ export function spust(koren: HTMLElement) {
     const hra = app.querySelector<HTMLElement>('[data-kk-hra]')!;
     hra.classList.remove('vysledek');
     app.querySelector('[data-foto]')!.innerHTML = fotoHtml(k);
+    app.querySelector<HTMLImageElement>('[data-mini]')!.src = foto(k, true);
+    const [tf, tm] = app.querySelectorAll<HTMLElement>('.kk-prepinac button'); tf.textContent = 'Fotka'; tm.textContent = 'Mapa';
+    hra.classList.toggle('predmet', k.typ !== 'misto');
+    pohled('foto');
     (app.querySelector('[data-vysl]') as HTMLElement).hidden = true;
     (app.querySelector('[data-dok]') as HTMLElement).hidden = false;
     app.querySelector('[data-err]')!.textContent = '';
@@ -207,7 +245,7 @@ export function spust(koren: HTMLElement) {
   }
   function potvrd() {
     const k = kolo();
-    if (k.typ === 'misto' && !tip) { app.querySelector('[data-err]')!.textContent = 'Nejdřív zapíchni špendlík do mapy.'; return; }
+    if (k.typ === 'misto' && !tip) { app.querySelector('[data-err]')!.textContent = 'Nejdřív zapíchni špendlík do mapy.'; pohled('mapa'); return; }
     const rok = +app.querySelector<HTMLInputElement>('[data-slider]')!.value, rozdil = Math.abs(rok - k.rok);
     const v: VysledekKola = { id: k.id, rok, rozdil, pRok: bodyRok(rozdil), pMisto: 0, d: null, srazka: 0, celkem: 0 };
     if (k.misto && tip) { v.d = Math.round(km(tip, [k.misto.lon, k.misto.lat]) * 10) / 10; v.pMisto = bodyMisto(v.d); v.tip = [+tip[0].toFixed(4), +tip[1].toFixed(4)]; }
@@ -227,6 +265,8 @@ export function spust(koren: HTMLElement) {
     const vysl = app.querySelector<HTMLElement>('[data-vysl]')!; vysl.hidden = false;
     app.querySelector('[data-foto]')!.innerHTML = tehdyDnes(k);
     zapojTehdyDnes();
+    const [tf, tm] = app.querySelectorAll<HTMLElement>('.kk-prepinac button'); tf.textContent = k.pano ? 'Tehdy × dnes' : 'Fotka'; tm.textContent = 'Výsledek';
+    pohled(k.typ === 'misto' ? 'mapa' : 'foto');
     if (k.misto && tip) {
       prava = new maplibregl.Marker({ element: pin('prava'), anchor: 'bottom', offset: [0, -4] }).setLngLat([k.misto.lon, k.misto.lat]).addTo(mapa!);
       moje?.setDraggable(false);
@@ -244,7 +284,7 @@ export function spust(koren: HTMLElement) {
         <div class="kk-bod"><small>Rok${misto ? '' : ' ×2'}</small><b>${cislo(v.pRok)}</b><i>tip ${v.rok}${v.rozdil ? `, vedle o ${v.rozdil} ${let_(v.rozdil)}` : ', přesně'}</i><div class="kk-bar"><span data-w="${v.pRok / (misto ? 50 : 100)}"></span></div></div>
         <div class="kk-bod sum"><small>Za kolo</small><b>${cislo(v.celkem)}</b><i>z 10 000</i><div class="kk-bar"><span data-w="${v.celkem / 100}"></span></div></div>
       </div>
-      ${v.srazka || album ? `<div class="kk-meta">${[v.srazka ? 'nápovědy −' + cislo(v.srazka) : '', album && !trenink ? 'místo do alba' : ''].filter(Boolean).join(' · ')}</div>` : ''}
+      ${v.srazka || album ? `<div class="kk-meta">${[v.srazka ? 'nápovědy −' + cislo(v.srazka) : '', album && !trenink ? (misto ? 'místo do alba' : 'předmět do alba') : ''].filter(Boolean).join(' · ')}</div>` : ''}
       <div class="kk-karta">${kartaData(k)}</div>
       <p class="kk-zdroj">Foto: <a href="${esc(k.foto.odkaz)}" target="_blank" rel="noopener">${esc(k.foto.autor)}</a>, ${esc(k.foto.licence)}. Data: ${esc(k.data.zdroj)}.</p>
       <div class="kk-sticky"><button class="tlacitko tlacitko--oranzovy kk-btn" data-a="dalsi">${posledni ? 'Zobrazit výsledek' : 'Další kolo'}</button></div>`;
@@ -281,6 +321,8 @@ export function spust(koren: HTMLElement) {
         <div class="kk-platy" role="img" aria-label="Cena jako ${pl.toFixed(1).replace('.', ',')} průměrných měsíčních mezd">${'<span></span>'.repeat(cele)}<span class="cast" style="--c:${Math.round((pl - cele) * 100)}%"></span></div>
         <span class="kk-zdroj">Jeden obdélník = jedna průměrná hrubá mzda (${cislo(k.data.mzda)} Kčs).</span>`;
     }
+    if (k.data.fakta) return `<p>${esc(k.data.text)}</p><div class="kk-fakta">${k.data.fakta.map(([c, t]) => `<div><b>${esc(c)}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
+    if (!k.data.rady) return `<p>${esc(k.data.text)}</p>`;
     return `<p>${esc(k.data.text)}</p><div class="kk-spark" role="img" aria-label="Počet obyvatel 1869–2021"><svg></svg></div><span class="kk-zdroj">Počet obyvatel podle ČSÚ, svislá čára je rok fotky.</span>`;
   }
   function kresliSpark(box: HTMLElement, k: Kolo) {
@@ -335,7 +377,7 @@ export function spust(koren: HTMLElement) {
     </div>`;
     const od = app.querySelector<HTMLElement>('[data-odpocet]')!;
     const dalsi = SADY.find((s) => s.od > dnes());
-    od.textContent = dalsi ? `Další sada fotek: ${new Date(dalsi.od).toLocaleDateString('cs-CZ')}` : 'Další sada fotek přibude brzy.';
+    od.textContent = `${dalsiText(dalsi?.od)} Nové sady vycházejí v pondělí a ve čtvrtek.`;
     app.querySelector('[data-a="sdilet"]')!.addEventListener('click', async (e) => {
       const b = e.currentTarget as HTMLButtonElement;
       try { if (navigator.share) { await navigator.share({ text }); return; } await navigator.clipboard.writeText(text); b.textContent = 'Zkopírováno'; }
@@ -356,7 +398,7 @@ export function spust(koren: HTMLElement) {
     else if (a === 'kraj') napovedaKraj();
     else if (a === 'dekada') napovedaDekada();
     else if (a === 'potvrdit') potvrd();
-    else if (a === 'zvetsit') { app.querySelector('[data-kk-hra]')?.classList.toggle('velka'); setTimeout(() => mapa?.resize(), 220); }
+    else if (a === 'pohled') pohled(((e.target as HTMLElement).closest<HTMLElement>('[data-p]')!.dataset.p as 'foto' | 'mapa'));
     else if (a === 'dalsi') { if (i === KOL - 1) konec(); else { i++; noveKolo(); } }
   });
   document.addEventListener('keydown', (e) => {
