@@ -52,6 +52,10 @@ button.hry-profil:active { transform: scale(0.985); }
 /* Nová úroveň */
 .hry-levelup { display: flex; align-items: center; justify-content: center; gap: 0.5rem; margin: 0.4rem auto 0; padding: 0.45rem 0.9rem; width: fit-content; border-radius: 999px; background: var(--oranzova-svetla); color: var(--orange-text); font-weight: 800; font-size: 0.9rem; }
 .hry-zisk { display: inline-flex; align-items: center; gap: 0.35rem; font-weight: 800; color: var(--teal-text); }
+/* Kolik bodů z režimu dnes šlo do žebříčku (denní limit, LIMITY v src/lib/hry.ts). Zarovnání podle rodiče. */
+.hry-zisk-zeb { margin: 0.45rem 0 0; font-size: 0.84rem; font-weight: 600; line-height: 1.4; color: var(--muted); }
+.hry-zisk-zeb > span { display: inline-flex; align-items: center; gap: 0.35rem; }
+.hry-zisk-zeb svg { flex-shrink: 0; }
 
 /* Účet: řádek pod skóre a okno přihlášení (src/lib/ucet-panel.ts) */
 .hry-ucet-misto[hidden] { display: none; }

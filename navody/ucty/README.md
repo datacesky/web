@@ -54,8 +54,13 @@ Podrobný návod klik po kliku je v dokumentu, který k tomu vznikl. Ve zkratce:
 
 - Dobrovolný: hráč si zvolí přezdívku (3–20 znaků, písmena i s diakritikou, číslice, mezera, `.`, `-`, `_`, jedinečná).
   Ostatní vidí jen přezdívku, úroveň a body. Na stránce Hry je prvních 10, tlačítkem 50, a vždy i vlastní řádek.
-- Body v žebříčku = celkové skóre, ale za den (pražského času) jich může přibýt nejvýš **5 000**. Hra počítá body
-  v prohlížeči, limit brání „dopsání“ bodů. Limit se mění v `databaze.sql` (`v_limit`), pak SQL spustit znovu.
+- Body v žebříčku = celkové skóre, ale režimy, které jdou hrát pořád dokola, mají **denní limit**: z bleskovky
+  60, ze slepé mapy 60, z deskové hry 40 a ze studovny 30 bodů za den. Denní hry (Pětiboj, Kde a kdy?, denní výzva)
+  se počítají celé. Celkové skóre a úroveň hráče rostou dál bez omezení, limit platí jen pro žebříček.
+  Limity jsou v `LIMITY` v `src/lib/hry.ts` (text pro hráče se z nich bere sám). Nový režim hratelný dokola dostane
+  limit tak, že ho přidáš do `LIMITY` a v `zapis()` mu dáš `limit: 'klic'`.
+- Server navíc hlídá, že za den (pražského času) může v žebříčku přibýt nejvýš **500** bodů celkem. Hra počítá body
+  v prohlížeči, strop brání „dopsání“ bodů. Mění se v `databaze.sql` (`v_limit`), pak SQL spustit znovu.
 - **Správa** (Supabase → Table Editor → `herni_profily`): skrýt podvodníka = `skryty` na `true`; nevhodná přezdívka =
   přepsat `prezdivka`, nebo ji smazat a `v_zebricku` dát na `false`. Smazání uživatele (Authentication → Users) ho odstraní
   i ze žebříčku. Přehled s e-maily (vidíš jen ty v dashboardu):

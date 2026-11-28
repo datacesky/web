@@ -573,7 +573,7 @@ import { t, odkaz } from '../../lib/jazyk';
 </style>
 
 <script>
-  import { nactiProfil, zapis, vrat, uroven, sinSlavy, smazProfil, cislo, sklonuj, klicJmena, zapniFullscreen, vypniFullscreen, jeFullscreen, oznamZmenu, type Zaznam, type Profil } from '../../lib/hry';
+  import { nactiProfil, zapis, vrat, uroven, sinSlavy, smazProfil, cislo, sklonuj, klicJmena, zapniFullscreen, vypniFullscreen, jeFullscreen, oznamZmenu, LIMITY, limitDnes, type Zaznam, type Profil } from '../../lib/hry';
   import { spustUcet, stavUctu } from '../../lib/ucet';
   import { vlozUcet } from '../../lib/ucet-panel';
   import { slepaMapa, type SlepaMapa, type StavStatu, type Box, type Okraje } from '../../lib/slepa-mapa';
@@ -875,12 +875,28 @@ import { t, odkaz } from '../../lib/jazyk';
       <span class="hry-profil__text"><b>${esc(u.nazev)}</b><small>${cislo(p.skore)} ${sklonuj(p.skore, 'bod', 'body', 'bodů', 'point', 'points')} · ${t('další úroveň za', 'next level in')} ${cislo(u.chybi)}</small><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></span>
       <span class="hry-profil__cislo"><b>${n}</b><small>${t(`z ${ZEME.length} států`, `of ${ZEME.length} countries`)}</small></span></${tag}>`;
   }
-  // Výsledek do celkového skóre + případná nová úroveň (pro okna s výsledkem)
-  function ziskHTML(pred: number, body: number) {
+  // Výsledek do celkového skóre + případná nová úroveň (pro okna s výsledkem).
+  // kat a zaz: režim s denním limitem do žebříčku a jeho záznam, hráč v žebříčku pak vidí, kolik se započítalo.
+  function ziskHTML(pred: number, body: number, kat?: string, zaz?: Zaznam | null) {
     const a = uroven(pred), b = uroven(nactiProfil().skore);
     let s = body > 0 ? `<p class="hry-zisk">${ik('plus', 16, 2.6)}${cislo(body)} ${sklonuj(body, 'bod', 'body', 'bodů', 'point', 'points')} ${t('do celkového skóre', 'to your total score')}</p>` : '';
+    if (kat) s += zebricekHTML(kat, zaz);
     if (b.cislo > a.cislo) s += `<div class="hry-levelup">${ik('level', 18)} ${t('Nová úroveň', 'New level')} ${b.cislo}: ${esc(b.nazev)}</div>`;
     return s;
+  }
+  // Režimy, které jdou hrát pořád dokola, mají denní limit bodů do žebříčku (LIMITY v src/lib/hry.ts).
+  // Ukazuje se jen hráči, který je v žebříčku: kolik dnes z režimu šlo do žebříčku, případně že je limit vyčerpaný.
+  function zebricekHTML(kat: string, zaz?: Zaznam | null) {
+    const L = LIMITY[kat];
+    if (!L || !stavUctu().vZebricku) return '';
+    const { pouzito, limit } = limitDnes(kat), z = EN ? L.en : L.cs, stav = `(${pouzito} / ${limit})`;
+    const ziskano = Math.max(0, zaz?.skore ?? 0), zapocteno = zaz?._zeb?.body ?? ziskano;
+    const s = zapocteno < ziskano && zapocteno > 0
+      ? t(`započítalo se ${zapocteno}, denní limit ${z} je vyčerpaný ${stav}`, `${zapocteno} counted, today's limit ${z} is used up ${stav}`)
+      : pouzito >= limit
+        ? t(`denní limit ${z} je vyčerpaný ${stav}, zítra se počítá znovu`, `today's limit ${z} is used up ${stav}, it counts again tomorrow`)
+        : t(`${z} dnes ${pouzito} / ${limit} ${sklonuj(limit, 'bod', 'body', 'bodů')}`, `${pouzito} / ${limit} points ${z} today`);
+    return `<p class="hry-zisk-zeb"><span>${ik('trophy', 15)}${t('Žebříček', 'Leaderboard')}: ${s}</span></p>`;
   }
   function mapaObjevu(p: Profil) {
     const o = objeveno(p);
@@ -1010,7 +1026,7 @@ import { t, odkaz } from '../../lib/jazyk';
     obrazovka(`<div class="hra-uzke">${lista(t('Nová hra', 'New game'), t('Desková hra s kostkou', 'Board game with dice'))}
       <div class="hra-panel"><h3>${ik('all', 18)} ${t('Hráči', 'Players')}</h3><div class="hra-hraci" data-hraci></div>
         <button type="button" class="tlacitko tlacitko--male" data-a="pridej" ${N.hraci.length >= 6 ? 'disabled' : ''} style="width:auto">${ik('plus', 16)} ${t('Přidat hráče', 'Add player')}</button></div>
-      <div class="hra-panel"><h3>${ik('trophy', 18)} ${t('Cíl hry', 'Target score')}</h3>${segment('cil', [5, 10, 15, 20], N.cil, (v) => v + t(' bodů', ' points'))}</div>
+      <div class="hra-panel"><h3>${ik('trophy', 18)} ${t('Cíl hry', 'Target score')}</h3>${segment('cil', [5, 10, 15, 20], N.cil, (v) => v + t(' bodů', ' points'))}${zebricekHTML('deskovka')}</div>
       <div class="hra-panel"><h3>${ik('kont', 18)} ${t('Balíček karet', 'Card deck')}</h3>${kontinentyChips(N.kont, 'kont')}<p class="hra-pocet" data-pocet></p></div>
       <div class="hra-panel"><h3>${ik('norm', 18)} ${t('Zpestření', 'Extras')}</h3>
         <div class="hra-volba"><div><b>${t('Akční kostka', 'Action die')}</b><small>${t('Druhá kostka: dvojnásobek, hádají všichni, zloděj, vabank.', 'A second die: double, everyone guesses, thief, all-in.')}</small></div><button type="button" class="prepinac-pilulka" data-a="prepni" data-k="akce" aria-pressed="${N.akce}">${N.akce ? t('Zapnuto', 'On') : t('Vypnuto', 'Off')}</button></div>
@@ -1328,7 +1344,7 @@ import { t, odkaz } from '../../lib/jazyk';
       H.zaznam = zapis({
         hra: 'vlajky', skore: H.hraci.reduce((s, q) => s + q.body, 0), her: 1,
         spravne: H.hraci.reduce((s, q) => s + q.ok, 0), odpovedi: H.hraci.reduce((s, q) => s + q.tahu, 0),
-        cisla: { deskovky: 1 }, objev: [...new Set(H.spravne)],
+        cisla: { deskovky: 1 }, objev: [...new Set(H.spravne)], limit: 'deskovka',
         hraci: H.hraci.map((q) => ({ jmeno: q.jmeno, body: q.body, vyhra: vyhral(q), spravne: q.ok, tahu: q.tahu })),
       });
       zvuk('vyhra'); konfety();
@@ -1341,7 +1357,7 @@ import { t, odkaz } from '../../lib/jazyk';
       <div class="hra-pohar">${ik('trophy', 32)}</div><h2>${nadpis}</h2>
       <p>${H.pos + 1 >= H.balicek.length && nej < H.cil ? t('Došly karty v balíčku.', 'The deck ran out of cards.') : t(`Cíl ${H.cil} bodů byl dosažen.`, `The target of ${H.cil} points was reached.`)}</p>
       <div class="hra-poradi">${poradi.map((q, i) => `<div class="hra-poradi__radek"><span class="hra-poradi__misto">${i + 1}.</span><span class="hra-poradi__jmeno">${esc(q.jmeno)}<small>${t(`${q.ok} z ${q.tahu} správně`, `${q.ok} of ${q.tahu} correct`)}${celkem(q)}</small></span><span class="hra-poradi__body">${q.body}</span></div>`).join('')}</div>
-      ${ziskHTML(H.predSkore ?? 0, H.zaznam?.skore ?? 0)}
+      ${ziskHTML(H.predSkore ?? 0, H.zaznam?.skore ?? 0, 'deskovka', H.zaznam)}
       <button class="tlacitko tlacitko--male" data-a="krokZpet" style="width:auto;margin:.9rem auto 0">${ik('zpet', 17)} ${t('Krok zpět', 'Undo')}</button>
       <div class="hra-dva" style="margin-top:.8rem"><button class="tlacitko" data-a="menu">Menu</button><button class="tlacitko tlacitko--oranzovy" data-a="start">${t('Odveta', 'Rematch')}</button></div></div>`);
   }
@@ -1358,7 +1374,7 @@ import { t, odkaz } from '../../lib/jazyk';
     const rekord = rekordBleskovky();
     obrazovka(`<div class="hra-uzke">${lista(t('Bleskovka', 'Blitz'), t('60 sekund', '60 seconds'))}
       <div class="hra-panel"><h3>${ik('bolt', 18)} ${t('Jak to funguje', 'How it works')}</h3><p class="perex" style="font-size:.98rem">${t('Vlajky, mapy a hlavní města, vždy se 4 možnostmi. Za každou správnou odpověď bod, za 5 v řadě bonus. Na konci uvidíš, na které státy se podívat.', 'Flags, maps and capitals, always with 4 options. A point for every correct answer, a bonus for 5 in a row. At the end you will see which countries to look at.')}</p>
-      ${rekord ? `<p class="stitek" style="margin-top:.7rem">${t('Tvůj rekord', 'Your record')}: ${rekord}</p>` : ''}</div>
+      ${rekord ? `<p class="stitek" style="margin-top:.7rem">${t('Tvůj rekord', 'Your record')}: ${rekord}</p>` : ''}${zebricekHTML('bleskovka')}</div>
       <div class="hra-panel"><h3>${ik('kont', 18)} ${t('Státy z kontinentů', 'Countries from')}</h3>${kontinentyChips(BK, 'bkont')}</div>
       <button class="tlacitko tlacitko--oranzovy tlacitko--plna-sirka" data-a="bleskovka" ${zKontinentu(BK).length < 4 ? 'disabled' : ''}>${ik('bolt', 20)} Start</button></div>`);
   };
@@ -1412,12 +1428,12 @@ import { t, odkaz } from '../../lib/jazyk';
     if (!B) return;
     const rekord = rekordBleskovky(); const novy = B.body > rekord && B.body > 0;
     const pred = nactiProfil().skore;
-    zapis({ hra: 'vlajky', skore: B.body, her: 1, spravne: B.ok, odpovedi: B.odp, cisla: { bleskovky: 1 }, rekordy: { rekord: B.body }, objev: [...new Set(B.objev)] });
+    const zaz = zapis({ hra: 'vlajky', skore: B.body, her: 1, spravne: B.ok, odpovedi: B.odp, cisla: { bleskovky: 1 }, limit: 'bleskovka', rekordy: { rekord: B.body }, objev: [...new Set(B.objev)] });
     zvuk('vyhra'); if (novy) konfety();
     const chyby = [...new Map(B.chyby.map((z) => [z.c, z])).values()];
     const body = B.body; B = null;
     obrazovka(`<div class="hra-uzke">${lista('Bleskovka', 'Konec')}
-      <div class="hra-panel" style="text-align:center"><span class="nadhlavi">${novy ? t('Nový rekord', 'New record') : t('Výsledek', 'Result')}</span><div class="hra-velke-cislo" style="margin-top:.4rem">${body}</div><p class="drobne">${novy ? t('Lepší než kdy dřív.', 'Better than ever.') : t('Rekord: ', 'Record: ') + Math.max(rekord, body)}</p>${ziskHTML(pred, body)}</div>
+      <div class="hra-panel" style="text-align:center"><span class="nadhlavi">${novy ? t('Nový rekord', 'New record') : t('Výsledek', 'Result')}</span><div class="hra-velke-cislo" style="margin-top:.4rem">${body}</div><p class="drobne">${novy ? t('Lepší než kdy dřív.', 'Better than ever.') : t('Rekord: ', 'Record: ') + Math.max(rekord, body)}</p>${ziskHTML(pred, body, 'bleskovka', zaz)}</div>
       ${chyby.length ? `<div class="hra-panel"><h3>${ik('map', 18)} ${t('Na tyhle se podívej', 'Take a look at these')}</h3>${chyby.map((z) => `<div class="hra-chyba">${vlajka(z)}<div>${esc(z.n)}<small>${esc(z.capShort)} · ${esc(z.contTxt)}</small></div></div>`).join('')}</div>` : ''}
       <div class="hra-dva"><button class="tlacitko" data-a="menu">Menu</button><button class="tlacitko tlacitko--oranzovy" data-a="bleskovka">${t('Znovu', 'Again')}</button></div></div>`);
   }
@@ -1429,7 +1445,7 @@ import { t, odkaz } from '../../lib/jazyk';
   const SK: string[] = ulozeni.get('studovnaKont', Object.keys(KONT));
   AKCE.studovnaUvod = () => {
     obrazovka(`<div class="hra-uzke">${lista(t('Studovna', 'Study room'), t('Kartičky na procvičení', 'Flashcards to practise'))}
-      <div class="hra-panel"><h3>${ik('books', 18)} ${t('Jak to funguje', 'How it works')}</h3><p class="perex" style="font-size:.98rem">${t('Podívej se na vlajku, zkus si vybavit vše o státu a otoč kartu. Co ještě neumíš, se ti za chvíli vrátí. Každá karta, kterou umíš, je bod do celkového skóre.', 'Look at the flag, try to recall everything about the country and flip the card. What you do not know yet comes back in a while. Every card you know is a point towards your total score.')}</p></div>
+      <div class="hra-panel"><h3>${ik('books', 18)} ${t('Jak to funguje', 'How it works')}</h3><p class="perex" style="font-size:.98rem">${t('Podívej se na vlajku, zkus si vybavit vše o státu a otoč kartu. Co ještě neumíš, se ti za chvíli vrátí. Každá karta, kterou umíš, je bod do celkového skóre.', 'Look at the flag, try to recall everything about the country and flip the card. What you do not know yet comes back in a while. Every card you know is a point towards your total score.')}</p>${zebricekHTML('studovna')}</div>
       <div class="hra-panel"><h3>${ik('kont', 18)} ${t('Které kontinenty', 'Which continents')}</h3>${kontinentyChips(SK, 'skont')}<p class="hra-pocet">${zKontinentu(SK).length} ${t('karet', 'cards')}</p></div>
       <button class="tlacitko tlacitko--oranzovy tlacitko--plna-sirka" data-a="studovna" ${zKontinentu(SK).length ? '' : 'disabled'}>${ik('books', 20)} ${t('Začít', 'Start')}</button></div>`);
   };
@@ -1441,7 +1457,7 @@ import { t, odkaz } from '../../lib/jazyk';
       const pred = nactiProfil().skore;
       zapis({ hra: 'vlajky', her: 1, cisla: { studovnyHotovo: 1 } });
       zvuk('vyhra'); konfety(); SH = [];
-      obrazovka(`<div class="hra-uzke">${lista(t('Studovna', 'Study room'), t('Hotovo', 'Done'), 'studovnaUvod')}<div class="hra-panel" style="text-align:center"><div class="hra-pohar">${ik('trophy', 32)}</div><h2 style="font-size:1.5rem">${t('Hotovo!', 'Done!')}</h2><p class="drobne">${t(`Prošel/prošla jsi všech ${S.celkem} karet. Opakování navíc: ${S.znovu}×.`, `You went through all ${S.celkem} cards. Extra repeats: ${S.znovu}×.`)}</p>${ziskHTML(pred - S.celkem, S.celkem)}</div><div class="hra-dva"><button class="tlacitko" data-a="menu">Menu</button><button class="tlacitko tlacitko--oranzovy" data-a="studovna">${t('Znovu', 'Again')}</button></div></div>`);
+      obrazovka(`<div class="hra-uzke">${lista(t('Studovna', 'Study room'), t('Hotovo', 'Done'), 'studovnaUvod')}<div class="hra-panel" style="text-align:center"><div class="hra-pohar">${ik('trophy', 32)}</div><h2 style="font-size:1.5rem">${t('Hotovo!', 'Done!')}</h2><p class="drobne">${t(`Prošel/prošla jsi všech ${S.celkem} karet. Opakování navíc: ${S.znovu}×.`, `You went through all ${S.celkem} cards. Extra repeats: ${S.znovu}×.`)}</p>${ziskHTML(pred - S.celkem, S.celkem)}${zebricekHTML('studovna')}</div><div class="hra-dva"><button class="tlacitko" data-a="menu">Menu</button><button class="tlacitko tlacitko--oranzovy" data-a="studovna">${t('Znovu', 'Again')}</button></div></div>`);
       return;
     }
     const z = ZEME[S.fronta[0]];
@@ -1463,7 +1479,7 @@ import { t, odkaz } from '../../lib/jazyk';
   AKCE.sano = () => {
     if (!S) return;
     const c = ZEME[S.fronta[0]].c, pred = JSON.stringify(S);
-    const z = zapis({ hra: 'vlajky', skore: 1, cisla: { studovna: 1 }, objev: [c] });
+    const z = zapis({ hra: 'vlajky', skore: 1, cisla: { studovna: 1 }, objev: [c], limit: 'studovna' });
     SH.push({ s: pred, z }); if (SH.length > 60) SH.shift();
     S.fronta.shift(); S.umim++; zvuk('ano'); studovnaKarta();
   };
@@ -1545,7 +1561,7 @@ import { t, odkaz } from '../../lib/jazyk';
     const vse = SM.kont.length === 6;
     obrazovka(`<div class="hra-uzke">${lista(t('Slepá mapa', 'Blind map'), t('Kde leží který stát', 'Where is which country'))}
       <div class="hra-menu" style="margin-bottom:.9rem">${vyzvaDlazdice()}</div>
-      <div class="hra-panel"><h3>${ik('cil', 18)} ${t('Jak to funguje', 'How it works')}</h3><p class="perex" style="font-size:.98rem">${t('Mapa bez popisků. Hra řekne stát a ty na něj ťukneš. Na každý máš 3 pokusy a mapa se postupně vybarví podle toho, jak ti to šlo. Na konci si můžeš procvičit jen ty, které nevyšly.', 'A map without labels. The game names a country and you tap it. You have 3 tries for each and the map gradually fills with colour according to how you did. At the end you can practise just the ones you missed.')}</p></div>
+      <div class="hra-panel"><h3>${ik('cil', 18)} ${t('Jak to funguje', 'How it works')}</h3><p class="perex" style="font-size:.98rem">${t('Mapa bez popisků. Hra řekne stát a ty na něj ťukneš. Na každý máš 3 pokusy a mapa se postupně vybarví podle toho, jak ti to šlo. Na konci si můžeš procvičit jen ty, které nevyšly.', 'A map without labels. The game names a country and you tap it. You have 3 tries for each and the map gradually fills with colour according to how you did. At the end you can practise just the ones you missed.')}</p>${zebricekHTML('mapa')}</div>
       <div class="hra-panel"><h3>${ik('kont', 18)} ${t('Oblast', 'Region')}</h3>
         <div class="rada" style="gap:.5rem">${Object.keys(KONT).map((k) => `<button type="button" class="chip" data-a="smkont" data-k="${k}" aria-pressed="${!vse && SM.kont.includes(k)}">${KONT_KRATKE[k]}</button>`).join('')}<button type="button" class="chip" data-a="smsvet" aria-pressed="${vse}">${t('Celý svět', 'Whole world')}</button></div>
         <p class="hra-pocet">${n} ${sklonuj(n, 'stát', 'státy', 'států', 'country', 'countries')}${r ? t(` · tvůj rekord ${r.p} % napoprvé za ${minuty(r.t)}`, ` · your record ${r.p}% on the first try in ${minuty(r.t)}`) : ''}</p></div>
@@ -1764,7 +1780,7 @@ import { t, odkaz } from '../../lib/jazyk';
     const n = M.fronta.length, napoprve = pocty[0], proc = Math.round((napoprve / n) * 100);
     // Zápis do celkového skóre: bod za každý stát napoprvé
     M.predSkore = nactiProfil().skore;
-    M.zaznam = zapis({ hra: 'vlajky', skore: napoprve, her: 1, spravne: napoprve, odpovedi: n, cisla: { mapy: 1 }, objev: M.fronta.filter((c) => M!.stav[c] === 1) });
+    M.zaznam = zapis({ hra: 'vlajky', skore: napoprve, her: 1, spravne: napoprve, odpovedi: n, cisla: { mapy: 1 }, limit: 'mapa', objev: M.fronta.filter((c) => M!.stav[c] === 1) });
     // Rekord jen za celou oblast (ne za 10/20 států ani procvičení chyb)
     let novy = false;
     if (!M.chyby && !SM.pocet) {
@@ -1786,7 +1802,7 @@ import { t, odkaz } from '../../lib/jazyk';
     sheet.innerHTML = `<div class="sm-konec__hlava"><div><span class="nadhlavi">${novy ? t('Nový rekord', 'New record') : t('Výsledek', 'Result')}</span><h2>${esc(nazev)}</h2></div>
         <div class="sm-konec__cislo"><b>${proc}${t(' %', '%')}</b><small>${t('napoprvé', 'first try')} · ${minuty(M.cas)}</small></div></div>
       <div class="sm-legenda">${pocty.map((p, i) => `<span><b><i style="background:var(--sm-${i + 1})"></i>${p}</b><small>${LEG[i]}</small></span>`).join('')}</div>
-      ${ziskHTML(M.predSkore, napoprve)}
+      ${ziskHTML(M.predSkore, napoprve, 'mapa', M.zaznam)}
       <div class="sm-konec__tl">
         <button class="tlacitko tlacitko--male" data-a="krokZpet" style="width:auto">${ik('zpet', 17)} ${t('Krok zpět', 'Undo')}</button>
         ${chyb ? `<button class="tlacitko tlacitko--oranzovy" data-a="smchyby">${ik('books', 18)} ${t('Procvičit', 'Practise')} ${chyb} ${sklonuj(chyb, 'chybu', 'chyby', 'chyb', 'mistake', 'mistakes')}</button>` : ''}

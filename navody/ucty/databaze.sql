@@ -47,9 +47,12 @@ grant select on public.herni_profily to authenticated;
 -- Uložení skóre. p_verze = verze, ze které zařízení vychází (0 = účet ještě nic uloženého nemá).
 -- Vrací novou verzi, nebo null, když mezitím uložilo jiné zařízení (pak se změny sloučí a uloží znovu).
 --
--- Body v žebříčku jdou za skóre ze hry, ale za jeden den (pražského času) jich může přibýt nejvýš 5 000.
--- Hra počítá body v prohlížeči, takže limit brání tomu, aby si někdo body jednoduše „dopsal“. Poctivý hráč
--- s velkým skóre z doby před účtem dorovná postupně během pár dní. Limit změníš v řádku v_limit.
+-- Body v žebříčku jdou za profil.zebricek: skóre, kde režimy hratelné pořád dokola (bleskovka, slepá mapa,
+-- desková hra a studovna u Vlajek světa) dávají jen denní limit (LIMITY v src/lib/hry.ts). Starší verze webu
+-- zebricek neposílá, pak se bere celé skóre (profil.skore).
+-- Navíc za jeden den (pražského času) může v žebříčku přibýt nejvýš v_limit bodů. Hra počítá body v prohlížeči,
+-- takže tenhle strop brání tomu, aby si někdo body jednoduše „dopsal“. Ze všech her se poctivě dá za den získat
+-- zhruba 300 bodů, strop má rezervu. Poctivý hráč s velkým skóre z doby před účtem dorovná postupně.
 drop function if exists public.ulozit_herni_profil(jsonb, integer, text);
 create function public.ulozit_herni_profil(p_data jsonb, p_verze integer, p_zmena text)
 returns integer
@@ -58,18 +61,21 @@ security definer
 set search_path = ''
 as $$
 declare
-  v_limit constant integer := 5000;
+  v_limit constant integer := 500;
   v_uid   uuid := auth.uid();
   v_dnes  date := (now() at time zone 'Europe/Prague')::date;
-  v_skore integer;
+  v_skore integer; -- body do žebříčku podle zařízení (profil.zebricek, u starší verze webu profil.skore)
   v_body  integer;
   v_dnes_uz integer;
   h public.herni_profily;
 begin
   if v_uid is null then raise exception 'Nepřihlášený uživatel'; end if;
   if p_zmena is null or length(p_zmena) > 64 then raise exception 'Neplatná značka'; end if;
-  v_skore := case when jsonb_typeof(p_data #> '{profil,skore}') = 'number'
-                  then least(greatest((p_data #>> '{profil,skore}')::numeric, 0), 100000000)::integer else 0 end;
+  v_skore := case when jsonb_typeof(p_data #> '{profil,zebricek}') = 'number'
+                    then least(greatest((p_data #>> '{profil,zebricek}')::numeric, 0), 100000000)::integer
+                  when jsonb_typeof(p_data #> '{profil,skore}') = 'number'
+                    then least(greatest((p_data #>> '{profil,skore}')::numeric, 0), 100000000)::integer
+                  else 0 end;
 
   select * into h from public.herni_profily where user_id = v_uid for update;
   if not found then

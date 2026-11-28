@@ -3,6 +3,7 @@
 // src/lib/ucet.ts profil po každé změně uloží i k jeho účtu (ozve se mu událost „dc-skore“).
 // Každá hra po dokončení zapíše „záznam“ (zapis). Záznam jde i vrátit (vrat), proto funguje krok zpět
 // i po konci hry. Nová hra jen zavolá zapis() se svým id (např. 'vlajky') a svými čísly.
+// Když jde hrát pořád dokola (ne jednou denně), dá zapis() ještě limit: body do žebříčku pak mají denní strop (LIMITY).
 import { jeEn, lokal } from './jazyk';
 
 export type HracSiny = { jmeno: string; hry: number; vyhry: number; body: number; spravne: number; tahu: number; posledni: string };
@@ -19,6 +20,10 @@ export type Profil = {
   // Které klíče v hry[hra] jsou rekordy (zapisuje zapis). Při slučování skóre z více zařízení se rekordy
   // neberou jako součet, ale jako ten lepší.
   rek?: Record<string, string[]>;
+  // Body do žebříčku. Rostou se skóre, ale z režimů, které jdou hrát pořád dokola, jen do denního limitu (LIMITY).
+  // Profil z doby před limity je nemá, převezme se celé skóre (doplnZebricek). Server bere do žebříčku tohle číslo.
+  zebricek?: number;
+  zebDen?: { den: string; k: Record<string, number> }; // kolik bodů šlo ten den do žebříčku z kterého režimu
 };
 export type Zaznam = {
   hra: string;
@@ -30,14 +35,44 @@ export type Zaznam = {
   rekordy?: Record<string, number>; // zapíše se jen, když je vyšší (vrácení obnoví předchozí)
   objev?: string[];
   hraci?: { jmeno: string; body: number; vyhra: boolean; spravne: number; tahu: number }[];
+  limit?: string; // režim s denním limitem bodů do žebříčku (klíč v LIMITY); denní hry ho nemají
   // vyplní zapis(): co bylo opravdu nové, ať jde záznam přesně vrátit
+  _zeb?: { den: string; body: number }; // kolik bodů z toho šlo do žebříčku a kterého dne
   _nove?: string[];
   _predRekordy?: Record<string, number | undefined>;
   _noviHraci?: string[];
 };
 
 const KLIC = 'hry_profil';
+// Bez zebricek a zebDen: profil z doby před limity je nemá a doplní si je až doplnZebricek()
 export const prazdnyProfil = (): Profil => ({ v: 1, skore: 0, her: 0, spravne: 0, odpovedi: 0, den: { posledni: '', serie: 0, nejdelsi: 0 }, hry: {}, objev: {}, sin: {} });
+
+/* ---------- Denní limity bodů do žebříčku ----------
+   Režimy, které jdou hrát pořád dokola, dávají do žebříčku za den (podle data v prohlížeči) nejvýš tolik bodů.
+   Celkové skóre a úroveň hráče rostou dál bez omezení, limit se týká jen žebříčku. Denní hry (Pětiboj, Kde a kdy?,
+   denní výzva) se hrají jednou, limit nemají a počítají se celé. Nový režim s limitem: přidej ho sem a v zapis()
+   mu dej limit: 'klic'. Server navíc hlídá celkový denní přírůstek (v_limit v navody/ucty/databaze.sql). */
+export const LIMITY: Record<string, { body: number; cs: string; en: string; nazev: string; nazevEn: string }> = {
+  bleskovka: { body: 60, cs: 'z bleskovky', en: 'from Blitz', nazev: 'bleskovka', nazevEn: 'Blitz' },
+  mapa: { body: 60, cs: 'ze slepé mapy', en: 'from the blind map', nazev: 'slepá mapa', nazevEn: 'blind map' },
+  deskovka: { body: 40, cs: 'z deskové hry', en: 'from the board game', nazev: 'desková hra', nazevEn: 'board game' },
+  studovna: { body: 30, cs: 'ze studovny', en: 'from the study room', nazev: 'studovna', nazevEn: 'study room' },
+};
+
+/** Doplní body do žebříčku profilu z doby před limity: převezme celé skóre, ať nikomu nic neubude. */
+export function doplnZebricek<T extends Profil>(p: T): T {
+  if (typeof p.zebricek !== 'number' || !Number.isFinite(p.zebricek)) p.zebricek = p.skore;
+  const d = p.zebDen as any;
+  if (!d || typeof d.den !== 'string' || !d.k || typeof d.k !== 'object' || Array.isArray(d.k)) p.zebDen = { den: '', k: {} };
+  return p;
+}
+
+/** Kolik bodů do žebříčku dal režim dnes a kolik ještě smí */
+export function limitDnes(kat: string, p: Profil = nactiProfil()) {
+  const limit = LIMITY[kat]?.body ?? Infinity;
+  const pouzito = p.zebDen?.den === dnes() ? p.zebDen.k[kat] ?? 0 : 0;
+  return { limit, pouzito, zbyva: Math.max(0, limit - pouzito) };
+}
 
 export function nactiProfil(): Profil {
   let p = prazdnyProfil();
@@ -45,6 +80,7 @@ export function nactiProfil(): Profil {
     const s = localStorage.getItem(KLIC);
     if (s) p = { ...p, ...JSON.parse(s) };
   } catch {}
+  doplnZebricek(p);
   // Rekord z bleskovky z doby před profilem (hra_vlajky_rekord) se převezme
   try {
     const stary = Number(JSON.parse(localStorage.getItem('hra_vlajky_rekord') || '0')) || 0;
@@ -73,6 +109,18 @@ export const vychoziJmeno = (j: string) => /^(hráč|player)\s*\d+$/i.test(j.tri
 export function zapis(z: Zaznam): Zaznam {
   const p = nactiProfil();
   p.skore += z.skore ?? 0;
+  // Do žebříčku jde celé skóre, u režimů s limitem jen to, co se ještě dnes vejde
+  const denZeb = dnes(), ziskano = Math.max(0, z.skore ?? 0);
+  let doZebricku = ziskano;
+  const L = z.limit ? LIMITY[z.limit] : undefined;
+  if (L) {
+    if (p.zebDen!.den !== denZeb) p.zebDen = { den: denZeb, k: {} };
+    const k = p.zebDen!.k, uz = k[z.limit!] ?? 0;
+    doZebricku = Math.min(ziskano, Math.max(0, L.body - uz));
+    k[z.limit!] = uz + doZebricku;
+  }
+  p.zebricek = (p.zebricek ?? 0) + doZebricku;
+  z._zeb = { den: denZeb, body: doZebricku };
   p.her += z.her ?? 0;
   p.spravne += z.spravne ?? 0;
   p.odpovedi += z.odpovedi ?? 0;
@@ -108,6 +156,11 @@ export function zapis(z: Zaznam): Zaznam {
 export function vrat(z: Zaznam) {
   const p = nactiProfil();
   p.skore = Math.max(0, p.skore - (z.skore ?? 0));
+  if (z._zeb) {
+    p.zebricek = Math.max(0, (p.zebricek ?? 0) - z._zeb.body);
+    // Vrácená hra z dneška uvolní místo v dnešním limitu
+    if (z.limit && p.zebDen?.den === z._zeb.den) p.zebDen.k[z.limit] = Math.max(0, (p.zebDen.k[z.limit] ?? 0) - z._zeb.body);
+  }
   p.her = Math.max(0, p.her - (z.her ?? 0));
   p.spravne = Math.max(0, p.spravne - (z.spravne ?? 0));
   p.odpovedi = Math.max(0, p.odpovedi - (z.odpovedi ?? 0));

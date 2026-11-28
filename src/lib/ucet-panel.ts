@@ -5,7 +5,18 @@
 
 import { stavUctu, naZmenuUctu, prihlasGoogle, posliKod, overKod, odhlas, smazUcet, rozhodni, synchronizuj, nastavZebricek, type StavUctu } from './ucet';
 import { t, odkaz, lokal } from './jazyk';
-import { cislo, sklonuj } from './hry';
+import { cislo, sklonuj, LIMITY } from './hry';
+
+// Pravidla bodů v žebříčku. Čísla limitů se berou z LIMITY v src/lib/hry.ts, ať text vždy sedí.
+// 500 = celkový denní strop na serveru (v_limit v navody/ucty/databaze.sql).
+function pravidlaZebricku() {
+  const L = Object.values(LIMITY);
+  const seznam = (en: boolean) => L.map((x, i) => `${i && i === L.length - 1 ? (en ? ' and ' : ' a ') : i ? ', ' : ''}${en ? x.nazevEn : x.nazev} ${x.body}`).join('');
+  return t(
+    `Body v žebříčku jdou za skóre ze her. Denní hry (Pětiboj, Kde a kdy?, denní výzva) se počítají celé. Z režimů Vlajek světa, které jdou hrát pořád dokola, se do žebříčku za den počítá nejvýš: ${seznam(false)} bodů. Celkové skóre ti roste dál bez omezení. Velké skóre z doby před účtem se do žebříčku dorovná postupně, nejvýš o 500 bodů za den.`,
+    `Leaderboard points follow your game score. Daily games (Pětiboj, Kde a kdy?, the daily challenge) count in full. From the World Flags modes you can replay any time, at most this much counts per day: ${seznam(true)} points. Your total score keeps growing without limits. A big score from before you had an account catches up gradually, at most 500 points a day.`,
+  );
+}
 
 const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
 
@@ -221,7 +232,7 @@ function vykresliOkno() {
         ${chybaHTML}
       </form>
       ${s.vZebricku ? `<button type="button" class="hry-ucet-odkaz hry-ucet-odkaz--cervene" data-akce="zebricekVen">${t('Odebrat mě ze žebříčku', 'Remove me from the leaderboard')}</button>` : ''}
-      <p class="drobne">${t('Body v žebříčku jdou za skóre ze her. Za jeden den jich může přibýt nejvýš 5 000, takže velké skóre z doby před účtem se dorovná během pár dní.', 'Leaderboard points follow your game score. At most 5,000 can be added per day, so a big score from before you had an account catches up over a few days.')}</p>`;
+      <p class="drobne">${pravidlaZebricku()}</p>`;
   } else if (pohled === 'neulozeno') {
     h = `${zavrit()}
       <h2 id="hry-ucet-titul">${t('Skóre ještě není v účtu', 'Your score is not in your account yet')}</h2>

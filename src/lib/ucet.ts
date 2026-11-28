@@ -11,11 +11,12 @@
 // Knihovna pro přihlášení (@supabase/auth-js) se stahuje, až když je někdo přihlášený nebo se přihlašuje.
 //
 // Žebříček: přihlášený hráč si může zvolit přezdívku a ukázat se v žebříčku všech hráčů (nastavZebricek).
-// Žebříček čte kdokoli (nactiZebricek). Body do něj počítá server ze skóre v balíku, s denním limitem.
+// Žebříček čte kdokoli (nactiZebricek). Body do něj počítá server z profil.zebricek v balíku (skóre, kde režimy
+// hratelné dokola mají denní limit, viz LIMITY v src/lib/hry.ts), a navíc hlídá celkový denní přírůstek.
 
 import type { GoTrueClient as Klient, Session } from '@supabase/auth-js';
 import { web } from '../data/web';
-import { nactiProfil, prazdnyProfil, type Profil, type HracSiny } from './hry';
+import { nactiProfil, prazdnyProfil, doplnZebricek, type Profil, type HracSiny } from './hry';
 import { K_VYSLEDKY, K_ROZEHRANA } from './vyzva';
 import { t } from './jazyk';
 
@@ -73,7 +74,7 @@ function upravProfil(x: unknown): Profil {
   const p = { ...prazdnyProfil(), ...objekt(x) } as Profil;
   p.den = { ...prazdnyProfil().den, ...objekt(p.den) };
   p.hry = objekt(p.hry); p.objev = objekt(p.objev); p.sin = objekt(p.sin);
-  return p;
+  return doplnZebricek(p);
 }
 const upravBalik = (x: unknown): Balik => { const b = objekt(x); return { profil: upravProfil(b.profil), vyzvy: objekt(b.vyzvy), mapy: objekt(b.mapy) as Mapy, top5: objekt(b.top5), kdeakdy: objekt(b.kdeakdy) }; };
 const prazdny = () => upravBalik({});
@@ -125,6 +126,15 @@ function sloucProfil(c: Profil, l: Profil, b: Profil): Profil {
   r.her = plus(c.her, l.her, b.her);
   r.spravne = plus(c.spravne, l.spravne, b.spravne);
   r.odpovedi = plus(c.odpovedi, l.odpovedi, b.odpovedi);
+  // Body do žebříčku jako počítadlo (základ z doby před limity je nemá, pak platí jeho skóre)
+  const zb = (p: Profil) => (typeof p.zebricek === 'number' ? p.zebricek : p.skore);
+  r.zebricek = plus(zb(c), zb(l), zb(b));
+  // Čerpání denních limitů: platí poslední den a k serveru se přičte, co dnes přibylo na zařízení
+  const den = [c.zebDen?.den ?? '', l.zebDen?.den ?? ''].sort().pop() ?? '';
+  const dk = (p: Profil) => (p.zebDen?.den === den ? objekt(p.zebDen.k) : {});
+  const k: Record<string, number> = {};
+  for (const x of klice(dk(c), dk(l), dk(b))) k[x] = plus(dk(c)[x], dk(l)[x], dk(b)[x]);
+  r.zebDen = { den, k };
 
   const rek: Record<string, string[]> = {};
   for (const h of klice(c.rek, l.rek)) rek[h] = [...new Set([...(c.rek?.[h] ?? []), ...(l.rek?.[h] ?? [])])];
