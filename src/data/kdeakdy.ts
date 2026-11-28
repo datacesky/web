@@ -76,7 +76,6 @@ export const SADY: { od: string; kola: Kolo[] }[] = [
       {
         id: 'favorit', typ: 'predmet', rok: 1987, nazev: 'Škoda Favorit', otazka: 'Ve kterém roce byl tenhle vůz představen?',
         popis: 'Oficiální premiéra 16. září 1987 na strojírenském veletrhu v Brně',
-        // TODO: doplnit autora a odkaz na soubor na Wikimedia Commons (licence CC BY-SA vyžaduje autora)
         foto: { autor: 'Wikimedia Commons', licence: 'CC BY-SA', odkaz: 'https://commons.wikimedia.org/wiki/Category:%C5%A0koda_Favorit' },
         data: {
           cena: 84600, mzda: 3030,
