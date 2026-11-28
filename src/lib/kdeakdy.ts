@@ -15,8 +15,6 @@ import { web } from '../data/web';
 
 import { K_DNY, K_ROZEHRANA, DO_SKORE, sadaDne, vysledkyKdeAKdy, vysledekSady, cti, pis, esc, type VysledekKola, type VysledekSady, type Rozehrana } from './kdeakdy-stav';
 
-const KOL = 5;
-const MAX = KOL * 10000;
 const CZ: [[number, number], [number, number]] = [[12.09, 48.55], [18.86, 51.06]];
 
 const km = (a: [number, number], b: [number, number]) => {
@@ -35,6 +33,8 @@ export function spust(koren: HTMLElement) {
   const app = koren.querySelector<HTMLElement>('[data-kk-app]')!;
   const sada = sadaDne();
   const kola = sada.kola;
+  const KOL = kola.length; // sada má obvykle 5 kol, ale funguje i s jiným počtem
+  const MAX = KOL * 10000;
   let stav: 'uvod' | 'tip' | 'vysledek' | 'konec' = 'uvod';
   let i = 0, vysledky: VysledekKola[] = [], tip: [number, number] | null = null, trenink = false;
   let napovedy = { kraj: false, dekada: false };
@@ -54,7 +54,7 @@ export function spust(koren: HTMLElement) {
         <div class="kk-hero">
           <span class="nadhlavi">Hra · Kde a kdy?</span>
           <h1>Kde a kdy vznikla tahle fotka?</h1>
-          <p>Pět starých fotek a předmětů z Česka. Zapíchni špendlík do mapy, nastav rok a po každém kole uvidíš, jak to místo vypadá dnes, i čísla, která k němu patří.</p>
+          <p>Staré i novější fotky a předměty z Česka. Zapíchni špendlík do mapy, nastav rok a po každém kole uvidíš, jak to místo vypadá dnes, i čísla, která k němu patří.</p>
           <div class="kk-kroky"><div><b>1</b>Prohlédni si fotku: nápisy, auta, oblečení</div><div><b>2</b>Zapíchni špendlík do mapy Česka</div><div><b>3</b>Nastav rok a potvrď tip</div></div>
           <div class="kk-start">
             ${v ? `<button class="tlacitko tlacitko--oranzovy kk-btn" data-a="konec">Tvůj výsledek: ${cislo(v.b)} b.</button><button class="tlacitko kk-btn kk-btn--sec" data-a="trenink">Zahrát znovu bez bodů</button>`

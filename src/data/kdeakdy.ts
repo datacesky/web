@@ -145,4 +145,52 @@ export const SADY: { od: string; kola: Kolo[] }[] = [
       },
     ],
   },
+  {
+    od: '2026-12-03',
+    kola: [
+      {
+        id: 'km1970', typ: 'misto', rok: 1970, nazev: 'Kroměříž', popis: 'Sněmovní náměstí z podloubí, naproti Mlýnská brána, vpravo Arcibiskupský zámek',
+        foto: FORTEPAN(120232, 'Bogdan Celichowski'),
+        misto: { lat: 49.2993, lon: 17.3927, kraj: 'CZ-ZL', krajNazev: 'Zlínský kraj' },
+        pano: { lon: 17.3927, lat: 49.2993, yaw: 'point' },
+        data: {
+          rady: [[1869, 12848], [1900, 17509], [1930, 22024], [1961, 23178], [1991, 28636], [2021, 28360]],
+          text: 'Při sčítání 1961 měla Kroměříž 23 178 obyvatel, v roce 1991 už 28 636. V roce 2021 jich bylo 28 360.',
+          zdroj: ZDROJ_CSU,
+        },
+      },
+      {
+        id: 'ph1953', typ: 'misto', rok: 1953, nazev: 'Praha', popis: 'Hlavní nádraží, vlevo budova dnešní Státní opery',
+        foto: FORTEPAN(134841, 'Ladinek Viktor'),
+        misto: { lat: 50.0831, lon: 14.4353, kraj: 'CZ-PR', krajNazev: 'Praha' },
+        pano: { lon: 14.4353, lat: 50.0831, yaw: 'point' },
+        data: {
+          rady: [[1869, 270389], [1900, 559433], [1930, 950465], [1961, 1133056], [1991, 1214174], [2021, 1335084]],
+          text: 'Při sčítání 1930 žilo v Praze (v dnešních hranicích) 950 465 lidí, v roce 1961 už 1 133 056. V roce 2021 to bylo 1 335 084.',
+          zdroj: ZDROJ_CSU,
+        },
+      },
+      {
+        id: 'br1975', typ: 'misto', rok: 1975, nazev: 'Brno', popis: 'Náměstí Svobody, barevná fotka',
+        foto: FORTEPAN(60527, 'Gárdos György'),
+        misto: { lat: 49.195, lon: 16.6082, kraj: 'CZ-JM', krajNazev: 'Jihomoravský kraj' },
+        pano: { lon: 16.6082, lat: 49.195, yaw: 'point' },
+        data: {
+          rady: [[1869, 104977], [1900, 176645], [1930, 283972], [1961, 324173], [1991, 388296], [2021, 382405]],
+          text: 'V roce 1961 žilo v Brně 324 173 lidí, v roce 1991 už 388 296. V roce 2021 jich bylo 382 405, tedy o něco méně.',
+          zdroj: ZDROJ_CSU,
+        },
+      },
+      {
+        id: 't603', typ: 'predmet', rok: 1962, nazev: 'Tatra 2-603', otazka: 'Ve kterém roce byla představena tahle verze Tatry 603?',
+        popis: 'Modernizovaná Tatra 2-603 se čtyřmi světlomety, vystavená poprvé v září 1962 na brněnském veletrhu. Fotka je z výstavy v Budapešti v roce 1965',
+        foto: FORTEPAN(31536, 'Pálinkás Zsolt'),
+        data: {
+          fakta: [['1957', 'jaro, kdy se v Kopřivnici rozběhla sériová výroba Tatry 603'], ['3 → 4', 'světlomety: první verze měla tři pod jedním krytem, 2-603 dva páry']],
+          text: 'Sériová výroba Tatry 603 se v Kopřivnici rozbíhala od jara 1957. Modernizovanou Tatru 2-603 se dvěma páry kulatých světlometů ukázali v září 1962 na brněnském veletrhu, sériově se začala vyrábět až koncem roku 1963.',
+          zdroj: 'Automobil Revue, Tatra 603 (2. díl), 2021',
+        },
+      },
+    ],
+  },
 ];
