@@ -181,6 +181,17 @@ export const SADY: { od: string; kola: Kolo[] }[] = [
         },
       },
       {
+        id: 'ov2007', typ: 'misto', rok: 2007, nazev: 'Ostrava', popis: 'Dolní oblast Vítkovice, jižní část',
+        foto: { autor: 'Petr Štefek', licence: 'CC BY-SA 3.0 CZ', odkaz: 'https://commons.wikimedia.org/wiki/File:Dolni_Vitkovice_jih.jpg' },
+        misto: { lat: 49.8167, lon: 18.2761, kraj: 'CZ-MO', krajNazev: 'Moravskoslezský kraj' },
+        // bez pano: fotka je dálkový pohled z vyvýšeného místa, Panorama z ulice ho neukáže
+        data: {
+          rady: [[1971, 283392], [1980, 326929], [1990, 331466], [2000, 320041], [2010, 303609], [2025, 280853]],
+          text: 'Železárny tu vznikly v roce 1828, výroba skončila v roce 1998 a dnes je z areálu centrum kultury a vzdělávání. Nejvíc obyvatel měla Ostrava v roce 1990 (331 466 v tehdejších hranicích), koncem roku 2025 jich bylo 280 853.',
+          zdroj: 'ČSÚ, Databáze demografických údajů za vybraná města (stav k 31. 12., tehdejší hranice města); CzechTourism',
+        },
+      },
+      {
         id: 't603', typ: 'predmet', rok: 1962, nazev: 'Tatra 2-603', otazka: 'Ve kterém roce byla představena tahle verze Tatry 603?',
         popis: 'Modernizovaná Tatra 2-603 se čtyřmi světlomety, vystavená poprvé v září 1962 na brněnském veletrhu. Fotka je z výstavy v Budapešti v roce 1965',
         foto: FORTEPAN(31536, 'Pálinkás Zsolt'),

@@ -323,14 +323,17 @@ export function spust(koren: HTMLElement) {
     }
     if (k.data.fakta) return `<p>${esc(k.data.text)}</p><div class="kk-fakta">${k.data.fakta.map(([c, t]) => `<div><b>${esc(c)}</b><span>${esc(t)}</span></div>`).join('')}</div>`;
     if (!k.data.rady) return `<p>${esc(k.data.text)}</p>`;
-    return `<p>${esc(k.data.text)}</p><div class="kk-spark" role="img" aria-label="Počet obyvatel 1869–2021"><svg></svg></div><span class="kk-zdroj">Počet obyvatel podle ČSÚ, svislá čára je rok fotky.</span>`;
+    const r = k.data.rady;
+    return `<p>${esc(k.data.text)}</p><div class="kk-spark" role="img" aria-label="Počet obyvatel ${r[0][0]}–${r[r.length - 1][0]}"><svg></svg></div><span class="kk-zdroj">Počet obyvatel podle ČSÚ, svislá čára je rok fotky.</span>`;
   }
   function kresliSpark(box: HTMLElement, k: Kolo) {
     const svg = box.querySelector('svg')!, r = k.data.rady!;
     const kresli = () => {
       const W = box.clientWidth, H = box.clientHeight, pad = { l: 8, r: 8, t: 22, b: 22 };
       if (!W || !H) return;
-      const max = Math.max(...r.map((x) => x[1])) * 1.12, x0 = 1860, x1 = 2030;
+      const max = Math.max(...r.map((x) => x[1])) * 1.12;
+      // Osa podle dat (u řady 1869–2021 vyjde 1860–2030 jako dřív)
+      const x0 = Math.min(r[0][0], k.rok) - 9, x1 = Math.max(r[r.length - 1][0], k.rok) + 9;
       const X = (y: number) => pad.l + ((y - x0) / (x1 - x0)) * (W - pad.l - pad.r), Y = (v: number) => H - pad.b - (v / max) * (H - pad.t - pad.b);
       const line = r.map((p, j) => (j ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
       const area = line + `L${X(r[r.length - 1][0]).toFixed(1)} ${Y(0)}L${X(r[0][0]).toFixed(1)} ${Y(0)}Z`;
