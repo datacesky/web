@@ -56,6 +56,8 @@ const grafy = defineCollection({
           cele: z.string().optional(),
           // hlavní firma nebo zdroj majetku
           firma: z.string().optional(),
+          // krátký popis, v čem člověk nebo firma vydělává (panel s detailem ve 3D žebříčku)
+          popis: z.string().optional(),
         })
       )
       .min(2),
@@ -77,6 +79,8 @@ const grafy = defineCollection({
         polozky: z.array(z.string()).optional(),
         // celá jména ve stejném pořadí jako polozky (když chybí, zůstanou česká)
         cele: z.array(z.string()).optional(),
+        // popisy ve stejném pořadí jako polozky
+        popisy: z.array(z.string()).optional(),
         // překlad kategorií, třeba { "Energetika": "Energy" }
         kategorie: z.record(z.string(), z.string()).optional(),
       })

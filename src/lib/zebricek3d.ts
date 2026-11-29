@@ -265,7 +265,7 @@ export function spust(scena: HTMLElement, canvas: HTMLCanvasElement, hodnoty: nu
   const cil = new THREE.Vector3(0, maxV * 0.38, 0);
   // Na úzkém displeji víc z úhlu: řada věží je strmější a věže vyjdou větší
   const VYCHOZI = { az: rezim === 'mince' ? 0.5 : 0.44, pol: 1.13 };
-  const nastavVychozi = () => { VYCHOZI.az = sirka < 620 ? 0.66 : rezim === 'mince' ? 0.5 : 0.44; };
+  const nastavVychozi = () => { VYCHOZI.az = sirka < 620 ? 0.66 : rezim === 'mince' ? 0.34 : 0.3; };
   const stav = { az: VYCHOZI.az, pol: VYCHOZI.pol, cilAz: VYCHOZI.az, cilPol: VYCHOZI.pol };
   const LIM = { az: [-0.2, 0.82], pol: [0.95, 1.32] };
   const umisti = () => {
@@ -437,7 +437,7 @@ export function spust(scena: HTMLElement, canvas: HTMLCanvasElement, hodnoty: nu
     if (animuje) { snimek(ted); pozadovano = true; }
     const necinny = ted - posledniDotek > 3500 && !tah;
     if (!klid && necinny) {
-      stav.cilAz = VYCHOZI.az + 0.16 * Math.sin((ted - posledniDotek - 3500) / 5200);
+      stav.cilAz = VYCHOZI.az + 0.12 * Math.sin((ted - posledniDotek - 3500) / 5200);
     }
     const dAz = stav.cilAz - stav.az, dPol = stav.cilPol - stav.pol;
     if (Math.abs(dAz) > 1e-5 || Math.abs(dPol) > 1e-5) {

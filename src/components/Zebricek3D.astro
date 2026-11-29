@@ -9,7 +9,7 @@ import { SIDLA } from '../data/firmy';
 import { barvaKategorie, cislo } from '../lib/format';
 import { t, radova, jeEn } from '../lib/jazyk';
 
-interface Polozka { nazev: string; hodnota: number; kategorie?: string; cele?: string; firma?: string }
+interface Polozka { nazev: string; hodnota: number; kategorie?: string; cele?: string; firma?: string; popis?: string }
 interface Props {
   rezim: 'mince' | 'budovy';
   polozky: Polozka[];
@@ -130,6 +130,7 @@ const nazevSceny = rezim === 'mince'
             ? [r.firma, r.kategorie].filter(Boolean).join(' · ')
             : r.mesto && t(`Sídlo: ${r.mesto}`, `Based in ${r.mesto}`)}
         </p>
+        {r.popis && <p class="z3i__popis">{r.popis}</p>}
         <p class="z3i__hodnota">{c(r.hodnota)}<span>{' '}{jednotka}</span></p>
         <ul class="z3i__fakta">
           {r.fakta.map((f) => <li>{f}</li>)}
@@ -233,7 +234,17 @@ const nazevSceny = rezim === 'mince'
         scena = spust(scenaEl, platno, hodnoty, koren.dataset.rezim as 'mince' | 'budovy', {
           naKlik: vyber,
           naNajeti: (i) => stitky.forEach((s, j) => s.classList.toggle('je-najeta', j === i)),
-          naPozice: (body) => body.forEach((b, j) => { stitky[j].style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`; }),
+          naPozice: (body) => {
+            body.forEach((b, j) => { stitky[j].style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`; });
+            // Skutečná vodorovná mezera mezi sousedními věžemi: podle ní se zmenší štítky a schovají jména
+            let krok = Infinity;
+            for (let j = 1; j < body.length; j++) krok = Math.min(krok, Math.abs(body[j].x - body[j - 1].x));
+            scenaEl.style.setProperty('--z3-krok', `${krok.toFixed(0)}px`);
+            const husto = koren.classList.contains('z3--husto');
+            if (!husto && krok < 76) koren.classList.add('z3--husto');
+            else if (husto && krok > 84) koren.classList.remove('z3--husto');
+            koren.classList.toggle('z3--velmi-husto', krok < 46);
+          },
           barvy,
         });
         scena.vyber(vybrana);
@@ -299,7 +310,7 @@ const nazevSceny = rezim === 'mince'
   .z3s.je-vybrana { z-index: 3; }
   .z3s__foto, .z3s__jmeno, .z3s__hodnota, .z3s__logo { position: absolute; left: 0; translate: -50% 0; }
   .z3s__foto {
-    bottom: 2.15rem; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+    bottom: 2.15rem; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
     background: var(--panel); color: var(--na-panelu); font-size: 0.95rem; font-weight: 900; letter-spacing: -0.02em;
     box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--barva), 0 10px 22px -10px rgba(var(--stin-barva), 0.6);
     transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
@@ -308,7 +319,7 @@ const nazevSceny = rezim === 'mince'
   .z3s__jmeno { bottom: 1.05rem; font-size: 0.74rem; font-weight: 800; white-space: nowrap; padding: 0 0.3rem; border-radius: 6px; background: color-mix(in srgb, var(--cream) 70%, transparent); }
   .z3s__hodnota { bottom: 0; font-size: 0.78rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--orange-text); white-space: nowrap; padding: 0 0.3rem; border-radius: 6px; background: color-mix(in srgb, var(--cream) 70%, transparent); }
   .z3s__logo {
-    bottom: 1.5rem; display: grid; place-items: center; width: 58px; height: 30px; padding: 4px 6px; border-radius: 10px; overflow: hidden;
+    bottom: 1.5rem; display: grid; place-items: center; padding: 4px 6px; border-radius: 10px; overflow: hidden;
     background: #FFFFFF; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.08), 0 10px 20px -10px rgba(27, 42, 74, 0.5);
     transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
   }
@@ -323,17 +334,21 @@ const nazevSceny = rezim === 'mince'
   .z3s.je-vybrana .z3s__hodnota { color: var(--na-oranzove); background: var(--orange); }
   .z3s:focus-visible { outline: none; }
 
-  /* Úzká scéna (mobil): nad věžemi jen malé portréty / loga, jméno a hodnota jen u vybrané věže */
-  @container (max-width: 620px) {
-    .z3s__foto { width: 28px; height: 28px; font-size: 0.62rem; bottom: 0.3rem; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--barva); }
-    .z3s__logo { width: 32px; height: 19px; padding: 2px 3px; border-radius: 6px; bottom: 0.3rem; }
-    .z3s__jmeno, .z3s__hodnota { display: none; }
-    .z3s.je-vybrana .z3s__foto { bottom: 2.35rem; box-shadow: 0 0 0 2px var(--paper), 0 0 0 4.5px var(--orange); }
-    .z3s.je-vybrana .z3s__logo { bottom: 1.45rem; }
-    .z3s.je-vybrana .z3s__jmeno { display: block; bottom: 1.15rem; }
-    .z3s.je-vybrana .z3s__hodnota { display: block; bottom: 0; font-size: 0.72rem; }
-    .z3__popis { display: none; }
-  }
+  /* Velikost štítků podle skutečné mezery mezi věžemi (--z3-krok počítá scéna).
+     Husto: jména jen u vybrané a najeté věže. Velmi husto (mobil): i hodnota jen u vybrané. */
+  .z3s__foto { width: clamp(26px, calc(var(--z3-krok, 64px) * 0.66), 44px); height: auto; aspect-ratio: 1; font-size: clamp(0.6rem, calc(var(--z3-krok, 64px) * 0.21), 0.95rem); }
+  .z3s__logo { width: clamp(32px, calc(var(--z3-krok, 64px) * 0.9), 64px); height: auto; aspect-ratio: 2 / 1; }
+  .z3--husto .z3s__jmeno { display: none; }
+  .z3--husto .z3s__foto { bottom: 1.15rem; }
+  .z3--husto .z3s.je-vybrana .z3s__jmeno, .z3--husto .z3s.je-najeta .z3s__jmeno { display: block; }
+  .z3--husto .z3s.je-vybrana .z3s__foto, .z3--husto .z3s.je-najeta .z3s__foto { bottom: 2.15rem; }
+  .z3--velmi-husto .z3s__hodnota { display: none; }
+  .z3--velmi-husto .z3s__foto { bottom: 0.3rem; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--barva); }
+  .z3--velmi-husto .z3s__logo { bottom: 0.3rem; padding: 2px 3px; border-radius: 6px; }
+  .z3--velmi-husto .z3s.je-vybrana .z3s__hodnota { display: block; }
+  .z3--velmi-husto .z3s.je-vybrana .z3s__foto { bottom: 2.2rem; box-shadow: 0 0 0 2px var(--paper), 0 0 0 4.5px var(--orange); }
+  .z3--velmi-husto .z3s.je-vybrana .z3s__logo { bottom: 1.45rem; }
+  @container (max-width: 620px) { .z3__popis { display: none; } }
 
   /* Panel s detailem vybrané položky: velká typografie bez rámečku */
   .z3__info { grid-area: info; display: flex; flex-direction: column; gap: 1.4rem; min-width: 0; }
@@ -359,6 +374,7 @@ const nazevSceny = rezim === 'mince'
   .z3i__jmeno { font-size: clamp(1.6rem, 2.6vw, 2.15rem); line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
   .z3i__podtitul { margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: 0.92rem; font-weight: 700; color: var(--muted); }
   .z3i__tecka { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .z3i__popis { margin: 0.15rem 0 0; font-size: 0.9rem; line-height: 1.55; color: var(--text-2); max-width: 38ch; text-wrap: pretty; }
   .z3i__hodnota { margin: 0.35rem 0 0; font-size: clamp(2.6rem, 4.6vw, 3.6rem); font-weight: 900; line-height: 1; letter-spacing: -0.04em; color: var(--orange-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .z3i__hodnota span { font-size: 0.42em; letter-spacing: -0.01em; color: var(--navy); }
   .z3i__fakta { list-style: none; margin: 0.2rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.92rem; color: var(--text-2); line-height: 1.5; }
@@ -409,7 +425,7 @@ const nazevSceny = rezim === 'mince'
   }
   @media (max-width: 860px) {
     .z3 { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'scena' 'info' 'seznam' 'pata'; }
-    .z3__scena { height: clamp(330px, 58vh, 460px); margin-inline: calc(-1 * clamp(0.5rem, 3vw, 1rem)); }
+    .z3__scena { height: clamp(320px, 52vh, 410px); margin-inline: calc(-1 * clamp(0.5rem, 3vw, 1rem)); }
     .z3__info { gap: 1rem; }
     .z3i__hlava { gap: 0.8rem; }
     .z3--bez-3d { grid-template-areas: 'info' 'seznam' 'pata'; }
