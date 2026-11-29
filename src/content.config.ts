@@ -52,9 +52,15 @@ const grafy = defineCollection({
           nazev: z.string(),
           hodnota: z.number(),
           kategorie: z.string().optional(),
+          // celé jméno (žebříček lidí), ukáže se v 3D scéně a v panelu s detailem
+          cele: z.string().optional(),
+          // hlavní firma nebo zdroj majetku
+          firma: z.string().optional(),
         })
       )
       .min(2),
+    // 3D scéna místo pruhového grafu: mince (majetek lidí, 1 mince = 10 jednotek), budovy (firmy, 1 patro = 10 jednotek)
+    scena3d: z.enum(['mince', 'budovy']).optional(),
     // Anglická verze (web /en/). Bez ní se graf na anglickém webu neukazuje.
     en: z
       .object({
@@ -69,6 +75,8 @@ const grafy = defineCollection({
         text: z.string(),
         // názvy položek ve stejném pořadí jako polozky (když chybí, zůstanou původní)
         polozky: z.array(z.string()).optional(),
+        // celá jména ve stejném pořadí jako polozky (když chybí, zůstanou česká)
+        cele: z.array(z.string()).optional(),
         // překlad kategorií, třeba { "Energetika": "Energy" }
         kategorie: z.record(z.string(), z.string()).optional(),
       })

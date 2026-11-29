@@ -11,25 +11,27 @@ soucet: true
 barvy: { "Energetika": "hneda" }
 instagram: "https://www.instagram.com/reel/DZzNoxdKuM-/"
 porovnej: "mzda-majetek"
+scena3d: "mince"
 popisGrafu: "Majetek v miliardách Kč podle žebříčku Forbes Česko"
 metodika: "Hodnoty jsou odhady majetku podle žebříčku Forbes Česko 2026, uvedené v miliardách korun. Rodinu Kellnerových uvádí Forbes jako jeden záznam. Obor odpovídá hlavnímu zdroji majetku."
 polozky:
-  - { nazev: "Strnad", hodnota: 533, kategorie: "Zbrojařství" }
-  - { nazev: "Kellnerovi", hodnota: 466, kategorie: "Finance" }
-  - { nazev: "Křetínský", hodnota: 381, kategorie: "Energetika" }
-  - { nazev: "Komárek", hodnota: 338, kategorie: "Finance" }
-  - { nazev: "Tykač", hodnota: 188, kategorie: "Energetika" }
-  - { nazev: "Vítek", hodnota: 121, kategorie: "Ostatní" }
-  - { nazev: "Babiš", hodnota: 96, kategorie: "Ostatní" }
-  - { nazev: "Drda", hodnota: 86.5, kategorie: "Zbrojařství" }
-  - { nazev: "Zavoral", hodnota: 65, kategorie: "Ostatní" }
-  - { nazev: "Tesař", hodnota: 57.5, kategorie: "Energetika" }
+  - { nazev: "Strnad", hodnota: 533, kategorie: "Zbrojařství", cele: "Michal Strnad", firma: "CSG" }
+  - { nazev: "Kellnerovi", hodnota: 466, kategorie: "Finance", cele: "Renáta Kellnerová s rodinou", firma: "PPF" }
+  - { nazev: "Křetínský", hodnota: 381, kategorie: "Energetika", cele: "Daniel Křetínský", firma: "EPH" }
+  - { nazev: "Komárek", hodnota: 338, kategorie: "Finance", cele: "Karel Komárek", firma: "KKCG" }
+  - { nazev: "Tykač", hodnota: 188, kategorie: "Energetika", cele: "Pavel Tykač", firma: "Sev.en" }
+  - { nazev: "Vítek", hodnota: 121, kategorie: "Ostatní", cele: "Radovan Vítek", firma: "CPI Property Group" }
+  - { nazev: "Babiš", hodnota: 96, kategorie: "Ostatní", cele: "Andrej Babiš", firma: "Agrofert" }
+  - { nazev: "Drda", hodnota: 86.5, kategorie: "Zbrojařství", cele: "Martin Drda s rodinou", firma: "STV Group" }
+  - { nazev: "Zavoral", hodnota: 65, kategorie: "Ostatní", cele: "Aleš Zavoral", firma: "Alza" }
+  - { nazev: "Tesař", hodnota: 57.5, kategorie: "Energetika", cele: "Jaromír Tesař", firma: "Energo-Pro" }
 en:
   titul: "Richest Czechs 2026"
   perex: "For the first time in 15 years, the Kellner family is not in first place. The ranking is led by Michal Strnad with a fortune of CZK 533 billion."
   jednotka: "CZK bn"
   popisGrafu: "Wealth in billions of CZK according to the Forbes Česko ranking"
   metodika: "Values are wealth estimates from the Forbes Česko 2026 ranking, in billions of Czech crowns. Forbes lists the Kellner family as a single entry. The sector is the main source of the wealth."
+  cele: ["Michal Strnad", "Renáta Kellnerová and family", "Daniel Křetínský", "Karel Komárek", "Pavel Tykač", "Radovan Vítek", "Andrej Babiš", "Martin Drda and family", "Aleš Zavoral", "Jaromír Tesař"]
   polozky: ["Strnad", "Kellners", "Křetínský", "Komárek", "Tykač", "Vítek", "Babiš", "Drda", "Zavoral", "Tesař"]
   kategorie: {"Zbrojařství": "Defence", "Finance": "Finance", "Energetika": "Energy", "Ostatní": "Other"}
   text: |

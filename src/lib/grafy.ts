@@ -32,7 +32,7 @@ export function lokalizujGraf<T extends Record<string, any>>(data: T): T {
     popisGrafu: en.popisGrafu ?? data.popisGrafu,
     metodika: en.metodika ?? data.metodika,
     barvy: data.barvy && Object.fromEntries(Object.entries(data.barvy).map(([k, v]) => [kat(k), v])),
-    polozky: data.polozky.map((p: any, i: number) => ({ ...p, nazev: en.polozky?.[i] ?? p.nazev, kategorie: kat(p.kategorie) })),
+    polozky: data.polozky.map((p: any, i: number) => ({ ...p, nazev: en.polozky?.[i] ?? p.nazev, cele: en.cele?.[i] ?? p.cele, kategorie: kat(p.kategorie) })),
   };
 }
 

@@ -1,0 +1,424 @@
+---
+// Žebříček ve 3D místo pruhového grafu: věže z mincí (nejbohatší lidé) nebo budovy s patry (největší firmy).
+// Výška odpovídá hodnotě (1 mince / 1 patro = 10 jednotek). Model se načte, až se sekce přiblíží obrazovce;
+// bez WebGL zůstane panel s detailem a číslovaný seznam, takže stránka funguje i bez 3D.
+// Portréty: public/portrety/{nazev}.webp (viz src/lib/portrety.ts), jinak iniciály. Loga: public/loga/.
+import { logo } from '../lib/loga';
+import { portret, inicialy } from '../lib/portrety';
+import { SIDLA } from '../data/firmy';
+import { barvaKategorie, cislo } from '../lib/format';
+import { t, radova, jeEn } from '../lib/jazyk';
+
+interface Polozka { nazev: string; hodnota: number; kategorie?: string; cele?: string; firma?: string }
+interface Props {
+  rezim: 'mince' | 'budovy';
+  polozky: Polozka[];
+  // české názvy položek ve stejném pořadí (podle nich se hledají portréty a loga i na anglické stránce)
+  klice: string[];
+  jednotka: string;
+  barvy?: Record<string, string>;
+  desetinna?: number;
+  zdroj: string;
+  popis?: string;
+  porovnej?: boolean;
+}
+const { rezim, polozky, klice, jednotka, barvy = {}, desetinna, zdroj, popis, porovnej = false } = Astro.props;
+const EN = jeEn();
+const c = (h: number) => cislo(h, desetinna);
+const sJ = (h: number) => `${c(h)} ${jednotka}`;
+const mesto = (m: string) => (EN && m === 'Praha' ? 'Prague' : m);
+
+const serazene = polozky.map((p, i) => ({ ...p, klic: klice[i] ?? p.nazev })).sort((a, b) => b.hodnota - a.hodnota);
+const max = serazene[0].hodnota;
+const celkem = serazene.reduce((s, p) => s + p.hodnota, 0);
+const coJe = rezim === 'mince' ? t('majetku', 'of the combined wealth') : t('tržeb', 'of the combined revenue');
+
+const radky = serazene.map((p, i) => {
+  const lg = logo(p.klic);
+  const foto = rezim === 'mince' ? portret(p.klic) : null;
+  const sidlo = SIDLA[p.klic];
+  const cele = p.cele ?? p.nazev;
+  const rozdil = i === 0
+    ? t(`O ${sJ(p.hodnota - serazene[1].hodnota)} víc než 2. místo`, `${sJ(p.hodnota - serazene[1].hodnota)} more than 2nd place`)
+    : t(`O ${sJ(max - p.hodnota)} méně než 1. místo`, `${sJ(max - p.hodnota)} less than 1st place`);
+  const podil = (p.hodnota / celkem) * 100;
+  return {
+    ...p,
+    i,
+    poradi: i + 1,
+    cele,
+    inic: inicialy(cele),
+    foto,
+    logo: lg,
+    mesto: sidlo ? mesto(sidlo[0]) : null,
+    barva: rezim === 'budovy' ? (sidlo?.[3] ?? 'var(--navy)') : barvaKategorie(p.kategorie, barvy),
+    fakta: [
+      rozdil,
+      t(`${cislo(podil, 0)} % ${coJe} celé desítky`, `${cislo(podil, 0)}% ${coJe} of the top ten`),
+    ],
+  };
+});
+const kategorie = rezim === 'mince' ? [...new Set(radky.map((r) => r.kategorie).filter(Boolean))] as string[] : [];
+const meritko = rezim === 'mince'
+  ? t(`1 mince = 10 ${jednotka}`, `1 coin = 10 ${jednotka}`)
+  : t(`1 patro = 10 ${jednotka}`, `1 floor = 10 ${jednotka}`);
+const autori = radky.filter((r) => r.foto?.autor).map((r) => `${r.cele}: ${r.foto!.autor}`);
+const nazevSceny = rezim === 'mince'
+  ? t('3D žebříček: věže z mincí, výška podle majetku', '3D ranking: towers of coins, height by wealth')
+  : t('3D žebříček: budovy, výška podle tržeb', '3D ranking: buildings, height by revenue');
+---
+
+<section class="z3" data-z3 data-rezim={rezim} data-hodnoty={JSON.stringify(radky.map((r) => r.hodnota))} data-barvy={JSON.stringify(radky.map((r) => r.barva))} aria-label={nazevSceny}>
+  <div class="z3__scena" data-z3-scena>
+    <div class="z3__hlavicka">
+      {popis && <span class="z3__popis">{popis}</span>}
+      <span class="z3__meritko">
+        {rezim === 'mince'
+          ? <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><ellipse cx="12" cy="9" rx="8" ry="3.2" fill="#E2AE45" stroke="#9A6A14" stroke-width="1.2" /><path d="M4 9v5c0 1.8 3.6 3.2 8 3.2s8-1.4 8-3.2V9" fill="#D19A30" stroke="#9A6A14" stroke-width="1.2" /></svg>
+          : <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.6" /><path d="M9 7h2M13 7h2M9 11h2M13 11h2M9 15h2M13 15h2" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" /></svg>}
+        {meritko}
+      </span>
+    </div>
+    <canvas class="z3__platno" data-z3-platno role="img" aria-label={nazevSceny}></canvas>
+    <div class="z3__stitky" data-z3-stitky>
+      {radky.map((r) => (
+        <button type="button" class:list={['z3s', { 'je-vybrana': r.i === 0 }]} data-z3-stitek={r.i} tabindex="-1" aria-hidden="true">
+          {rezim === 'mince' ? (
+            <span class="z3s__foto" style={`--barva: ${r.barva};`}>
+              {r.foto ? <img src={r.foto.src} alt="" loading="lazy" /> : <span>{r.inic}</span>}
+            </span>
+          ) : (
+            <span class:list={['z3s__logo', { 'z3s__logo--tmave': r.logo?.tmave }]}>
+              {r.logo ? <img src={r.logo.src} alt="" loading="lazy" /> : <span>{r.nazev}</span>}
+            </span>
+          )}
+          {rezim === 'mince' && <span class="z3s__jmeno">{r.nazev}</span>}
+          <span class="z3s__hodnota">{c(r.hodnota)}</span>
+        </button>
+      ))}
+    </div>
+    <div class="z3__nacitani" data-z3-nacitani>
+      <span class="z3__kolecko" aria-hidden="true"></span>
+      <span>{t('Načítám 3D…', 'Loading 3D…')}</span>
+    </div>
+    <span class="z3__napoveda" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12c0 2.8-4 5-9 5s-9-2.2-9-5 4-5 9-5c2.6 0 4.9.6 6.5 1.5 M19 5l-.5 3.5L15 8" /></svg>
+      <span class="z3__napoveda-mys">{t('Táhni pro otočení, klikni na věž', 'Drag to rotate, click a tower')}</span>
+      <span class="z3__napoveda-dotyk">{t('Otáčej tahem do strany, ťukni na věž', 'Swipe sideways to rotate, tap a tower')}</span>
+    </span>
+  </div>
+
+  <div class="z3__info" aria-live="polite">
+    {radky.map((r) => (
+      <article class="z3i" data-z3-panel={r.i} hidden={r.i !== 0}>
+        <div class="z3i__hlava">
+          <span class="z3i__poradi">{r.poradi}<span>.</span></span>
+          {rezim === 'mince' ? (
+            <span class="z3i__foto" style={`--barva: ${r.barva};`}>
+              {r.foto ? <img src={r.foto.src} alt={r.cele} loading="lazy" /> : <span aria-hidden="true">{r.inic}</span>}
+            </span>
+          ) : (
+            <span class:list={['z3i__logo', { 'z3i__logo--tmave': r.logo?.tmave }]}>
+              {r.logo ? <img src={r.logo.src} alt={r.nazev} loading="lazy" /> : <span>{r.nazev}</span>}
+            </span>
+          )}
+        </div>
+        <h3 class="z3i__jmeno">{rezim === 'mince' ? r.cele : r.nazev}</h3>
+        <p class="z3i__podtitul">
+          <span class="z3i__tecka" style={`background: ${r.barva};`} aria-hidden="true"></span>
+          {rezim === 'mince'
+            ? [r.firma, r.kategorie].filter(Boolean).join(' · ')
+            : r.mesto && t(`Sídlo: ${r.mesto}`, `Based in ${r.mesto}`)}
+        </p>
+        <p class="z3i__hodnota">{c(r.hodnota)}<span>{' '}{jednotka}</span></p>
+        <ul class="z3i__fakta">
+          {r.fakta.map((f) => <li>{f}</li>)}
+        </ul>
+      </article>
+    ))}
+    <div class="z3__ovladani">
+      <div class="z3__nav">
+        <button type="button" class="z3__sipka" data-z3-pred aria-label={t('Předchozí místo', 'Previous place')}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7" /></svg>
+        </button>
+        <span class="z3__pozice" data-z3-pozice>1 / {radky.length}</span>
+        <button type="button" class="z3__sipka" data-z3-dalsi aria-label={t('Další místo', 'Next place')}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7" /></svg>
+        </button>
+      </div>
+      {porovnej && (
+        <a class="z3__porovnej" href="#porovnej">
+          {rezim === 'mince' ? t('Kolik let bys na to pracoval(a)?', 'How long would you have to work for it?') : t('Za jak dlouho utrží tvou mzdu?', 'How fast does it earn your salary?')}
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M6 13l6 6 6-6" /></svg>
+        </a>
+      )}
+    </div>
+  </div>
+
+  <ol class="z3__seznam" aria-label={t('Pořadí', 'Ranking')}>
+    {radky.map((r) => (
+      <li>
+        <button type="button" class="z3r" data-z3-vyber={r.i} aria-pressed={r.i === 0 ? 'true' : 'false'} aria-label={t(`${r.poradi}. místo, ${r.cele}, ${sJ(r.hodnota)}`, `${radova(r.poradi)} place, ${r.cele}, ${sJ(r.hodnota)}`)}>
+          <span class="z3r__n">{r.poradi}</span>
+          {rezim === 'mince' ? (
+            <span class="z3r__foto" style={`--barva: ${r.barva};`}>{r.foto ? <img src={r.foto.src} alt="" loading="lazy" /> : <span>{r.inic}</span>}</span>
+          ) : (
+            <span class:list={['z3r__logo', { 'z3r__logo--tmave': r.logo?.tmave }]}>{r.logo ? <img src={r.logo.src} alt="" loading="lazy" /> : null}</span>
+          )}
+          <span class="z3r__text">
+            <strong>{r.nazev}</strong>
+            <small>{sJ(r.hodnota)}</small>
+          </span>
+          <span class="z3r__pruh" aria-hidden="true"><i style={`width: ${((r.hodnota / max) * 100).toFixed(1)}%; background: ${r.barva};`}></i></span>
+        </button>
+      </li>
+    ))}
+  </ol>
+
+  <div class="z3__pata">
+    <span class="drobne">
+      {t('Zdroj', 'Source')}: {zdroj}.
+      {' '}{rezim === 'mince' ? t('Výška věže odpovídá majetku, ', 'Tower height matches wealth, ') : t('Výška budovy odpovídá tržbám, ', 'Building height matches revenue, ')}{meritko}.
+      {kategorie.length > 1 && <> {t('Barva podstavce ukazuje obor:', 'The base colour shows the sector:')} {kategorie.map((k, i) => <span class="z3__obor"><i style={`background: ${barvaKategorie(k, barvy)};`}></i>{k}{i < kategorie.length - 1 ? ',' : '.'}</span>)}</>}
+      {autori.length > 0 && <> {t('Foto', 'Photos')}: {autori.join('; ')}.</>}
+    </span>
+    <span class="znacka">@data<span>.cesky</span></span>
+  </div>
+  <i class="z3__sonda" data-z3-sonda aria-hidden="true"></i>
+</section>
+
+<script>
+  type Scena = import('../lib/zebricek3d').Scena;
+  for (const koren of document.querySelectorAll<HTMLElement>('[data-z3]')) {
+    const scenaEl = koren.querySelector<HTMLElement>('[data-z3-scena]')!;
+    const platno = koren.querySelector<HTMLCanvasElement>('[data-z3-platno]')!;
+    const panely = [...koren.querySelectorAll<HTMLElement>('[data-z3-panel]')];
+    const stitky = [...koren.querySelectorAll<HTMLElement>('[data-z3-stitek]')];
+    const radky = [...koren.querySelectorAll<HTMLButtonElement>('[data-z3-vyber]')];
+    const pozice = koren.querySelector<HTMLElement>('[data-z3-pozice]')!;
+    const sonda = koren.querySelector<HTMLElement>('[data-z3-sonda]')!;
+    const hodnoty: number[] = JSON.parse(koren.dataset.hodnoty!);
+    const barvyCss: string[] = JSON.parse(koren.dataset.barvy!);
+    const N = hodnoty.length;
+    let vybrana = 0;
+    let scena: Scena | null = null;
+
+    const vyber = (i: number) => {
+      vybrana = (i + N) % N;
+      panely.forEach((p, j) => (p.hidden = j !== vybrana));
+      stitky.forEach((s, j) => s.classList.toggle('je-vybrana', j === vybrana));
+      radky.forEach((r, j) => r.setAttribute('aria-pressed', j === vybrana ? 'true' : 'false'));
+      pozice.textContent = `${vybrana + 1} / ${N}`;
+      scena?.vyber(vybrana);
+    };
+    const najed = (i: number | null) => {
+      stitky.forEach((s, j) => s.classList.toggle('je-najeta', j === i));
+      scena?.najed(i);
+    };
+    radky.forEach((r, j) => {
+      r.addEventListener('click', () => vyber(j));
+      r.addEventListener('mouseenter', () => najed(j));
+      r.addEventListener('mouseleave', () => najed(null));
+    });
+    stitky.forEach((s, j) => s.addEventListener('click', () => vyber(j)));
+    koren.querySelector('[data-z3-pred]')!.addEventListener('click', () => vyber(vybrana - 1));
+    koren.querySelector('[data-z3-dalsi]')!.addEventListener('click', () => vyber(vybrana + 1));
+
+    // CSS barvy (var(--navy) se v tmavém režimu mění) převedené na rgb pro three.js
+    const barvy = () => barvyCss.map((b) => { sonda.style.color = b; return getComputedStyle(sonda).color; });
+
+    const start = async () => {
+      try {
+        const { spust } = await import('../lib/zebricek3d');
+        scena = spust(scenaEl, platno, hodnoty, koren.dataset.rezim as 'mince' | 'budovy', {
+          naKlik: vyber,
+          naNajeti: (i) => stitky.forEach((s, j) => s.classList.toggle('je-najeta', j === i)),
+          naPozice: (body) => body.forEach((b, j) => { stitky[j].style.transform = `translate3d(${b.x.toFixed(1)}px, ${b.y.toFixed(1)}px, 0)`; }),
+          barvy,
+        });
+        scena.vyber(vybrana);
+        koren.classList.add('z3--pripraveno');
+      } catch (e) {
+        console.warn('3D žebříček se nenačetl', e);
+        koren.classList.add('z3--bez-3d');
+      }
+    };
+    new IntersectionObserver(([z], o) => { if (z.isIntersecting) { o.disconnect(); start(); } }, { rootMargin: '300px 0px' }).observe(koren);
+  }
+</script>
+
+<style>
+  .z3 {
+    position: relative;
+    display: grid;
+    grid-template-columns: minmax(270px, 330px) minmax(0, 1fr);
+    grid-template-areas: 'info scena' 'seznam seznam' 'pata pata';
+    column-gap: clamp(1rem, 3vw, 2.5rem);
+    row-gap: 1.1rem;
+    align-items: center;
+  }
+
+  /* Scéna: plátno bez rámečku, jen měkká záře za pódiem */
+  .z3__scena { grid-area: scena; position: relative; height: clamp(440px, 70vh, 640px); container-type: inline-size; isolation: isolate; }
+  .z3__scena::before {
+    content: ''; position: absolute; inset: 6% 4% 0; z-index: -1; pointer-events: none;
+    background:
+      radial-gradient(48% 42% at 42% 46%, color-mix(in srgb, var(--orange) 20%, transparent), transparent 70%),
+      radial-gradient(60% 50% at 60% 70%, color-mix(in srgb, var(--paper) 70%, transparent), transparent 75%);
+    filter: blur(6px);
+  }
+  .z3__platno { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; opacity: 0; transition: opacity 0.6s var(--ease-out); }
+  .z3--pripraveno .z3__platno { opacity: 1; }
+  .z3__platno.je-tah { cursor: grabbing !important; }
+  .z3__hlavicka { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; pointer-events: none; }
+  .z3__popis { font-size: 0.82rem; font-weight: 700; color: var(--muted); max-width: 44ch; }
+  .z3__meritko { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.7rem; border-radius: 999px; background: var(--sklo); box-shadow: var(--stin-maly); font-size: 0.78rem; font-weight: 800; color: var(--navy); backdrop-filter: blur(8px); }
+
+  .z3__nacitani { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.6rem; font-size: 0.85rem; font-weight: 700; color: var(--muted); transition: opacity 0.4s ease; }
+  .z3--pripraveno .z3__nacitani, .z3--bez-3d .z3__nacitani { opacity: 0; pointer-events: none; }
+  .z3__kolecko { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--orange); animation: z3-toc 0.9s linear infinite; }
+  @keyframes z3-toc { to { transform: rotate(360deg); } }
+  .z3__napoveda { position: absolute; left: 50%; bottom: 0.2rem; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.76rem; font-weight: 700; color: var(--muted); white-space: nowrap; opacity: 0; transition: opacity 0.5s ease 1.6s; pointer-events: none; }
+  .z3--pripraveno .z3__napoveda { opacity: 0.85; }
+  .z3__napoveda-dotyk { display: none; }
+  @media (hover: none) { .z3__napoveda-mys { display: none; } .z3__napoveda-dotyk { display: inline; } }
+  .z3--bez-3d .z3__scena { display: none; }
+  .z3--bez-3d { grid-template-areas: 'info info' 'seznam seznam' 'pata pata'; }
+
+  /* Štítky nad věžemi: portrét / logo + hodnota, pozici dopočítává 3D scéna */
+  .z3__stitky { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity 0.5s ease 0.9s; }
+  .z3--pripraveno .z3__stitky { opacity: 1; }
+  /* .z3s je bod na vrcholu věže (0 × 0), obsah visí nad ním */
+  .z3s {
+    position: absolute; left: 0; top: 0; width: 0; height: 0; overflow: visible;
+    padding: 0; margin: 0; border: 0; background: none; color: var(--navy); font: inherit; cursor: pointer;
+    will-change: transform;
+  }
+  .z3s > * { pointer-events: auto; }
+  .z3s.je-najeta { z-index: 2; }
+  .z3s.je-vybrana { z-index: 3; }
+  .z3s__foto, .z3s__jmeno, .z3s__hodnota, .z3s__logo { position: absolute; left: 0; translate: -50% 0; }
+  .z3s__foto {
+    bottom: 2.15rem; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
+    background: var(--panel); color: var(--na-panelu); font-size: 0.95rem; font-weight: 900; letter-spacing: -0.02em;
+    box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--barva), 0 10px 22px -10px rgba(var(--stin-barva), 0.6);
+    transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
+  }
+  .z3s__foto img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); transition: filter 0.35s ease; }
+  .z3s__jmeno { bottom: 1.05rem; font-size: 0.74rem; font-weight: 800; white-space: nowrap; padding: 0 0.3rem; border-radius: 6px; background: color-mix(in srgb, var(--cream) 70%, transparent); }
+  .z3s__hodnota { bottom: 0; font-size: 0.78rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--orange-text); white-space: nowrap; padding: 0 0.3rem; border-radius: 6px; background: color-mix(in srgb, var(--cream) 70%, transparent); }
+  .z3s__logo {
+    bottom: 1.5rem; display: grid; place-items: center; width: 58px; height: 30px; padding: 4px 6px; border-radius: 10px; overflow: hidden;
+    background: #FFFFFF; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.08), 0 10px 20px -10px rgba(27, 42, 74, 0.5);
+    transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
+  }
+  .z3s__logo--tmave { background: #1B2A4A; }
+  .z3s__logo img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  .z3s__logo span { font-size: 0.66rem; font-weight: 900; color: #1B2A4A; white-space: nowrap; }
+  .z3s.je-vybrana .z3s__foto, .z3s.je-vybrana .z3s__logo { transform: scale(1.22) translateY(-4px); }
+  .z3s.je-vybrana .z3s__foto { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--orange), 0 14px 26px -10px rgba(240, 136, 41, 0.7); }
+  .z3s.je-vybrana .z3s__logo { box-shadow: 0 0 0 3px var(--orange), 0 14px 26px -10px rgba(240, 136, 41, 0.7); }
+  .z3s.je-vybrana .z3s__foto img, .z3s.je-najeta .z3s__foto img { filter: none; }
+  .z3s.je-najeta .z3s__foto, .z3s.je-najeta .z3s__logo { transform: scale(1.1); }
+  .z3s.je-vybrana .z3s__hodnota { color: var(--na-oranzove); background: var(--orange); }
+  .z3s:focus-visible { outline: none; }
+
+  /* Úzká scéna (mobil): nad věžemi jen malé portréty / loga, jméno a hodnota jen u vybrané věže */
+  @container (max-width: 620px) {
+    .z3s__foto { width: 28px; height: 28px; font-size: 0.62rem; bottom: 0.3rem; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--barva); }
+    .z3s__logo { width: 32px; height: 19px; padding: 2px 3px; border-radius: 6px; bottom: 0.3rem; }
+    .z3s__jmeno, .z3s__hodnota { display: none; }
+    .z3s.je-vybrana .z3s__foto { bottom: 2.35rem; box-shadow: 0 0 0 2px var(--paper), 0 0 0 4.5px var(--orange); }
+    .z3s.je-vybrana .z3s__logo { bottom: 1.45rem; }
+    .z3s.je-vybrana .z3s__jmeno { display: block; bottom: 1.15rem; }
+    .z3s.je-vybrana .z3s__hodnota { display: block; bottom: 0; font-size: 0.72rem; }
+    .z3__popis { display: none; }
+  }
+
+  /* Panel s detailem vybrané položky: velká typografie bez rámečku */
+  .z3__info { grid-area: info; display: flex; flex-direction: column; gap: 1.4rem; min-width: 0; }
+  .z3i { display: flex; flex-direction: column; gap: 0.55rem; }
+  @media (prefers-reduced-motion: no-preference) {
+    .z3i:not([hidden]) { animation: z3-panel 0.45s var(--ease-out) both; }
+  }
+  @keyframes z3-panel { from { opacity: 0; transform: translateY(8px); } }
+  .z3i__hlava { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.35rem; }
+  .z3i__poradi { font-size: clamp(3.4rem, 6vw, 5rem); font-weight: 900; line-height: 0.9; letter-spacing: -0.06em; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .z3i__poradi span { color: var(--orange); }
+  .z3i__foto {
+    width: clamp(78px, 8vw, 96px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; overflow: hidden; flex: none;
+    background: var(--panel); color: var(--na-panelu); font-size: clamp(1.6rem, 2.6vw, 2.1rem); font-weight: 900; letter-spacing: -0.03em;
+    box-shadow: 0 0 0 4px var(--cream), 0 0 0 7px var(--orange), 0 22px 40px -22px rgba(var(--stin-barva), 0.7);
+  }
+  .z3i__foto img { width: 100%; height: 100%; object-fit: cover; }
+  .z3i__logo { display: grid; place-items: center; width: clamp(120px, 12vw, 150px); height: 64px; padding: 10px 14px; border-radius: 18px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.08), 0 22px 40px -24px rgba(27, 42, 74, 0.6); }
+  .z3i__logo--tmave { background: #1B2A4A; }
+  .z3i__logo img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  .z3i__logo { overflow: hidden; }
+  .z3i__logo span { font-weight: 900; color: #1B2A4A; }
+  .z3i__jmeno { font-size: clamp(1.6rem, 2.6vw, 2.15rem); line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
+  .z3i__podtitul { margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: 0.92rem; font-weight: 700; color: var(--muted); }
+  .z3i__tecka { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+  .z3i__hodnota { margin: 0.35rem 0 0; font-size: clamp(2.6rem, 4.6vw, 3.6rem); font-weight: 900; line-height: 1; letter-spacing: -0.04em; color: var(--orange-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .z3i__hodnota span { font-size: 0.42em; letter-spacing: -0.01em; color: var(--navy); }
+  .z3i__fakta { list-style: none; margin: 0.2rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.92rem; color: var(--text-2); line-height: 1.5; }
+  .z3i__fakta li { display: flex; gap: 0.55rem; }
+  .z3i__fakta li::before { content: ''; flex: none; width: 12px; height: 2px; margin-top: 0.72em; border-radius: 2px; background: var(--orange); }
+
+  .z3__ovladani { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
+  .z3__nav { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem; border-radius: 999px; background: var(--plocha); box-shadow: var(--stin-maly); }
+  .z3__sipka { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--navy); cursor: pointer; transition: background-color 0.2s ease, transform var(--stisk) ease; }
+  .z3__sipka:hover { background: var(--hover-silny); }
+  .z3__sipka:active { transform: scale(0.92); }
+  .z3__pozice { min-width: 3.4rem; text-align: center; font-size: 0.85rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+  .z3__porovnej { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 800; color: var(--navy); text-decoration: none; border-bottom: 2px solid color-mix(in srgb, var(--orange) 60%, transparent); padding-bottom: 1px; }
+  .z3__porovnej:hover { border-bottom-color: var(--orange); }
+
+  /* Číslovaný seznam pod scénou (zároveň přístupná verze grafu) */
+  .z3__seznam { grid-area: seznam; list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.35rem 0.6rem; }
+  .z3r {
+    position: relative; width: 100%; display: grid; grid-template-columns: 1.4rem auto minmax(0, 1fr); align-items: center; gap: 0.55rem;
+    padding: 0.5rem 0.6rem 0.75rem; border: 0; border-radius: 14px; background: transparent; color: var(--navy); font: inherit; text-align: left; cursor: pointer;
+    transition: background-color 0.2s ease, box-shadow 0.25s ease, transform var(--stisk) ease;
+  }
+  .z3r:hover { background: var(--hover); }
+  .z3r:active { transform: scale(0.98); }
+  .z3r[aria-pressed='true'] { background: var(--plocha); box-shadow: var(--stin-maly); }
+  .z3r__n { font-size: 0.8rem; font-weight: 900; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+  .z3r[aria-pressed='true'] .z3r__n { color: var(--orange-text); }
+  .z3r__foto { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: var(--panel); color: var(--na-panelu); font-size: 0.66rem; font-weight: 900; box-shadow: 0 0 0 2px var(--barva); }
+  .z3r__foto img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
+  .z3r__logo { display: grid; place-items: center; width: 44px; height: 26px; padding: 3px 5px; border-radius: 7px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.1); }
+  .z3r__logo--tmave { background: #1B2A4A; }
+  .z3r__logo img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  .z3r__logo { overflow: hidden; }
+  .z3r__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
+  .z3r__text strong { font-size: 0.86rem; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .z3r__text small { font-size: 0.74rem; font-weight: 700; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .z3r__pruh { position: absolute; left: 2.6rem; right: 0.7rem; bottom: 0.38rem; height: 3px; border-radius: 3px; background: var(--draha); overflow: hidden; }
+  .z3r__pruh i { display: block; height: 100%; border-radius: 3px; }
+
+  .z3__pata { grid-area: pata; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; }
+  .z3__pata .drobne { max-width: 90ch; }
+  .z3__obor { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.3rem; white-space: nowrap; }
+  .z3__obor i { width: 8px; height: 8px; border-radius: 50%; }
+  .z3__sonda { position: absolute; width: 0; height: 0; overflow: hidden; }
+
+  @media (max-width: 1100px) {
+    .z3__seznam { grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); }
+  }
+  @media (max-width: 860px) {
+    .z3 { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'scena' 'info' 'seznam' 'pata'; }
+    .z3__scena { height: clamp(330px, 58vh, 460px); margin-inline: calc(-1 * clamp(0.5rem, 3vw, 1rem)); }
+    .z3__info { gap: 1rem; }
+    .z3i__hlava { gap: 0.8rem; }
+    .z3--bez-3d { grid-template-areas: 'info' 'seznam' 'pata'; }
+  }
+  @media (max-width: 520px) {
+    .z3__seznam { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem; }
+    .z3r__logo { width: 36px; height: 22px; padding: 2px 3px; }
+    .z3r__text strong { font-size: 0.8rem; }
+    .z3r { grid-template-columns: 1.1rem auto minmax(0, 1fr); gap: 0.4rem; padding-inline: 0.4rem; }
+    .z3r__pruh { left: 2rem; }
+  }
+</style>

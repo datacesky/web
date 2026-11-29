@@ -11,6 +11,7 @@ import GrafCard from '../../components/GrafCard.astro';
 import SupermarketyMapa from '../../components/SupermarketyMapa.astro';
 import SupermarketyFakta from '../../components/SupermarketyFakta.astro';
 import FirmyNaMape from '../../components/FirmyNaMape.astro';
+import Zebricek3D from '../../components/Zebricek3D.astro';
 import vysokoskolaci from '../../data/grafy/vysokoskolaci.json';
 import turiste from '../../data/grafy/turiste.json';
 import { datum } from '../../lib/format';
@@ -35,6 +36,8 @@ const souvisejici = [...stejneTema, ...ostatni].slice(0, 3);
 
 // Supermarkety: mapa přes celou obrazovku hned pod hlavičkou, graf s počty nahradila fakta pod mapou
 const plnaMapa = graf.id === 'supermarkety-v-cesku';
+// Nejbohatší Češi a největší firmy: 3D scéna přes celou šířku místo pruhového grafu v kartě
+const scena3d = data.scena3d;
 
 const RADY = { vysokoskolaci, turiste } as const;
 const rada = data.vyvoj ? lokalizujRadu(RADY[data.vyvoj] as any) : null;
@@ -70,11 +73,25 @@ const NAPOVEDA_VYVOJE: Record<string, string> = {
       {data.serie && <span class="chip chip--info">{t('Série', 'Series')}: {data.serie}</span>}
     </div>
 
-    <div class="detail" style="margin-top: 1.25rem;">
+    {scena3d && (
+      <Zebricek3D
+        rezim={scena3d}
+        polozky={data.polozky}
+        klice={graf.data.polozky.map((p) => p.nazev)}
+        jednotka={data.jednotka}
+        barvy={data.barvy}
+        desetinna={data.desetinna}
+        zdroj={data.zdroj}
+        popis={data.popisGrafu}
+        porovnej={!!data.porovnej}
+      />
+    )}
+
+    <div class="detail" style={scena3d ? 'margin-top: 2.5rem;' : 'margin-top: 1.25rem;'}>
       <div class="sloupec" style="gap: 3rem;">
         {graf.id === 'nejvetsi-ceske-firmy' && <FirmyNaMape polozky={data.polozky} jednotka={data.jednotka} />}
 
-        {!plnaMapa && <div class="karta sloupec" style="gap: 1.5rem;">
+        {!plnaMapa && !scena3d && <div class="karta sloupec" style="gap: 1.5rem;">
           <div class="sloupec" style="gap: 0.35rem; text-align: center; align-items: center;">
             <h2 class="nadpis-grafu" style="font-size: clamp(1.4rem, 3vw, 2rem);">{data.titul}</h2>
             {data.popisGrafu && <p class="stitek" style="font-size: 0.95rem;">{data.popisGrafu}</p>}
