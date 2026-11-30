@@ -5,6 +5,9 @@
 // seznam: kód ze Seznam Webmaster (webmaster.seznam.cz → Přidat web → ověření meta značkou seznam-wmt).
 // goatcounter: název tvého účtu na goatcounter.com (zdarma, bez cookies, nepotřebuje cookie lištu),
 //   např. 'datacesky' pro https://datacesky.goatcounter.com
+// umami: Website ID z Umami Cloud (cloud.umami.is → Websites → Edit → Tracking code, hodnota data-website-id).
+//   Měří návštěvnost bez cookies a k tomu události z her, mapy supermarketů, hlasování a přepínače jazyka (src/lib/mereni.ts).
+//   ID je veřejné, je vidět ve zdrojovém kódu každé stránky.
 // trasy: adresa Cloudflare Workeru, který počítá vzdálenost a čas po silnici přes Mapy.com
 //   (návod v navody/trasy/README.md), např. 'https://datacesky-trasy.tvuj-ucet.workers.dev'.
 //   Dokud je prázdná, mapa supermarketů ukazuje vzdálenost vzdušnou čarou.
@@ -15,6 +18,7 @@ export const web = {
   google: '',
   seznam: '',
   goatcounter: '',
+  umami: 'fc92b933-d96f-4b1f-af03-347bd21ca0f7',
   trasy: 'https://datacesky-trasy.reporting-annicka.workers.dev',
   ucet: { url: 'https://bkmgmwuaneyhjvkciqxb.supabase.co', klic: 'sb_publishable_GNi6TdI4jeNQc8UD-FgQfg_NfHiK7WD' },
 };

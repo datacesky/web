@@ -190,12 +190,13 @@ const { vrstvy, vrstvyCesko } = Astro.props;
   <li><strong>GitHub Pages</strong>, where the website runs. Like every server, it processes your IP address so that it can send you the page.</li>
   <li><strong>Google</strong>, which runs the voting (Apps Script and a spreadsheet). It sees your IP address when results load and when you vote. Cookies and the page address are not sent to it.</li>
   {web.goatcounter && <li><strong>GoatCounter</strong> measures traffic without cookies and without storing anything in your browser. It sees only aggregate figures, not individual people.</li>}
+  {web.umami && <li><strong>Umami</strong> measures traffic without cookies and without storing anything in your browser. It sees your IP address but does not store it. I see only aggregate figures: which pages are read, where people came from (for example Instagram), which country and which device. For the games and the supermarket map it also counts how many games are started and finished and how often someone uses the route or navigation to a shop, without your location. For voting it counts which country the votes go to, and for the language switch how often it is used.</li>}
   {ucet && <li><strong>Supabase</strong>, only when you are signed in to the games: it sees your IP address, email and game data. The service that sends the sign-in emails sees your email address.</li>}
   {ucet && <li><strong>Google</strong>, if you sign in with Google: it learns that you signed in to the games on data.cesky.</li>}
   <li><strong>OpenFreeMap</strong>, which serves the base layer of the supermarket map (streets, rivers, names). It sees your IP address and which part of the map you are viewing. It does not use cookies.</li>
   {web.trasy && <li><strong>Cloudflare and Mapy.com (Seznam.cz)</strong>, only when you look for the nearest shops on the supermarket map: Cloudflare sees your IP address, Mapy.com only the rounded location from which it calculates the route.</li>}
 </ul>
-<p>Fonts, flags, maps and chart data are stored on the website itself; nothing else is loaded from elsewhere. The only exception is the base layer of the supermarket map{ucet && ' and the connection to Supabase when you are signed in to the games'}. Links to Instagram, TikTok and Facebook are ordinary links; their content is not embedded here.</p>
+<p>Fonts, flags, maps and chart data are stored on the website itself; nothing else is loaded from elsewhere. The only exception is the base layer of the supermarket map{web.umami && ', the Umami measuring script'}{ucet && ' and the connection to Supabase when you are signed in to the games'}. Links to Instagram, TikTok and Facebook are ordinary links; their content is not embedded here.</p>
 
 <h2 id="opravy">Corrections</h2>
 <p>

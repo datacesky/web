@@ -6,6 +6,7 @@
 // Do celkového skóre všech her (src/lib/hry.ts) jde dvacetina bodů, razítka v Datovém pase jsou „objevy“ hry top5.
 import { nactiProfil, zapis, uroven, cislo, sklonuj, zapniFullscreen, vypniFullscreen, jeFullscreen, oznamZmenu } from './hry';
 import { spustUcet } from './ucet';
+import { zaznam } from './mereni';
 import { dnes, doPulnoci, odpocet } from './vyzva';
 import { zvuk, jeTicho, nastavTicho } from './zvuky';
 import { IC } from './top5-ilustrace';
@@ -509,6 +510,7 @@ export function spust(koren: HTMLElement, data: any) {
     const a = b.dataset.a;
     if (a === 'hraj') {
       if (G.trenink && hotovaHra()) nova(true);
+      if (G.i === 0) zaznam('hra-start', { hra: 'petiboj', rezim: G.trenink ? 'trenink' : 'denni-hra' }); // ne při pokračování rozehrané hry
       if (celaPref && !cela) nastavCelou(true);
       zvuk('start'); prejdi('kolo');
     }
@@ -516,7 +518,7 @@ export function spust(koren: HTMLElement, data: any) {
     else if (a === 'zpet') zpet();
     else if (a === 'zvuk') { nastavTicho(!jeTicho()); koren.querySelectorAll<HTMLElement>('[data-a="zvuk"]').forEach((x) => { x.outerHTML = tlZvuk(); }); zvuk('klik'); }
     else if (a === 'cela') { celaPref = !cela; uloz(K_CELA, celaPref); nastavCelou(!cela); }
-    else if (a === 'trenink') { nova(true); if (celaPref && !cela) nastavCelou(true); zvuk('start'); prejdi('kolo'); }
+    else if (a === 'trenink') { nova(true); zaznam('hra-start', { hra: 'petiboj', rezim: 'trenink' }); if (celaPref && !cela) nastavCelou(true); zvuk('start'); prejdi('kolo'); }
     else if (a === 'vysledek') { if (celaPref && !cela) nastavCelou(true); zvuk('klik'); prejdi('konec'); }
     else if (a === 'dnesni') { const f = nactiDnesni(); if (f !== 'start' && celaPref && !cela) nastavCelou(true); zvuk('klik'); prejdi(f); }
     else if (a === 'prehled') { const i = Number(b.dataset.i ?? 0); if (G.faze === 'prehled') listuj(i - G.p); else { G.p = i; zvuk('list'); prejdi('prehled'); } }

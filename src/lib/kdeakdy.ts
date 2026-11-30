@@ -9,6 +9,7 @@ import 'maplibre-gl/dist/maplibre-gl.css';
 import { stylMapy, prebarvi, PODKLAD } from './mapa-styl';
 import { zapis, oznamZmenu, cislo, nactiProfil } from './hry';
 import { spustUcet } from './ucet';
+import { zaznam } from './mereni';
 import { dnes } from './vyzva';
 import { SADY, type Kolo } from '../data/kdeakdy';
 import { web } from '../data/web';
@@ -145,6 +146,7 @@ export function spust(koren: HTMLElement) {
     trenink = t;
     const r = cti<Rozehrana | null>(K_ROZEHRANA, null);
     if (!t && r && r.den === sada.od && r.i < KOL) { i = r.i; vysledky = r.kola; } else { i = 0; vysledky = []; }
+    if (i === 0) zaznam('hra-start', { hra: 'kde-a-kdy', rezim: t ? 'trenink' : 'denni-hra' }); // ne při pokračování rozehrané sady
     otevriCelou();
     app.innerHTML = `
       <div class="kk-hra" data-kk-hra>

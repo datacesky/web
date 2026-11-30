@@ -110,6 +110,7 @@ const IKONA_JA = 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 2v3 M12 19v3 M2 12h3 M1
   import 'maplibre-gl/dist/maplibre-gl.css';
   import { stylMapy, prebarvi, PODKLAD } from '../lib/mapa-styl';
   import { nactiDobu, radkyDoby, stavTed } from '../lib/oteviraci';
+  import { zaznam } from '../lib/mereni';
 
   type Retezec = { id: string; nazev: string; pocet: number };
   type Logo = { src: string; tmave: boolean; pomer: number } | null;
@@ -591,8 +592,8 @@ const IKONA_JA = 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 2v3 M12 19v3 M2 12h3 M1
           ${nabidkaNavigace ? `<div class="sm__navigace">
             <p class="drobne">Navigace krok za krokem v aplikaci (v mobilu se otevře, když ji máš):</p>
             <div class="sm__navigace-tl">
-              <a class="tlacitko tlacitko--oranzovy" href="${nav.mapy}" target="_blank" rel="noopener">Mapy.com</a>
-              <a class="tlacitko" href="${nav.google}" target="_blank" rel="noopener">Google Mapy</a>
+              <a class="tlacitko tlacitko--oranzovy" href="${nav.mapy}" target="_blank" rel="noopener" data-nav-aplikace="mapy-com">Mapy.com</a>
+              <a class="tlacitko" href="${nav.google}" target="_blank" rel="noopener" data-nav-aplikace="google-mapy">Google Mapy</a>
             </div>
           </div>` : ''}
           ${cesta}
@@ -694,7 +695,14 @@ const IKONA_JA = 'M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8z M12 2v3 M12 19v3 M2 12h3 M1
       if (polozka) return vyber(Number(polozka.dataset.i));
       if (t.closest('[data-zavrit]')) { zrusVyber(); if (ref) zobrazSeznamNaMape(); return; }
       if (t.closest('[data-zrusit]')) { pole.value = ''; smazat.hidden = true; nastavRef(null); seznam = []; vykresli(); vysun('nizko'); return; }
-      if (t.closest('[data-trasa]')) { if (trasa?.i === vybrana) { zrusTrasu(); vykresli(); } else ukazTrasu(vybrana); return; }
+      if (t.closest('[data-trasa]')) {
+        if (trasa?.i === vybrana) { zrusTrasu(); vykresli(); }
+        else { zaznam('supermarket-trasa', { retezec: N.retezce[body[vybrana][2]].nazev }); ukazTrasu(vybrana); }
+        return;
+      }
+      // Měření: jen řetězec a aplikace, nikdy poloha. Odkaz se otevře normálně (žádné preventDefault).
+      const navApp = t.closest<HTMLElement>('[data-nav-aplikace]');
+      if (navApp && vybrana >= 0) { zaznam('supermarket-navigovat', { retezec: N.retezce[body[vybrana][2]].nazev, aplikace: navApp.dataset.navAplikace! }); return; }
       if (t.closest('[data-oblibit]')) {
         const id = body[vybrana][7];
         if (oblibene.has(id)) { oblibene.delete(id); oznam('Odebráno z oblíbených'); } else { oblibene.add(id); oznam('Uloženo do oblíbených'); }

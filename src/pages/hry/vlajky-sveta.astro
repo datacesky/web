@@ -574,6 +574,7 @@ import { t, odkaz } from '../../lib/jazyk';
 
 <script>
   import { nactiProfil, zapis, vrat, uroven, sinSlavy, smazProfil, cislo, sklonuj, klicJmena, zapniFullscreen, vypniFullscreen, jeFullscreen, oznamZmenu, LIMITY, limitDnes, type Zaznam, type Profil } from '../../lib/hry';
+  import { zaznam } from '../../lib/mereni';
   import { spustUcet, stavUctu } from '../../lib/ucet';
   import { vlozUcet } from '../../lib/ucet-panel';
   import { slepaMapa, type SlepaMapa, type StavStatu, type Box, type Okraje } from '../../lib/slepa-mapa';
@@ -1087,6 +1088,7 @@ import { t, odkaz } from '../../lib/jazyk';
     const hraci = N.hraci.map((n, i) => ({ jmeno: (n || '').trim() || t('Hráč ', 'Player ') + (i + 1), barva: BARVY_HRACU[i], body: 0, serie: 0, zolici: N.zolici, ok: 0, tahu: 0 }));
     H = { hraci, na: 0, balicek: zamichej(zKontinentu(N.kont)), pos: 0, cil: N.cil, o: { ...N }, faze: 'pripraven', kat: null, ud: null, rot: { x: 0, y: 0 }, arot: { x: 0, y: 0 }, zolik: false, oznaceni: new Set(), zprava: '', jmoz: null, jspr: '', casovac: null, vysledek: '', spravne: [], zaznam: null };
     historie = [];
+    zaznam('hra-start', { hra: 'vlajky-sveta', rezim: 'deskova-hra' });
     vstupDoHry(); zvuk('otoc'); stul(); novaKarta();
   };
   const STENY = (h: number) => [`translateZ(${h}px)`, `rotateX(90deg) translateZ(${h}px)`, `rotateY(90deg) translateZ(${h}px)`, `rotateY(-90deg) translateZ(${h}px)`, `rotateX(-90deg) translateZ(${h}px)`, `rotateY(180deg) translateZ(${h}px)`];
@@ -1381,6 +1383,7 @@ import { t, odkaz } from '../../lib/jazyk';
   AKCE.bkont = (b) => { prepniVSeznamu(BK, b.dataset.k!); ulozeni.set('bleskovkaKont', BK); AKCE.bleskovkaUvod(b, new Event('x')); };
   AKCE.bleskovka = () => {
     zavri(); vstupDoHry();
+    zaznam('hra-start', { hra: 'vlajky-sveta', rezim: 'bleskovka' });
     B = { balicek: zamichej(zKontinentu(BK)), pos: 0, body: 0, serie: 0, zbyva: 60, chyby: [], zamek: false, ok: 0, odp: 0, objev: [] };
     obrazovka(`<div class="hra-uzke hra-fit hra-blesk">${lista(t('Bleskovka', 'Blitz'), '', 'bleskovkaUvod')}
       <div class="hra-staty"><div><b data-bb>0</b><small class="serie" data-bs>${t('bodů', 'points')}</small></div><div style="text-align:right"><b data-bt>60</b><small>${t('sekund', 'seconds')}</small></div></div>
@@ -1450,7 +1453,7 @@ import { t, odkaz } from '../../lib/jazyk';
       <button class="tlacitko tlacitko--oranzovy tlacitko--plna-sirka" data-a="studovna" ${zKontinentu(SK).length ? '' : 'disabled'}>${ik('books', 20)} ${t('Začít', 'Start')}</button></div>`);
   };
   AKCE.skont = (b) => { prepniVSeznamu(SK, b.dataset.k!); ulozeni.set('studovnaKont', SK); AKCE.studovnaUvod(b, new Event('x')); };
-  AKCE.studovna = () => { vstupDoHry(); const f = zamichej(zKontinentu(SK)); S = { fronta: f, celkem: f.length, umim: 0, znovu: 0 }; SH = []; studovnaKarta(); };
+  AKCE.studovna = () => { vstupDoHry(); zaznam('hra-start', { hra: 'vlajky-sveta', rezim: 'studovna' }); const f = zamichej(zKontinentu(SK)); S = { fronta: f, celkem: f.length, umim: 0, znovu: 0 }; SH = []; studovnaKarta(); };
   function studovnaKarta() {
     if (!S) return;
     if (!S.fronta.length) {
@@ -1612,6 +1615,8 @@ import { t, odkaz } from '../../lib/jazyk';
   };
   function startMapy(o: StartMapy = {}) {
     zavri(); vstupDoHry(); clearTimeout(casMapy);
+    // Měření: znovu otevřený výsledek dnešní výzvy není nová hra
+    if (!(o.vyzva && vysledekDne(o.vyzva.datum))) zaznam('hra-start', { hra: 'vlajky-sveta', rezim: o.vyzva ? 'denni-vyzva' : o.chyby ? 'procviceni-chyb' : 'slepa-mapa' });
     const kont = o.kont ?? SM.kont, hranice = o.vyzva ? true : SM.hranice;
     const aktivni = zKontinentu(kont).map((i) => ZEME[i].c);
     let fronta: string[], typy: string[];

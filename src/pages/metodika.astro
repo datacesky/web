@@ -211,12 +211,13 @@ const vrstvy = SVET_VRSTVY.filter((v) => v.id !== 'epizody');
       <li><strong>GitHub Pages</strong>, kde web běží. Jako každý server zpracovává tvou IP adresu, aby ti mohl stránku poslat.</li>
       <li><strong>Google</strong>, přes který běží hlasování (Apps Script a tabulka). Při načtení výsledků a při hlasování uvidí tvou IP adresu. Cookies ani adresa stránky se mu neposílají.</li>
       {web.goatcounter && <li><strong>GoatCounter</strong> měří návštěvnost bez cookies a bez ukládání čehokoli do prohlížeče. Vidí jen souhrnná čísla, ne jednotlivé lidi.</li>}
+      {web.umami && <li><strong>Umami</strong> měří návštěvnost bez cookies a bez ukládání čehokoli do prohlížeče. Vidí tvou IP adresu, ale neukládá ji. Já vidím jen souhrnná čísla: které stránky se čtou, odkud lidé přišli (třeba z Instagramu), z jaké země a z jakého zařízení. U her a mapy supermarketů se navíc počítá, kolik her se spustí a dohraje a kolikrát někdo použije trasu nebo navigaci k prodejně, a to bez tvé polohy. U hlasování se počítá, pro kterou zemi hlasy padají, u přepínače jazyka, kolikrát se použije.</li>}
       {ucet && <li><strong>Supabase</strong>, jen když jsi ve hrách přihlášený: vidí tvou IP adresu, e-mail a herní data. Služba, která posílá e-maily s kódem, uvidí tvou e-mailovou adresu.</li>}
       {ucet && <li><strong>Google</strong>, když se přihlásíš přes Google: dozví se, že ses přihlásil(a) do her na data.cesky.</li>}
       <li><strong>OpenFreeMap</strong>, odkud se načítá podklad mapy supermarketů (ulice, řeky, názvy). Uvidí tvou IP adresu a kterou část mapy si prohlížíš. Cookies nepoužívá.</li>
       {web.trasy && <li><strong>Cloudflare a Mapy.com (Seznam.cz)</strong>, jen když na mapě supermarketů hledáš nejbližší prodejny: Cloudflare vidí tvou IP adresu, Mapy.com jen zaokrouhlenou polohu, ze které počítají trasu.</li>}
     </ul>
-    <p>Písma, vlajky, mapy i data grafů jsou uložené přímo na webu, nic dalšího se odjinud nenačítá. Jedinou výjimkou je podklad mapy supermarketů{ucet && ' a spojení se Supabase, když jsi ve hrách přihlášený'}. Odkazy na Instagram, TikTok a Facebook jsou obyčejné odkazy, jejich obsah se sem nevkládá.</p>
+    <p>Písma, vlajky, mapy i data grafů jsou uložené přímo na webu, nic dalšího se odjinud nenačítá. Jedinou výjimkou je podklad mapy supermarketů{web.umami && ', měřicí skript Umami'}{ucet && ' a spojení se Supabase, když jsi ve hrách přihlášený'}. Odkazy na Instagram, TikTok a Facebook jsou obyčejné odkazy, jejich obsah se sem nevkládá.</p>
 
     <h2 id="opravy">Opravy</h2>
     <p>

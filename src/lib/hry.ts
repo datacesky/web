@@ -5,6 +5,10 @@
 // i po konci hry. Nová hra jen zavolá zapis() se svým id (např. 'vlajky') a svými čísly.
 // Když jde hrát pořád dokola (ne jednou denně), dá zapis() ještě limit: body do žebříčku pak mají denní strop (LIMITY).
 import { jeEn, lokal } from './jazyk';
+import { zaznam, HRA } from './mereni';
+
+// Režim hry podle čísel, která zapis() dostane (pro měření v src/lib/mereni.ts)
+const REZIM: Record<string, string> = { bleskovky: 'bleskovka', deskovky: 'deskova-hra', studovnyHotovo: 'studovna', mapy: 'slepa-mapa', vyzvy: 'denni-vyzva', hry: 'denni-hra' };
 
 export type HracSiny = { jmeno: string; hry: number; vyhry: number; body: number; spravne: number; tahu: number; posledni: string };
 export type Profil = {
@@ -149,6 +153,11 @@ export function zapis(z: Zaznam): Zaznam {
     p.den.nejdelsi = Math.max(p.den.nejdelsi, p.den.serie);
   }
   ulozProfil(p);
+  // Měření: jen dohraná hra (her), ne každá kartička ve studovně
+  if (z.her) {
+    const k = Object.keys(z.cisla ?? {})[0] ?? '';
+    zaznam('hra-konec', { hra: HRA[z.hra] ?? z.hra, rezim: REZIM[k] ?? k, skore: z.skore ?? 0 });
+  }
   return z;
 }
 

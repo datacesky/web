@@ -1,4 +1,5 @@
 // Odesílání hlasů a načítání výsledků hlasování (sdílí stránka Hlasování a pozvánky na ostatních stránkách).
+import { zaznam } from './mereni';
 
 export type Nastaveni = { skript: string; formular: string; pole: string; vysledky: string };
 export type Vysledky = { pocty: Map<string, number>; celkem: number };
@@ -81,6 +82,7 @@ export async function nactiVysledky(N: Nastaveni, jmena?: Map<string, string>): 
 export type Odpoved = { ok: boolean; chyba?: string; vysledky?: Vysledky };
 
 export async function odesliHlas(N: Nastaveni, a3: string): Promise<Odpoved> {
+  zaznam('hlasovani', { zeme: a3 });
   if (N.skript) {
     const telo = new URLSearchParams({ kod: a3, volic: volic() });
     try {

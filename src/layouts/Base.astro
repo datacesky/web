@@ -132,6 +132,9 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
       <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'data.cesky', alternateName: 'Data Česky', url: en ? 'https://datacesky.cz/en/' : 'https://datacesky.cz/', inLanguage: jazyk, description: popis, sameAs: [IG, TT, FB] })} />
     )}
     {web.goatcounter && <script is:inline data-goatcounter={`https://${web.goatcounter}.goatcounter.com/count`} async src="//gc.zgo.at/count.js"></script>}
+    {/* Umami: jen na datacesky.cz (lokální vývoj se nepočítá). Kotvy (#…) se ignorují, jinak by se každý klik na prodejnu
+        nebo kraj, který mění adresu za #, počítal jako nové zobrazení stránky. Události posílá src/lib/mereni.ts. */}
+    {web.umami && <script is:inline defer src="https://cloud.umami.is/script.js" data-website-id={web.umami} data-domains="datacesky.cz,www.datacesky.cz" data-exclude-hash="true"></script>}
   </head>
   <body>
     <header class="hlavicka">
@@ -258,6 +261,7 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
     )}
 
     <script>
+      import { zaznam } from '../lib/mereni';
       // Vzhled (světlý / tmavý / podle zařízení), volí se v patičce. Mapy a grafy kreslené skriptem poslouchají událost „tema“ a překreslí se.
       {
         const koren = document.documentElement;
@@ -296,6 +300,7 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
           const j = a.dataset.jazyk!;
           try { localStorage.setItem('jazyk', j); localStorage.setItem('jazyk-nabidka', '1'); } catch {}
           if (j === document.documentElement.lang) { e.preventDefault(); return; }
+          zaznam('jazyk', { na: j });
           e.preventDefault();
           const cil = a.getAttribute('href')! + (a.getAttribute('href')!.includes('#') ? '' : location.hash);
           a.closest('[data-jazyky]')?.querySelectorAll('a[data-jazyk]').forEach((x) => (x === a ? x.setAttribute('aria-current', 'true') : x.removeAttribute('aria-current')));
