@@ -3,6 +3,7 @@
 export type Novinka = { kapitola: 'svet' | 'zebricky' | 'evropa' | 'cesko'; href: string; obr: string; titul: string; text: string };
 
 export const noveNaWebu: Novinka[] = [
+  { kapitola: 'cesko', href: '/hry/spojky/', obr: '/nahledy/spojky.webp', titul: 'Nová hra: Spojky', text: '16 slov, 4 skupiny. Najdi, co je spojuje.' },
   { kapitola: 'cesko', href: '/hry/kde-a-kdy/', obr: '/nahledy/kdeakdy.webp', titul: 'Nová hra: Kde a kdy?', text: 'Stará fotka z Česka: hádej místo na mapě a rok.' },
   { kapitola: 'svet', href: '/hry/petiboj/', obr: '/nahledy/top5.webp', titul: 'Nová hra: Pětiboj', text: 'Pět disciplín denně, razítka do Datového pasu.' },
   { kapitola: 'svet', href: '/hry/', obr: '/nahledy/hra.webp', titul: 'Hry: Vlajky světa', text: 'Kostka, kartičky a nově slepá mapa.' },

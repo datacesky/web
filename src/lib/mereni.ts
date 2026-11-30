@@ -1,7 +1,7 @@
 // Měření návštěvnosti přes Umami Cloud (bez cookies, nic neukládá do prohlížeče, nesbírá osobní údaje).
 // Skript se načítá v src/layouts/Base.astro, když je v src/data/web.ts vyplněné umami.
 // Zobrazení stránek měří Umami samo, tady se posílají jen vlastní události:
-//   hra-start             { hra, rezim }          spuštění hry (Pětiboj, Kde a kdy?, režimy Vlajek světa)
+//   hra-start             { hra, rezim }          spuštění hry (Pětiboj, Kde a kdy?, Spojky, režimy Vlajek světa)
 //   hra-konec             { hra, rezim, skore }   dohraná hra (posílá zapis() v src/lib/hry.ts)
 //   supermarket-trasa     { retezec }             zobrazení trasy k prodejně na mapě
 //   supermarket-navigovat { retezec, aplikace }   otevření navigace v Mapy.com / Google Mapách
@@ -18,4 +18,4 @@ export function zaznam(nazev: string, data?: Data) {
 }
 
 /** Čitelné názvy her a režimů pro přehled v Umami (id ze zapis() → název) */
-export const HRA: Record<string, string> = { top5: 'petiboj', kdeakdy: 'kde-a-kdy', vlajky: 'vlajky-sveta' };
+export const HRA: Record<string, string> = { top5: 'petiboj', kdeakdy: 'kde-a-kdy', vlajky: 'vlajky-sveta', spojky: 'spojky' };

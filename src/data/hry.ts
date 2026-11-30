@@ -16,6 +16,20 @@ export type HraNaWebu = {
 
 export const HRY: HraNaWebu[] = ([
   {
+    id: 'spojky',
+    nazev: 'Spojky',
+    href: '/hry/spojky/',
+    popis: '16 slov, 4 skupiny po čtyřech. Najdi, co je spojuje: slovní hříčky, Česko, svět i čísla. Každý den nová hádanka a pozor na chytáky, které se hodí do víc skupin.',
+    rezimy: ['Denní hádanka', 'Chytáky a nápovědy', 'Archiv', 'Statistiky a série'],
+    obr: '/nahledy/spojky.webp',
+    barva: '#E0664F',
+    en: {
+      nazev: 'Spojky, daily word puzzle (in Czech)',
+      popis: '16 words, 4 groups of four. Find what links them: wordplay, Czechia, the world and numbers. A new puzzle every day, Czech only.',
+      rezimy: ['Daily puzzle', 'Red herrings and hints', 'Archive', 'Stats and streaks'],
+    },
+  },
+  {
     id: 'kdeakdy',
     nazev: 'Kde a kdy?',
     href: '/hry/kde-a-kdy/',

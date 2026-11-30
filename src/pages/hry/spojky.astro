@@ -1,0 +1,38 @@
+---
+// Hra Spojky: 16 slov, najdi 4 skupiny po čtyřech (česká obdoba Connections z New York Times).
+// Každý den jedna hádanka, pro všechny stejná, mění se o půlnoci (Praha).
+// Logika je v src/lib/spojky.ts, hádanky v src/data/spojky.ts (kontrola: node skripty/spojky-kontrola.mjs), vzhled v src/styles/spojky.css.
+// Jen česky (slovní hříčky nejdou přeložit), anglická verze webu odkazuje sem.
+import Base from '../../layouts/Base.astro';
+import '../../styles/hry.css';
+import '../../styles/spojky.css';
+---
+
+<Base
+  titul="Spojky: denní slovní hádanka — data.cesky"
+  popis="16 slov, 4 skupiny po čtyřech. Najdi, co je spojuje: slovní hříčky, Česko, svět a čísla. Každý den nová hádanka, pozor na slova, která se hodí do víc skupin."
+  obrazek="/og/spojky.png"
+>
+  <section class="obal sekce--mala sp" data-sp>
+    <div class="sp__hlava">
+      <a class="sp__zpet" href="/hry/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg>Všechny hry</a>
+      <h1 class="sr-only">Spojky</h1>
+      <p class="sr-only">Denní slovní hádanka: 16 slov rozděl do čtyř skupin po čtyřech podle toho, co je spojuje. Máš čtyři chyby.</p>
+    </div>
+    <div class="sp__app" data-sp-app aria-live="polite">
+      <p class="drobne">Chystám dnešní hádanku…</p>
+    </div>
+  </section>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <radialGradient id="sp-zare"><stop offset="0" stop-color="#F08829" stop-opacity=".5" /><stop offset=".55" stop-color="#F08829" stop-opacity=".16" /><stop offset="1" stop-color="#F08829" stop-opacity="0" /></radialGradient>
+    </defs>
+  </svg>
+</Base>
+
+<script>
+  import { spust } from '../../lib/spojky';
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  const koren = document.querySelector<HTMLElement>('[data-sp]');
+  if (koren) spust(koren);
+</script>

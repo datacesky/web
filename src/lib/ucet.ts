@@ -32,9 +32,11 @@ const K_TOP5 = 'hra_top5_dny'; // odehrané dny Pětiboje (src/lib/top5.ts, K_DN
 const K_TOP5_ROZEHRANA = 'hra_top5_rozehrana';
 const K_KDEAKDY = 'hra_kdeakdy_dny'; // odehrané sady hry Kde a kdy? (src/lib/kdeakdy.ts, K_DNY)
 const K_KDEAKDY_ROZEHRANA = 'hra_kdeakdy_rozehrana';
+const K_SPOJKY = 'hra_spojky_vysledky'; // dohrané hádanky Spojek (src/lib/spojky.ts, K_VYSL; klíč = číslo hádanky)
+const K_SPOJKY_ROZEHRANE = 'hra_spojky_rozehrane';
 
 type Mapy = Record<string, { p: number; t: number }>;
-export type Balik = { profil: Profil; vyzvy: Record<string, unknown>; mapy: Mapy; top5: Record<string, unknown>; kdeakdy: Record<string, unknown> };
+export type Balik = { profil: Profil; vyzvy: Record<string, unknown>; mapy: Mapy; top5: Record<string, unknown>; kdeakdy: Record<string, unknown>; spojky: Record<string, unknown> };
 type Zaklad = { uid: string; verze: number; data: Balik; ceka?: { id: string; verze: number; data: Balik } };
 type NaServeru = { verze: number; data: Balik; zmeny: string[]; prezdivka: string; vZebricku: boolean; skryty: boolean };
 export type RadekZebricku = { poradi: number; prezdivka: string; body: number; ja: boolean; celkem: number };
@@ -76,9 +78,9 @@ function upravProfil(x: unknown): Profil {
   p.hry = objekt(p.hry); p.objev = objekt(p.objev); p.sin = objekt(p.sin);
   return doplnZebricek(p);
 }
-const upravBalik = (x: unknown): Balik => { const b = objekt(x); return { profil: upravProfil(b.profil), vyzvy: objekt(b.vyzvy), mapy: objekt(b.mapy) as Mapy, top5: objekt(b.top5), kdeakdy: objekt(b.kdeakdy) }; };
+const upravBalik = (x: unknown): Balik => { const b = objekt(x); return { profil: upravProfil(b.profil), vyzvy: objekt(b.vyzvy), mapy: objekt(b.mapy) as Mapy, top5: objekt(b.top5), kdeakdy: objekt(b.kdeakdy), spojky: objekt(b.spojky) }; };
 const prazdny = () => upravBalik({});
-const mistni = (): Balik => upravBalik({ profil: nactiProfil(), vyzvy: cti(K_VYSLEDKY, {}), mapy: cti(K_MAPY, {}), top5: cti(K_TOP5, {}), kdeakdy: cti(K_KDEAKDY, {}) });
+const mistni = (): Balik => upravBalik({ profil: nactiProfil(), vyzvy: cti(K_VYSLEDKY, {}), mapy: cti(K_MAPY, {}), top5: cti(K_TOP5, {}), kdeakdy: cti(K_KDEAKDY, {}), spojky: cti(K_SPOJKY, {}) });
 
 function zapisMistni(b: Balik) {
   pis(K_PROFIL, b.profil);
@@ -87,12 +89,13 @@ function zapisMistni(b: Balik) {
   pis(K_MAPY, b.mapy);
   pis(K_TOP5, b.top5);
   pis(K_KDEAKDY, b.kdeakdy);
+  pis(K_SPOJKY, b.spojky);
   dispatchEvent(new Event('dc-skore-nacteno')); // stránky si podle toho překreslí skóre
 }
 
 const jePrazdny = (b: Balik) =>
   !b.profil.skore && !b.profil.her && !b.profil.odpovedi && !Object.keys(b.profil.sin).length &&
-  !Object.values(b.profil.objev).some((a) => a?.length) && !Object.keys(b.vyzvy).length && !Object.keys(b.mapy).length && !Object.keys(b.top5).length && !Object.keys(b.kdeakdy).length;
+  !Object.values(b.profil.objev).some((a) => a?.length) && !Object.keys(b.vyzvy).length && !Object.keys(b.mapy).length && !Object.keys(b.top5).length && !Object.keys(b.kdeakdy).length && !Object.keys(b.spojky).length;
 
 // Porovnání bez ohledu na pořadí klíčů a pořadí kódů v seznamech (objevené státy)
 const otisk = (x: unknown) =>
@@ -183,10 +186,12 @@ export function sloucit(c: Balik, l: Balik, b: Balik): Balik {
   for (const d of klice(c.top5, l.top5, b.top5)) { const v = tri(c.top5[d], l.top5[d], b.top5[d], (C, L) => C ?? L); if (v != null) top5[d] = v; }
   const kdeakdy: Record<string, unknown> = {}; // sada Kde a kdy? se taky hraje jednou, platí stejné pravidlo
   for (const d of klice(c.kdeakdy, l.kdeakdy, b.kdeakdy)) { const v = tri(c.kdeakdy[d], l.kdeakdy[d], b.kdeakdy[d], (C, L) => C ?? L); if (v != null) kdeakdy[d] = v; }
+  const spojky: Record<string, unknown> = {}; // hádanka Spojek se taky hraje jednou, platí stejné pravidlo
+  for (const d of klice(c.spojky, l.spojky, b.spojky)) { const v = tri(c.spojky[d], l.spojky[d], b.spojky[d], (C, L) => C ?? L); if (v != null) spojky[d] = v; }
   const mapy: Mapy = {};
   const lepsi = (C?: Mapy[string], L?: Mapy[string]) => (!C ? L : !L ? C : L.p > C.p || (L.p === C.p && L.t < C.t) ? L : C);
   for (const k of klice(c.mapy, l.mapy, b.mapy)) { const v = tri(c.mapy[k], l.mapy[k], b.mapy[k], lepsi); if (v) mapy[k] = v; }
-  return { profil: sloucProfil(c.profil, l.profil, b.profil), vyzvy, mapy, top5, kdeakdy };
+  return { profil: sloucProfil(c.profil, l.profil, b.profil), vyzvy, mapy, top5, kdeakdy, spojky };
 }
 
 /* ---------- přihlášení ---------- */
@@ -465,7 +470,7 @@ export async function odhlas(iTak = false): Promise<'ok' | 'neulozeno'> {
   clearTimeout(casovac);
   ulozZaklad(null);
   if (patri) {
-    [K_PROFIL, 'hra_vlajky_rekord', K_VYSLEDKY, K_ROZEHRANA, K_MAPY, K_TOP5, K_TOP5_ROZEHRANA, K_KDEAKDY, K_KDEAKDY_ROZEHRANA].forEach((k) => pis(k, null));
+    [K_PROFIL, 'hra_vlajky_rekord', K_VYSLEDKY, K_ROZEHRANA, K_MAPY, K_TOP5, K_TOP5_ROZEHRANA, K_KDEAKDY, K_KDEAKDY_ROZEHRANA, K_SPOJKY, K_SPOJKY_ROZEHRANE].forEach((k) => pis(k, null));
     dispatchEvent(new Event('dc-skore-nacteno'));
   }
   volba = null;

@@ -61,6 +61,8 @@ export const LIMITY: Record<string, { body: number; cs: string; en: string; naze
   mapa: { body: 60, cs: 'ze slepé mapy', en: 'from the blind map', nazev: 'slepá mapa', nazevEn: 'blind map' },
   deskovka: { body: 40, cs: 'z deskové hry', en: 'from the board game', nazev: 'desková hra', nazevEn: 'board game' },
   studovna: { body: 30, cs: 'ze studovny', en: 'from the study room', nazev: 'studovna', nazevEn: 'study room' },
+  // Spojky: dnešní hádanka se počítá celá, starší z archivu jen do tohohle limitu (archiv jde dohnat najednou)
+  spojky: { body: 50, cs: 'z archivu Spojek', en: 'from the Spojky archive', nazev: 'archiv Spojek', nazevEn: 'Spojky archive' },
 };
 
 /** Doplní body do žebříčku profilu z doby před limity: převezme celé skóre, ať nikomu nic neubude. */
