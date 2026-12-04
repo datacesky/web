@@ -16,8 +16,8 @@ forma: "piktogramy"
 zaIkonu: 20
 porovnej: "obyvatele"
 polozky:
-  - { nazev: "Penny", hodnota: 427, kategorie: "Nejvíc prodejen" }
-  - { nazev: "Albert", hodnota: 341 }
+  - { nazev: "Penny", hodnota: 429, kategorie: "Nejvíc prodejen" }
+  - { nazev: "Albert", hodnota: 342 }
   - { nazev: "Lidl", hodnota: 323 }
   - { nazev: "Billa", hodnota: 290 }
   - { nazev: "Tesco", hodnota: 185 }
