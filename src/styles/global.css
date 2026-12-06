@@ -242,7 +242,7 @@ a { color: var(--navy); }
 @media (hover: hover) and (pointer: fine) { a:hover { color: var(--orange-text); } }
 
 /* Ovládací prvky: okamžitá reakce na dotyk, bez 300ms čekání a bez označování textu dlouhým podržením */
-button, .tlacitko, .chip, .segment button, .navigace a, summary, select {
+button, .tlacitko, .chip, .segment button, .navigace > a, summary, select {
   touch-action: manipulation;
   -webkit-user-select: none;
   user-select: none;
@@ -409,17 +409,17 @@ html:active-view-transition-type(prechod)::view-transition-new(root) { animation
 .logo__cesky { color: var(--orange); }
 /* Menu: aktivní stránka jako jemná pilulka, ne jen barva písma */
 .navigace { display: flex; align-items: center; gap: 0.15rem; font-size: 0.95rem; font-weight: 700; }
-.navigace a {
+.navigace > a {
   position: relative; display: inline-flex; align-items: center; min-height: 38px; padding: 0 0.8rem; border-radius: 999px;
   text-decoration: none; white-space: nowrap; transition: background-color 0.2s ease, color 0.2s ease, transform var(--stisk) var(--ease-out);
 }
-@media (hover: hover) and (pointer: fine) { .navigace a:hover { background: var(--hover); color: var(--navy); } }
-.navigace a:active { transform: scale(0.97); }
-.navigace a[aria-current='page'] { background: var(--paper); color: var(--navy); box-shadow: 0 0 0 1px var(--line), 0 2px 6px -3px rgba(var(--stin-barva), 0.25); }
+@media (hover: hover) and (pointer: fine) { .navigace > a:hover { background: var(--hover); color: var(--navy); } }
+.navigace > a:active { transform: scale(0.97); }
+.navigace > a[aria-current='page'] { background: var(--paper); color: var(--navy); box-shadow: 0 0 0 1px var(--line), 0 2px 6px -3px rgba(var(--stin-barva), 0.25); }
 /* Supermarkety: nejhledanější stránka webu, v menu s oranžovým košíkem */
 .navigace__obchody { gap: 0.35rem; }
 .navigace__obchody svg { color: var(--orange); flex-shrink: 0; }
-.navigace a[aria-current='page']::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--orange); }
+.navigace > a[aria-current='page']::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--orange); }
 .hlavicka__akce { display: flex; align-items: center; gap: 0.6rem; }
 .hlavicka__hledat {
   display: inline-flex; align-items: center; gap: 0.5rem; min-height: 38px; padding: 0 0.45rem 0 0.8rem; border: 1px solid var(--line); border-radius: 999px;
@@ -436,11 +436,11 @@ html:active-view-transition-type(prechod)::view-transition-new(root) { animation
 /* Anglické menu je delší: dřív zkrátí Supermarkety na Shops, schová Metodiku (je v patičce) a text u hledání */
 @media (max-width: 1300px) { html[lang='en'] .navigace__dlouhe { display: none; } html[lang='en'] .navigace__kratke { display: inline; } }
 @media (max-width: 1140px) { html[lang='en'] .navigace__metodika { display: none !important; } }
-@media (max-width: 1000px) { html[lang='en'] .navigace__cz { display: none; } html[lang='en'] .navigace a { padding: 0 0.4rem; } }
+@media (max-width: 1000px) { html[lang='en'] .navigace__cz { display: none; } html[lang='en'] .navigace > a { padding: 0 0.4rem; } }
 @media (max-width: 1060px) {
   html[lang='en'] .hlavicka__hledat { width: 38px; padding: 0; justify-content: center; }
   html[lang='en'] .hlavicka__hledat-text, html[lang='en'] .hlavicka__zkratka { display: none; }
-  html[lang='en'] .navigace a { padding: 0 0.6rem; }
+  html[lang='en'] .navigace > a { padding: 0 0.6rem; }
 }
 /* stránka jen v češtině v anglické navigaci */
 .navigace__cz { margin-left: 0.3rem; padding: 0.1rem 0.3rem; border-radius: 4px; background: var(--plocha-2); color: var(--muted); font-size: 0.58rem; font-weight: 800; letter-spacing: 0.05em; line-height: 1.2; }
@@ -474,7 +474,7 @@ html:active-view-transition-type(prechod)::view-transition-new(root) { animation
 @media (max-width: 960px) {
   .hlavicka__hledat { width: 38px; padding: 0; justify-content: center; }
   .hlavicka__hledat-text, .hlavicka__zkratka { display: none; }
-  .navigace a { padding: 0 0.6rem; }
+  .navigace > a { padding: 0 0.6rem; }
 }
 /* Užší okno: „Obchody“ místo „Supermarkety“, na tabletu ještě bez Metodiky (je v patičce), ať se menu vejde */
 .navigace__kratke { display: none; }
@@ -485,11 +485,11 @@ html:active-view-transition-type(prechod)::view-transition-new(root) { animation
 @media (max-width: 900px) {
   .hlavicka__obsah { column-gap: 0.75rem; }
   .navigace { font-size: 0.88rem; }
-  .navigace a { padding: 0 0.42rem; }
+  .navigace > a { padding: 0 0.42rem; }
   .navigace__metodika { display: none !important; }
 }
 @media (max-width: 800px) {
-  .navigace a { padding: 0 0.36rem; }
+  .navigace > a { padding: 0 0.36rem; }
   .navigace__obchody svg { display: none; }
 }
 /* Telefon: nahoře jen logo a lupa; menu je ve spodní liště, jazyk a vzhled v patičce */
@@ -739,92 +739,121 @@ select {
 /* Čísla ve stejně širokých číslicích, ať v řádcích a žebříčcích lícují pod sebou */
 :where([class*='__cislo'], [class*='__pocet'], [class*='__hodnota'], [class*='__misto'], [class*='__zmena'], [data-pocitej], td, .stav) { font-variant-numeric: tabular-nums; }
 
-/* ---------- Boční lišta (desktop od 1200 px) a drobečková navigace ----------
-   Lišta je pevně vlevo, obsah stránky se posune o její šířku (--lista). Sbalená = úzký pruh s ikonami.
-   Pod 1200 px se neukazuje: platí horní menu a na telefonu spodní lišta. */
-:root { --lista: 0px; }
-.lista, .drobky { display: none; }
-@media (min-width: 1200px) {
-  :root { --lista: 252px; }
-  html.lista-sbalena { --lista: 76px; }
-  body { padding-left: var(--lista); }
-  .lista-pripravena body { transition: padding-left 0.3s var(--ease-out); }
-  .hlavicka .navigace, .hlavicka .hlavicka__obsah > .logo { display: none; }
-  .drobky { display: flex; min-width: 0; }
-
-  .lista {
-    position: fixed; z-index: 52; top: 0; bottom: 0; left: 0; width: var(--lista);
-    display: flex; flex-direction: column; gap: 0.6rem; padding: 0.95rem 0.75rem 0.8rem;
-    background: color-mix(in srgb, var(--cream) 82%, var(--paper));
-    box-shadow: 1px 0 0 var(--line-jemna), 12px 0 28px -26px rgba(var(--stin-barva), 0.5);
-    overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin;
-  }
-  .lista-pripravena .lista { transition: width 0.3s var(--ease-out); }
-  .lista__hlava { display: flex; align-items: center; min-height: 44px; padding: 0 0.55rem 0.35rem; }
-  .lista__logo { font-size: 1.5rem; }
-  .lista__znak { display: none; width: 44px; height: 44px; place-items: center; border-radius: 14px; background: var(--navy); color: var(--cream); font-weight: 900; font-size: 1.35rem; text-decoration: none; letter-spacing: -0.04em; }
-  .lista__znak span { color: var(--orange); }
-  .lista__nav { flex: 1; }
-  .lista__nav > ul { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .lista__odkaz {
-    position: relative; display: flex; align-items: center; gap: 0.75rem; min-height: 40px; padding: 0 0.7rem; border-radius: 12px;
-    color: var(--navy); font-size: 0.93rem; font-weight: 700; text-decoration: none; white-space: nowrap;
-    transition: background-color 0.2s ease, color 0.2s ease, transform var(--stisk) var(--ease-out);
-  }
-  .lista__odkaz svg { flex-shrink: 0; color: var(--slate); transition: color 0.2s ease; }
-  .lista__odkaz:active { transform: scale(0.98); }
-  @media (hover: hover) and (pointer: fine) { .lista__odkaz:hover { background: var(--hover); color: var(--navy); } .lista__odkaz:hover svg { color: var(--navy); } }
-  .lista__odkaz[aria-current='page'] { background: var(--paper); box-shadow: 0 0 0 1px var(--line), 0 3px 10px -6px rgba(var(--stin-barva), 0.35); }
-  .lista__odkaz[aria-current='page'] svg { color: var(--orange); }
-  .lista__nazev { overflow: hidden; text-overflow: ellipsis; }
-  .lista__nove { flex-shrink: 0; width: 8px; height: 8px; margin-left: -0.35rem; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 3px color-mix(in srgb, var(--orange) 22%, transparent); }
-  .lista .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; }
-  /* podsekce: rozbalené u sekce, kde jsi; ostatní se ukážou při najetí myší nebo klávesnicí */
-  .lista__pod { list-style: none; margin: 0; padding: 0 0 0 2.6rem; display: none; }
-  .lista__sekce.je-aktivni .lista__pod, .lista__sekce:focus-within .lista__pod { display: flex; flex-direction: column; padding-block: 0.15rem 0.5rem; }
-  .lista__sekce:not(.je-aktivni):not(:focus-within) .lista__pod { display: none; }
-  @media (hover: hover) and (pointer: fine) { .lista__sekce:hover .lista__pod { display: flex; flex-direction: column; padding-block: 0.15rem 0.5rem; } }
-  .lista__pod a {
-    position: relative; display: flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.55rem; border-radius: 9px;
-    color: var(--muted); font-size: 0.83rem; font-weight: 600; text-decoration: none; line-height: 1.3;
-    transition: background-color 0.2s ease, color 0.2s ease;
-  }
-  .lista__pod a::before { content: ''; position: absolute; left: -0.95rem; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; background: var(--line-2); transition: background-color 0.2s ease, transform 0.2s ease; }
-  @media (hover: hover) and (pointer: fine) { .lista__pod a:hover { background: var(--hover); color: var(--navy); } }
-  .lista__pod a[aria-current='location'] { color: var(--navy); font-weight: 700; }
-  .lista__pod a[aria-current='location']::before { background: var(--orange); transform: scale(1.3); }
-  .lista__sbalit {
-    display: flex; align-items: center; gap: 0.75rem; min-height: 40px; padding: 0 0.7rem; border: 0; border-radius: 12px;
-    background: transparent; color: var(--muted); font-family: inherit; font-size: 0.85rem; font-weight: 700; cursor: pointer; white-space: nowrap;
-    transition: background-color 0.2s ease, color 0.2s ease;
-  }
-  .lista__sbalit svg { flex-shrink: 0; transition: transform 0.3s var(--ease-out); }
-  @media (hover: hover) and (pointer: fine) { .lista__sbalit:hover { background: var(--hover); color: var(--navy); } }
-
-  /* sbalená: jen ikony, názvy jako bublina (title) */
-  .lista-sbalena .lista { padding-inline: 0.6rem; }
-  .lista-sbalena .lista__logo, .lista-sbalena .lista__nazev, .lista-sbalena .lista__nove, .lista-sbalena .lista__pod { display: none !important; }
-  .lista-sbalena .lista__znak { display: grid; }
-  .lista-sbalena .lista__hlava { padding: 0 0 0.35rem; justify-content: center; }
-  .lista-sbalena .lista__odkaz, .lista-sbalena .lista__sbalit { justify-content: center; padding: 0; width: 56px; margin-inline: auto; }
-  .lista-sbalena .lista__sbalit svg { transform: rotate(180deg); }
-  .lista-sbalena .lista__sekce.je-aktivni .lista__odkaz::after { content: ''; position: absolute; right: 6px; top: 8px; width: 6px; height: 6px; border-radius: 50%; background: var(--orange); }
-
-  /* drobečková navigace v hlavičce */
-  .drobky ol { display: flex; align-items: center; gap: 0.15rem; list-style: none; margin: 0; padding: 0; min-width: 0; font-size: 0.88rem; font-weight: 700; }
-  .drobky li { display: flex; align-items: center; min-width: 0; white-space: nowrap; }
-  .drobky li + li::before { content: ''; width: 6px; height: 6px; margin: 0 0.55rem 0 0.35rem; border-top: 2px solid var(--line-2); border-right: 2px solid var(--line-2); transform: rotate(45deg); flex-shrink: 0; }
-  .drobky a { color: var(--muted); text-decoration: none; padding: 0.3rem 0.4rem; border-radius: 8px; transition: background-color 0.2s ease, color 0.2s ease; }
-  @media (hover: hover) and (pointer: fine) { .drobky a:hover { background: var(--hover); color: var(--navy); } }
-  .drobky [aria-current='page'] { color: var(--navy); overflow: hidden; text-overflow: ellipsis; padding: 0.3rem 0.4rem; }
-  .hlavicka__akce { margin-left: auto; }
+/* ---------- Horní menu s rozbalovacími panely (od 761 px) ----------
+   Položka se šipkou otevře pod hlavičkou panel přes celou šířku, který se shora rozjede.
+   Vlevo název sekce a popis, vpravo podstránky (ikona, název, popisek, šipka v kroužku). */
+.navigace__polozka {
+  position: relative; display: inline-flex; align-items: center; gap: 0.2rem; min-height: 38px; padding: 0 0.55rem 0 0.8rem; border: 0; border-radius: 999px;
+  background: transparent; color: var(--navy); font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap;
+  transition: background-color 0.2s ease, color 0.2s ease, transform var(--stisk) var(--ease-out);
 }
-@media (min-width: 1200px) and (prefers-reduced-motion: reduce) { .lista, body, .lista__pod, .lista__sbalit svg { transition: none !important; } }
-@media (min-width: 1200px) { .obal { width: min(100% - 5rem, var(--obal)); } }
+.navigace__sipka { color: var(--slate); transition: transform 0.3s var(--ease-out), color 0.2s ease; }
+@media (hover: hover) and (pointer: fine) { .navigace__polozka:hover { background: var(--hover); } }
+.navigace__polozka:active { transform: scale(0.97); }
+.navigace__polozka[aria-expanded='true'] { background: var(--hover); }
+.navigace__polozka[aria-expanded='true'] .navigace__sipka { transform: rotate(180deg); color: var(--orange); }
+.navigace__polozka.je-aktivni { background: var(--paper); box-shadow: 0 0 0 1px var(--line), 0 2px 6px -3px rgba(var(--stin-barva), 0.25); }
+.navigace__polozka.je-aktivni::after { content: ''; position: absolute; left: calc(50% - 8px); bottom: 5px; width: 4px; height: 4px; border-radius: 50%; background: var(--orange); }
 
-/* na desktopu je drobečková navigace v hlavičce, ta v článku by byla dvakrát */
-@media (min-width: 1200px) { .drobecky { display: none !important; } }
+.menu-panel {
+  position: absolute; z-index: 1; top: 100%; left: 0; right: 0;
+  background: var(--cream); border-top: 1px solid var(--line-jemna);
+  box-shadow: 0 26px 40px -30px rgba(var(--stin-barva), 0.55);
+  clip-path: inset(0 -60px 100% -60px);
+  transition: clip-path 0.38s var(--ease-out);
+}
+.menu-panel.je-otevreny { clip-path: inset(0 -60px -80px -60px); }
+.menu-panel:not(.je-otevreny) { transition-duration: 0.22s; transition-timing-function: ease-in; }
+.menu-panel__obsah {
+  display: grid; grid-template-columns: minmax(200px, 0.85fr) minmax(0, 2.3fr); gap: 1.5rem clamp(1.5rem, 3vw, 3rem);
+  padding-block: 1.6rem 1.9rem;
+  opacity: 0; transform: translateY(-10px);
+  transition: opacity 0.25s ease, transform 0.4s var(--ease-out);
+}
+.menu-panel__obsah.ma-tip { grid-template-columns: minmax(200px, 0.85fr) minmax(0, 2fr) minmax(190px, 0.8fr); }
+.je-otevreny .menu-panel__obsah { opacity: 1; transform: none; transition-delay: 0.05s; }
+/* přepnutí na jinou sekci při otevřeném menu: bez rozjíždění, jen se prolne obsah */
+.menu-panel.bez-rozjezdu { transition: none; }
+.menu-panel.bez-rozjezdu .menu-panel__obsah { transform: none; transition: opacity 0.18s ease; transition-delay: 0s; }
 
-/* úvodní příběh: mapa supermarketů čeká mimo obraz vpravo, nesmí roztáhnout stránku do šířky (hlavně vedle boční lišty) */
+.menu-panel__uvod { display: flex; flex-direction: column; align-items: flex-start; gap: 0.7rem; padding-right: clamp(0rem, 2vw, 1.5rem); border-right: 1px solid var(--line-jemna); }
+.menu-panel__nadpis { margin: 0; font-size: 1.55rem; font-weight: 900; text-transform: uppercase; letter-spacing: -0.01em; line-height: 1.1; color: var(--navy); }
+.menu-panel__perex { margin: 0; max-width: 34ch; color: var(--muted); font-size: 0.9rem; font-weight: 500; line-height: 1.55; }
+.menu-panel__uvod .odkaz-dal { margin-top: 0.3rem; }
+
+.menu-panel__odkazy { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.25rem; align-content: start; }
+.menu-panel__odkazy--dva { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 1rem; }
+.menu-odkaz {
+  display: grid; grid-template-columns: 46px minmax(0, 1fr) 30px; align-items: center; gap: 0.85rem; padding: 0.55rem 0.65rem; border-radius: 16px;
+  color: var(--navy); text-decoration: none; transition: background-color 0.2s ease, transform var(--stisk) var(--ease-out);
+}
+.menu-odkaz:active { transform: scale(0.985); }
+.menu-odkaz__ikona {
+  position: relative; display: grid; place-items: center; width: 46px; height: 46px; border-radius: 14px;
+  background: color-mix(in srgb, var(--orange) 9%, var(--paper)); color: var(--navy);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--orange) 16%, transparent);
+  transition: color 0.2s ease, box-shadow 0.2s ease;
+}
+.menu-odkaz__ikona--obr { overflow: hidden; background: var(--plocha-2); box-shadow: inset 0 0 0 1px var(--line-jemna); }
+.menu-odkaz__ikona img { width: 100%; height: 100%; object-fit: cover; }
+.menu-odkaz__text { min-width: 0; display: flex; flex-direction: column; gap: 0.15rem; }
+.menu-odkaz__text b { display: flex; align-items: center; font-size: 0.97rem; font-weight: 800; line-height: 1.25; }
+.menu-odkaz__text small { color: var(--muted); font-size: 0.8rem; font-weight: 600; line-height: 1.35; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.menu-odkaz__sipka {
+  display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1.5px solid var(--line-2); color: var(--slate);
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease, transform 0.3s var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .menu-odkaz:hover { background: var(--paper); color: var(--navy); box-shadow: 0 0 0 1px var(--line-jemna), 0 6px 18px -12px rgba(var(--stin-barva), 0.45); }
+  .menu-odkaz:hover .menu-odkaz__ikona { color: var(--orange-text, var(--orange)); }
+  .menu-odkaz:hover .menu-odkaz__sipka { border-color: var(--orange); background: var(--orange); color: var(--na-oranzove, #1B2A4A); transform: translateX(3px); }
+}
+.menu-odkaz[aria-current='page'] .menu-odkaz__ikona { box-shadow: inset 0 0 0 2px var(--orange); }
+.menu-odkaz[aria-current='page'] .menu-odkaz__text b::after { content: ''; width: 6px; height: 6px; margin-left: 0.45rem; border-radius: 50%; background: var(--orange); }
+
+.menu-panel__chipy { margin-top: 1.1rem; padding-top: 1rem; border-top: 1px solid var(--line-jemna); }
+.menu-panel__mezititul { margin: 0 0 0.6rem 0.65rem; color: var(--muted); font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; }
+.menu-panel__chipy ul { list-style: none; margin: 0; padding: 0 0 0 0.65rem; display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.menu-panel__chipy a {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 0 0.8rem; border-radius: 999px; border: 1px solid var(--line);
+  background: var(--sklo); color: var(--navy); font-size: 0.8rem; font-weight: 700; text-decoration: none; white-space: nowrap;
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+@media (hover: hover) and (pointer: fine) { .menu-panel__chipy a:hover { border-color: var(--orange); background: var(--paper); color: var(--navy); } }
+
+.menu-panel__tip {
+  position: relative; display: flex; flex-direction: column; justify-content: flex-end; gap: 0.2rem; min-height: 170px; padding: 1rem 1.1rem;
+  border-radius: 18px; overflow: hidden; color: #fff; text-decoration: none; isolation: isolate;
+  box-shadow: 0 0 0 1px var(--line-jemna), 0 10px 26px -18px rgba(var(--stin-barva), 0.6);
+}
+.menu-panel__tip img { position: absolute; inset: 0; z-index: -2; width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s var(--ease-out); }
+.menu-panel__tip::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(14, 22, 40, 0.82), rgba(14, 22, 40, 0.15) 65%, transparent); }
+.menu-panel__stitek { align-self: flex-start; padding: 0.2rem 0.55rem; border-radius: 999px; background: var(--orange); color: #1B2A4A; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
+.menu-panel__tip b { display: flex; align-items: center; font-size: 1.1rem; font-weight: 800; color: #fff; }
+@media (hover: hover) and (pointer: fine) { .menu-panel__tip:hover { color: #fff; } .menu-panel__tip:hover img { transform: scale(1.04); } }
+
+/* stránka pod otevřeným menu ztmavne, klik do ní menu zavře */
+.menu-clona { position: fixed; z-index: 49; inset: 0; background: rgba(14, 22, 40, 0.18); opacity: 0; transition: opacity 0.25s ease; }
+.menu-clona.je-videt { opacity: 1; }
+[data-tema='tmavy'] .menu-clona { background: rgba(0, 0, 0, 0.4); }
+
+/* užší okno: tip schovat, odkazy pod úvodem */
+@media (max-width: 1100px) {
+  .menu-panel__obsah.ma-tip { grid-template-columns: minmax(180px, 0.8fr) minmax(0, 2.2fr); }
+  .menu-panel__tip { display: none; }
+}
+@media (max-width: 960px) {
+  .navigace__polozka { padding: 0 0.4rem 0 0.6rem; }
+  .menu-panel__obsah, .menu-panel__obsah.ma-tip { grid-template-columns: minmax(0, 1fr); gap: 1rem; padding-block: 1.2rem 1.5rem; }
+  .menu-panel__uvod { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0.3rem 1rem; padding-right: 0; padding-bottom: 0.9rem; border-right: 0; border-bottom: 1px solid var(--line-jemna); }
+  .menu-panel__perex { display: none; }
+  .menu-panel__nadpis { font-size: 1.25rem; }
+  .menu-panel__uvod .odkaz-dal { margin: 0 0 0 auto; }
+}
+@media (max-width: 900px) { .navigace__polozka { padding: 0 0.3rem 0 0.45rem; } .navigace__sipka { width: 12px; } }
+@media (max-width: 800px) { .navigace__polozka { padding: 0 0.22rem 0 0.36rem; gap: 0.1rem; } }
+@media (max-width: 760px) { .menu-panel, .menu-clona { display: none !important; } }
+@media (prefers-reduced-motion: reduce) { .menu-panel, .menu-panel__obsah, .menu-clona, .navigace__sipka { transition: none !important; } }
+
+/* úvodní příběh: mapa supermarketů čeká mimo obraz vpravo, nesmí roztáhnout stránku do šířky */
 .cesta { overflow-x: clip; }
-@media (min-width: 1200px) { .cesta { width: min(100% - 5rem, var(--obal)) !important; } }

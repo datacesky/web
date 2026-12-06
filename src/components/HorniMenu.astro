@@ -1,0 +1,306 @@
+---
+// Horní menu: zůstává nahoře v hlavičce. Sekce s podstránkami mají šipku a po najetí myší (nebo kliknutí,
+// na dotykové obrazovce klepnutí) se pod hlavičkou shora rozjede panel se záložkami, podobně jako na webu ČSÚ.
+// Panel: vlevo název sekce s krátkým popisem a odkazem na celou sekci, vpravo podstránky s ikonou, popiskem a šipkou.
+// Na telefonu (do 760 px) se menu neukazuje, platí spodní lišta (Base.astro).
+import { getCollection } from 'astro:content';
+import { HRY } from '../data/hry';
+import { OBDOBI } from '../data/historie';
+import { hlasovaniZapnute } from '../data/hlasovani';
+import { t, odkaz, jeEn, bezJazyka } from '../lib/jazyk';
+import { lokalizujGraf, maAnglictinu } from '../lib/grafy';
+
+const en = jeEn();
+const cesta = bezJazyka(Astro.url.pathname);
+const SUPERMARKETY = '/grafy/supermarkety-v-cesku/';
+const je = (...prefixy: string[]) => prefixy.some((p) => cesta.startsWith(p));
+
+// Ikony (Tabler, obrys 24×24)
+const I = {
+  blesk: 'M13 3L4 14h7l-1 7 9-11h-7z',
+  archiv: 'M3 4h18v4H3z M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8 M10 12h4',
+  video: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z M10 9l5 3-5 3z',
+  globus: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11.5 3a17 17 0 0 0 0 18 M12.5 3a17 17 0 0 1 0 18',
+  mince: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M14.8 9a2 2 0 0 0-1.8-1h-2a2 2 0 1 0 0 4h2a2 2 0 1 1 0 4h-2a2 2 0 0 1-1.8-1 M12 6v2 M12 16v2',
+  firma: 'M3 21h18 M5 21V7l8-4v18 M19 21V11l-6-4 M9 9v.01 M9 12v.01 M9 15v.01 M9 18v.01',
+  cepice: 'M22 9L12 5 2 9l10 4 10-4v6 M6 10.6V16a6 3 0 0 0 12 0v-5.4',
+  letadlo: 'M16 10h4a2 2 0 0 1 0 4h-4l-4 7h-3l2-7H7l-2 2H2l2-4-2-4h3l2 2h4L9 3h3z',
+  graf: 'M4 20h16 M7 16v-6 M12 16V6 M17 16v-9',
+  mapa: 'M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z M9 4v13 M15 7v13',
+  kosik: 'M2.5 3.5h2.6l2.2 11.2a1.6 1.6 0 0 0 1.6 1.3h8.7a1.6 1.6 0 0 0 1.6-1.2l1.7-6.8H6.2 M9.6 20a1.6 1.6 0 1 0 0 .01 M17.2 20a1.6 1.6 0 1 0 0 .01',
+  vlak: 'M7 4h10a3 3 0 0 1 3 3v8a3 3 0 0 1-3 3H7a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3z M4 11h16 M8 15h.01 M16 15h.01 M8 18l-2 3 M16 18l2 3',
+  hory: 'M3 20l6-10 4 6 2-3 6 7z M15 4a2 2 0 1 0 0 .01',
+  hlas: 'M9 12l2 2 4-4 M5 4h14a1 1 0 0 1 1 1v14a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z',
+  cas: 'M12 8v4l2.5 2.5 M3.05 11a9 9 0 1 1 .5 4 M3 4v5h5',
+  postava: 'M12 4a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M5 21v-1a7 7 0 0 1 14 0v1',
+};
+
+type Odkaz = { href: string; nazev: string; popis?: string; d?: string; obr?: string; cz?: boolean };
+type Polozka = {
+  id: string; nazev: string; href: string; aktivni: boolean;
+  perex?: string; vse?: string; odkazy?: Odkaz[];
+  tip?: { href: string; stitek: string; nazev: string; obr: string; cz?: boolean };
+  chipy?: { href: string; nazev: string }[];
+  cz?: boolean;
+};
+
+// Žebříčky z Česka: krátký název, ikona a odkud jsou data
+const GRAFY: Record<string, { n: [string, string]; d: string }> = {
+  'nejbohatsi-cesi': { n: ['Nejbohatší Češi', 'Richest Czechs'], d: I.mince },
+  'nejvetsi-ceske-firmy': { n: ['Největší firmy', 'Largest companies'], d: I.firma },
+  'vysokoskolaci-v-evrope': { n: ['Vysokoškoláci v Evropě', 'Graduates in Europe'], d: I.cepice },
+  'zahranicni-turiste-2025': { n: ['Zahraniční turisté', 'Foreign tourists'], d: I.letadlo },
+};
+const grafy: Odkaz[] = (await getCollection('grafy'))
+  .filter((g) => g.id !== 'supermarkety-v-cesku' && (!en || maAnglictinu(g)))
+  .sort((a, b) => b.data.datum.valueOf() - a.data.datum.valueOf())
+  .map((g) => {
+    const l = lokalizujGraf(g.data);
+    return {
+      href: odkaz(`/grafy/${g.id}/`),
+      nazev: GRAFY[g.id] ? t(...GRAFY[g.id].n) : l.titul,
+      popis: String(l.zdroj ?? '').replace(/\s*\(.*\)$/, '').replace(/,.*$/, ''),
+      d: GRAFY[g.id]?.d ?? I.graf,
+    };
+  });
+
+// Hry: krátký popisek do menu, obrázek a barva z HRY
+const KRATKE_HRY: Record<string, [string, string]> = {
+  spojky: ['Denní slovní hádanka', 'Daily word puzzle'],
+  kdeakdy: ['Poznej místo a rok staré fotky', 'Guess the place and year'],
+  vlajky: ['197 států na kartičkách', '197 countries on cards'],
+  top5: ['Každý den pět disciplín', 'Five rounds every day'],
+};
+const hry: Odkaz[] = HRY
+  .filter((h) => !en || !['/hry/petiboj/', '/hry/kde-a-kdy/', '/hry/spojky/'].includes(h.href))
+  .map((h) => ({ href: odkaz(h.href), nazev: h.nazev.replace(/,.*$| \(.*\)$/, ''), popis: KRATKE_HRY[h.id] ? t(...KRATKE_HRY[h.id]) : undefined, obr: h.obr }));
+
+const POLOZKY: Polozka[] = [
+  en
+    ? { id: 'novinky', nazev: 'News', href: '/novinky/', aktivni: je('/novinky'), cz: true }
+    : {
+        id: 'novinky', nazev: 'Novinky', href: '/novinky/', aktivni: je('/novinky', '/videa', '/serie'),
+        perex: 'Co nového ukázala data za poslední měsíc a všechna naše videa na jednom místě.', vse: 'Otevřít novinky',
+        odkazy: [
+          { href: '/novinky/#souhrn', nazev: 'Souhrn měsíce', popis: 'Nejdůležitější čísla za měsíc', d: I.blesk },
+          { href: '/novinky/#archiv', nazev: 'Starší vydání', popis: 'Archiv měsíčních novinek', d: I.archiv },
+          { href: '/videa/', nazev: 'Videa a série', popis: 'Díly z Instagramu a TikToku', d: I.video },
+        ],
+      },
+  {
+    id: 'zebricky', nazev: t('Žebříčky', 'Rankings'), href: odkaz('/zebricky/'), aktivni: je('/zebricky') || (je('/grafy') && !je(SUPERMARKETY)),
+    perex: t('Česko v číslech a ve srovnání s Evropou. Každý žebříček má uvedený zdroj a rok.', 'Czechia in numbers and compared with Europe. Every ranking lists its source and year.'),
+    vse: t('Všechny žebříčky', 'All rankings'),
+    odkazy: [{ href: odkaz('/zebricky/#svet'), nazev: t('Česko ve světě', 'Czechia in the world'), popis: t('Kde jsme v Evropě a ve světě', 'Where we stand in Europe and the world'), d: I.globus }, ...grafy],
+  },
+  {
+    id: 'mapy', nazev: t('Mapy', 'Maps'), href: odkaz('/mapa/'), aktivni: je('/mapa', SUPERMARKETY),
+    perex: t('Kraje, obchody, vlaky i reliéf Česka na interaktivních mapách.', 'Regions, shops, trains and the terrain of Czechia on interactive maps.'),
+    vse: t('Otevřít mapu Česka', 'Open the map of Czechia'),
+    odkazy: [
+      { href: odkaz('/mapa/'), nazev: t('Kraje v číslech', 'Regions in numbers'), popis: t('Srovnání krajů na mapě', 'Compare the regions on a map'), d: I.mapa },
+      { href: SUPERMARKETY, nazev: t('Supermarkety', 'Supermarkets'), popis: t('Prodejny řetězců na mapě', 'Every chain store on a map'), d: I.kosik, cz: en },
+      { href: odkaz('/mapa/#v=vlaky'), nazev: t('Vlaky za 24 hodin', 'Trains in 24 hours'), popis: t('Jak jezdí vlaky během dne', 'How trains run through the day'), d: I.vlak },
+      { href: odkaz('/mapa/#cesko3d'), nazev: t('Česko ve 3D', 'Czechia in 3D'), popis: t('Reliéf celé republiky', 'The terrain of the whole country'), d: I.hory },
+    ],
+    tip: { href: SUPERMARKETY, stitek: t('Nejnavštěvovanější', 'Most visited'), nazev: t('Mapa supermarketů', 'Supermarket map'), obr: '/nahledy/supermarkety.webp', cz: en },
+  },
+  {
+    id: 'svet', nazev: t('Svět', 'World'), href: odkaz('/svet/'), aktivni: je('/svet', '/hlasovani'),
+    perex: t('Glóbus se státy světa: porovnej Česko s ostatními v desítkách ukazatelů.', 'A globe of the world: compare Czechia with other countries.'),
+    vse: t('Otevřít glóbus', 'Open the globe'),
+    odkazy: [
+      { href: odkaz('/svet/'), nazev: t('Glóbus a srovnání zemí', 'Globe and country comparison'), popis: t('Porovnej Česko se světem', 'Compare Czechia with the world'), d: I.globus },
+      { href: odkaz('/zebricky/#svet'), nazev: t('Česko ve světě', 'Czechia in the world'), popis: t('Žebříčky zemí s Českem', 'Country rankings with Czechia'), d: I.graf },
+      ...(hlasovaniZapnute ? [{ href: odkaz('/hlasovani/'), nazev: t('Hlasuj o dalším dílu', 'Vote for the next episode'), popis: t('Vyber téma dalšího videa', 'Pick the next video topic'), d: I.hlas }] : []),
+    ],
+  },
+  ...(!en ? [{
+    id: 'historie', nazev: 'Historie', href: '/historie/', aktivni: je('/historie'),
+    perex: 'Historické okénko: jak se měnilo území českého státu od Velké Moravy po dnešek, i s postavami a příběhy.',
+    vse: 'Otevřít Historické okénko',
+    odkazy: [
+      { href: '/historie/', nazev: 'Mapa v čase', popis: 'Území ve 12 obdobích', d: I.cas },
+      { href: '/historie/#postavy', nazev: 'Postavy a příběhy', popis: 'Panovníci a osobnosti', d: I.postava },
+    ],
+    chipy: OBDOBI.map((o) => ({ href: `/historie/#${o.id}`, nazev: o.titul })),
+  }] : []),
+  {
+    id: 'hry', nazev: t('Hry', 'Games'), href: odkaz('/hry/'), aktivni: je('/hry', '/hra'),
+    perex: t('Kvízy a hádanky postavené na datech o Česku a světě. Každý den něco nového.', 'Quizzes and puzzles built on data about Czechia and the world.'),
+    vse: t('Všechny hry', 'All games'),
+    odkazy: hry,
+  },
+];
+// Sekce s jediným odkazem (anglické Hry) zůstane obyčejným odkazem bez panelu
+for (const p of POLOZKY) if (p.odkazy && p.odkazy.length < 2) delete p.odkazy;
+
+const supermarkety = je(SUPERMARKETY) ? 'page' : undefined;
+const CHEVRON = 'M6 9l6 6 6-6';
+---
+
+<nav class="navigace" aria-label={t('Hlavní navigace', 'Main navigation')} data-menu>
+  {POLOZKY.map((p) => p.odkazy ? (
+    <button type="button" class:list={['navigace__polozka', { 'je-aktivni': p.aktivni }]} aria-expanded="false" aria-controls={`menu-${p.id}`} data-menu-tlacitko={p.id}>
+      {p.nazev}
+      <svg class="navigace__sipka" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d={CHEVRON} /></svg>
+    </button>
+  ) : (
+    <a href={p.href} aria-current={p.aktivni ? 'page' : undefined} lang={p.cz ? 'cs' : undefined}>{p.nazev}{p.cz && <small class="navigace__cz" title="Only in Czech">CZ</small>}</a>
+  ))}
+  <a href={SUPERMARKETY} class="navigace__obchody" aria-current={supermarkety}>
+    <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d={I.kosik} /></svg><span class="navigace__dlouhe">{t('Supermarkety', 'Supermarkets')}</span><span class="navigace__kratke">{t('Obchody', 'Shops')}</span>{en && <small class="navigace__cz" title="Only in Czech">CZ</small>}
+  </a>
+  {en && <a href={odkaz('/metodika/')} class="navigace__metodika" aria-current={je('/metodika') ? 'page' : undefined}>Methodology</a>}
+
+  {POLOZKY.filter((p) => p.odkazy).map((p) => (
+    <div class="menu-panel" id={`menu-${p.id}`} data-menu-panel={p.id} hidden>
+      <div class:list={['obal', 'menu-panel__obsah', { 'ma-tip': p.tip }]}>
+        <div class="menu-panel__uvod">
+          <p class="menu-panel__nadpis">{p.nazev}</p>
+          <p class="menu-panel__perex">{p.perex}</p>
+          <a class="odkaz-dal" href={p.href}>{p.vse}</a>
+        </div>
+        <div class="menu-panel__vyber">
+          <ul class:list={['menu-panel__odkazy', { 'menu-panel__odkazy--dva': p.odkazy!.length > 1 }]} role="list">
+            {p.odkazy!.map((o) => (
+              <li>
+                <a class="menu-odkaz" href={o.href} data-menu-odkaz lang={o.cz ? 'cs' : undefined}>
+                  <span class:list={['menu-odkaz__ikona', { 'menu-odkaz__ikona--obr': o.obr }]}>
+                    {o.obr
+                      ? <img src={o.obr} alt="" width="44" height="44" loading="lazy" decoding="async" />
+                      : <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d={o.d} /></svg>}
+                  </span>
+                  <span class="menu-odkaz__text">
+                    <b>{o.nazev}{o.cz && <small class="navigace__cz">CZ</small>}</b>
+                    {o.popis && <small>{o.popis}</small>}
+                  </span>
+                  <span class="menu-odkaz__sipka" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14 M13 6l6 6-6 6" /></svg></span>
+                </a>
+              </li>
+            ))}
+          </ul>
+          {p.chipy && (
+            <div class="menu-panel__chipy">
+              <p class="menu-panel__mezititul">{t('Skoč rovnou na období', 'Jump to a period')}</p>
+              <ul role="list">{p.chipy.map((c) => <li><a href={c.href} data-menu-odkaz>{c.nazev}</a></li>)}</ul>
+            </div>
+          )}
+        </div>
+        {p.tip && (
+          <a class="menu-panel__tip" href={p.tip.href} lang={p.tip.cz ? 'cs' : undefined}>
+            <img src={p.tip.obr} alt="" width="320" height="200" loading="lazy" decoding="async" />
+            <span class="menu-panel__stitek">{p.tip.stitek}</span>
+            <b>{p.tip.nazev}{p.tip.cz && <small class="navigace__cz">CZ</small>}</b>
+          </a>
+        )}
+      </div>
+    </div>
+  ))}
+</nav>
+
+<script>
+  // Panely menu: najetí myší otevře (s malou prodlevou, ať se neotevírají při přejetí), kliknutí přepíná,
+  // Esc / klik mimo / odchod klávesnicí zavře. Mezi sekcemi se při otevřeném menu přepíná bez nového rozjíždění.
+  const menu = document.querySelector<HTMLElement>('[data-menu]');
+  const clona = document.querySelector<HTMLElement>('[data-menu-clona]');
+  if (menu) {
+    const tlacitka = Array.from(menu.querySelectorAll<HTMLButtonElement>('[data-menu-tlacitko]'));
+    const panel = (id: string) => menu.querySelector<HTMLElement>(`[data-menu-panel="${id}"]`)!;
+    const mys = matchMedia('(hover: hover) and (pointer: fine)');
+    const klid = matchMedia('(prefers-reduced-motion: reduce)');
+    let otevreny: string | null = null;
+    let otevrenoMysi = false;
+    let casOtevri = 0, casZavri = 0;
+    const zavirani = new Map<string, number>();
+
+    const otevri = (id: string, odkud: 'mys' | 'klik' | 'klavesnice') => {
+      clearTimeout(casZavri);
+      if (otevreny === id) return;
+      const prepnuti = otevreny !== null;
+      if (otevreny) skryj(otevreny, true);
+      const p = panel(id);
+      clearTimeout(zavirani.get(id));
+      p.hidden = false;
+      p.classList.toggle('bez-rozjezdu', prepnuti || klid.matches);
+      void p.offsetHeight;
+      p.classList.add('je-otevreny');
+      menu.querySelector(`[data-menu-tlacitko="${id}"]`)!.setAttribute('aria-expanded', 'true');
+      otevreny = id;
+      otevrenoMysi = odkud === 'mys';
+      if (clona) { clona.hidden = false; requestAnimationFrame(() => clona.classList.add('je-videt')); }
+      document.documentElement.classList.add('menu-otevrene');
+    };
+    const skryj = (id: string, hned = false) => {
+      const p = panel(id);
+      p.classList.remove('je-otevreny');
+      menu.querySelector(`[data-menu-tlacitko="${id}"]`)!.setAttribute('aria-expanded', 'false');
+      if (hned || klid.matches) p.hidden = true;
+      else zavirani.set(id, window.setTimeout(() => { if (otevreny !== id) p.hidden = true; }, 240));
+    };
+    const zavri = (vratFokus = false) => {
+      clearTimeout(casOtevri);
+      if (!otevreny) return;
+      const id = otevreny;
+      otevreny = null;
+      skryj(id);
+      if (clona) { clona.classList.remove('je-videt'); setTimeout(() => { if (!otevreny) clona.hidden = true; }, 240); }
+      document.documentElement.classList.remove('menu-otevrene');
+      if (vratFokus) menu.querySelector<HTMLElement>(`[data-menu-tlacitko="${id}"]`)?.focus();
+    };
+
+    for (const b of tlacitka) {
+      const id = b.dataset.menuTlacitko!;
+      b.addEventListener('click', () => {
+        // otevřené najetím myši: první klik ho nechá otevřené (člověk klikl, protože chtěl menu), až další zavře
+        if (otevreny === id && !otevrenoMysi) zavri();
+        else if (otevreny === id) otevrenoMysi = false;
+        else otevri(id, 'klik');
+      });
+      b.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowDown') { e.preventDefault(); otevri(id, 'klavesnice'); panel(id).querySelector<HTMLElement>('a')?.focus(); }
+      });
+      b.addEventListener('pointerenter', (e) => {
+        if (e.pointerType !== 'mouse' || !mys.matches) return;
+        clearTimeout(casZavri); clearTimeout(casOtevri);
+        casOtevri = window.setTimeout(() => otevri(id, 'mys'), otevreny ? 0 : 110);
+      });
+      b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') clearTimeout(casOtevri); });
+    }
+    // odchod myší z hlavičky i panelu: zavřít s prodlevou (cesta myši do panelu šikmo přes jiné položky)
+    const hlavicka = menu.closest<HTMLElement>('.hlavicka') ?? menu;
+    hlavicka.addEventListener('pointerleave', (e) => {
+      if (e.pointerType !== 'mouse' || !mys.matches) return;
+      clearTimeout(casOtevri);
+      casZavri = window.setTimeout(() => zavri(), 260);
+    });
+    hlavicka.addEventListener('pointerenter', () => clearTimeout(casZavri));
+    // najetí na odkaz bez panelu (Supermarkety) zavře otevřený panel
+    for (const a of menu.querySelectorAll<HTMLElement>(':scope > a')) a.addEventListener('pointerenter', (e) => {
+      if (e.pointerType === 'mouse' && otevreny) { clearTimeout(casOtevri); casOtevri = window.setTimeout(() => zavri(), 120); }
+    });
+
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && otevreny) zavri(true); });
+    document.addEventListener('click', (e) => { if (otevreny && !menu.contains(e.target as Node)) zavri(); });
+    menu.addEventListener('focusout', (e) => { if (otevreny && !menu.contains(e.relatedTarget as Node | null) && e.relatedTarget) zavri(); });
+    clona?.addEventListener('click', () => zavri());
+    // klik na odkaz v panelu na stejné stránce (kotva): panel zavřít
+    menu.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-menu-odkaz], .odkaz-dal, .menu-panel__tip')) zavri(); });
+    addEventListener('pagehide', () => zavri());
+
+    // zvýrazní podstránku, na které jsi (adresa včetně kotvy)
+    const zvyrazni = () => {
+      const ted = location.pathname + location.hash;
+      let nejlepsi: HTMLAnchorElement | null = null;
+      for (const a of menu.querySelectorAll<HTMLAnchorElement>('.menu-odkaz')) {
+        a.removeAttribute('aria-current');
+        const h = a.getAttribute('href')!;
+        if (ted === h) nejlepsi = a;
+        else if (!nejlepsi && !h.includes('#') && location.pathname === h) nejlepsi = a;
+      }
+      nejlepsi?.setAttribute('aria-current', 'page');
+    };
+    zvyrazni();
+    addEventListener('hashchange', zvyrazni);
+  }
+</script>
