@@ -1,19 +1,12 @@
 ---
-import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import ZebrickySveta from '../components/ZebrickySveta.astro';
-import ArchivGrafu from '../components/ArchivGrafu.astro';
+import ZebrickyTabulky from '../components/ZebrickyTabulky.astro';
 import { t, jeEn } from '../lib/jazyk';
-import { lokalizujGraf, maAnglictinu } from '../lib/grafy';
-
-const grafy = (await getCollection('grafy'))
-  .filter((g) => !jeEn() || maAnglictinu(g))
-  .sort((a, b) => b.data.datum.valueOf() - a.data.datum.valueOf())
-  .map((g) => ({ id: g.id, data: lokalizujGraf(g.data) }));
 ---
 
 <Base
-  titul={t('Žebříčky — data.cesky', 'Rankings — data.cesky')}
+  titul={t('Žebříčky: nejbohatší Češi, největší firmy a Česko ve světě | data.cesky', 'Rankings: richest Czechs, largest companies and Czechia in the world | data.cesky')}
   popis={t('Kde je Česko ve světových žebříčcích štěstí, bohatství, svobody tisku nebo korupce a kdo vede v žebříčcích z Česka. Každý žebříček má uvedený zdroj.', 'Where Czechia ranks in world rankings of happiness, wealth, press freedom or corruption, and who leads the rankings from Czechia. Every ranking states its source.')}
 >
   <section class="obal zb-uvod">
@@ -38,11 +31,11 @@ const grafy = (await getCollection('grafy'))
     <div class="nadpis-sekce">
       <div class="nadpis">
         <span class="nadhlavi">{t('Žebříčky z Česka', 'Rankings from Czechia')}</span>
-        <h2>{t('Firmy, boháči, obchody a turisté', 'Companies, the rich, education and tourists')}</h2>
+        <h2>{t('Boháči, firmy, obchody a turisté', 'The rich, companies, shops and tourists')}</h2>
       </div>
-      <p class="drobne" style="max-width: 40ch;">{t('Klikni na graf. Uvnitř je celý žebříček, zdroj, metodika a u některých i vývoj v čase nebo porovnání se sebou.', 'Click a chart. Inside you will find the full ranking, source, methodology and for some also the trend over time or a comparison with yourself.')}</p>
+      <p class="drobne" style="max-width: 40ch;">{t('Nejdůležitější řádky každého žebříčku. Celý žebříček, metodika a vývoj v čase jsou po kliknutí.', 'The top rows of each ranking. Click for the full ranking, methodology and change over time.')}</p>
     </div>
-    <ArchivGrafu grafy={grafy} />
+    <ZebrickyTabulky />
   </section>
 </Base>
 

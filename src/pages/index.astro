@@ -56,17 +56,15 @@ const ROZCESTNIK = en ? [
   { id: 'k-svet', nazev: 'World' },
   { id: 'k-zebricky', nazev: 'Rankings' },
   { id: 'k-cesko', nazev: 'Supermarkets' },
-  { id: 'cisla', nazev: 'Czechia in numbers' },
+  { id: 'kraje', nazev: 'Regions' },
   { id: 'videa', nazev: 'Videos' },
 ] : [
   { id: 'nahoru', nazev: 'Úvod' },
   { id: 'k-mesic', nazev: 'Tento měsíc' },
   { id: 'k-svet', nazev: 'Svět' },
   { id: 'k-zebricky', nazev: 'Žebříčky' },
-  { id: 'k-evropa', nazev: 'Evropa' },
   { id: 'k-cesko', nazev: 'Supermarkety' },
-  { id: 'novinky-uvod', nazev: 'Další novinky' },
-  { id: 'cisla', nazev: 'Česko v číslech' },
+  { id: 'kraje', nazev: 'Kraje' },
   { id: 'videa', nazev: 'Videa' },
 ];
 const tydneEn = en && tydne ? (tydne.data as any).en : undefined;
@@ -78,65 +76,14 @@ const tydneTitul = tydneEn?.titul ?? tydne?.data.titul;
     <Cesta />
   </div>
 
-  {novinky.length > 0 && (
-    <section class="obal uvod-novinky" id="novinky-uvod">
-      <div class="nadpis-sekce odhal">
-        <div class="nadpis">
-          <span class="nadhlavi nadhlavi--zive">Nová data{aktualizovano && ` · ${datum(aktualizovano)}`}</span>
-          <h2>Co se ještě změnilo</h2>
-          <p class="drobne">Další čerstvá čísla od ČSÚ, Eurostatu a Světové banky, která nejsou v souhrnu měsíce.</p>
-        </div>
-        <a class="odkaz-dal" href="/novinky/">Všechny novinky</a>
-      </div>
-      <ul class="novinky-radky odhal" role="list">
-        {novinky.map((p) => <NovinkaKarta p={p} radek />)}
-      </ul>
-    </section>
-  )}
-
   <div class="pas-papir">
-  <section id="cisla" aria-labelledby="cisla-titul">
-    <div class="obal pas-papir__obsah">
-      <div class="nadpis-sekce odhal">
-        <div class="nadpis">
-          <span class="nadhlavi">{t('Česko v číslech', 'Czechia in numbers')}</span>
-          <h2 id="cisla-titul">{t('Graf týdne a kraje na jedné mapě', 'Chart of the week and the regions on one map')}</h2>
-        </div>
-        <a class="odkaz-dal" href={odkaz('/zebricky/')}>{t('Všechny žebříčky', 'All rankings')}</a>
-      </div>
-
-      {tydne && (
-        <a class="tydne odhal" href={odkaz(`/grafy/${tydne.id}/`)}>
-          <div class="tydne__text">
-            <span class="nadhlavi">{t('Graf týdne', 'Chart of the week')}</span>
-            <h3 class="tydne__titul">{tydneTitul}</h3>
-            <p class="perex">{tydneEn?.perex ?? tydne.data.perex}</p>
-            <span class="drobne tydne__meta"><span>{t('Zdroj', 'Source')}: {tydneEn?.zdroj ?? tydne.data.zdroj}</span><span>{t('Vyšlo', 'Published')} {datum(tydne.data.datum)}</span></span>
-            <span class="tydne__dal">{t('Celý graf a data →', 'Full chart and data →')}</span>
-          </div>
-          <div class="tydne__graf">
-            <div class="sloupec" style="gap: 0.3rem; text-align: center;">
-              <span class="nadpis-grafu">{tydneTitul}</span>
-              {(tydneEn?.popisGrafu ?? tydne.data.popisGrafu) && <span class="stitek">{tydneEn?.popisGrafu ?? tydne.data.popisGrafu}</span>}
-            </div>
-            <BarChart polozky={polozkyTydne} barvy={tydne.data.barvy} desetinna={tydne.data.desetinna} legenda={true} />
-            <div class="rada rada--mezi">
-              <span class="drobne">{t('Zdroj', 'Source')}: {tydneEn?.zdroj ?? tydne.data.zdroj}</span>
-              <span class="znacka">@data<span>.cesky</span></span>
-            </div>
-          </div>
-        </a>
-      )}
-
-    </div>
-  </section>
   <section id="kraje" aria-labelledby="kraje-titul">
     <div class="obal pas-papir__obsah">
       <div class="pas-papir__mapa">
         <div class="nadpis odhal">
           <span class="nadhlavi">{t('Mapa Česka', 'Map of Czechia')}</span>
-          <h3 class="tydne__titul" id="kraje-titul">{t('Porovnej kraje', 'Compare the regions')}</h3>
-          <p class="drobne">{t('Na celé mapě jsou i města, satelit, vlaky za 24 hodin a vývoj v čase.', 'The full map also has cities, a satellite view, trains in 24 hours and change over time.')} <a href={odkaz('/mapa/')}>{t('Otevřít celou mapu →', 'Open the full map →')}</a></p>
+          <h2 class="tydne__titul" id="kraje-titul">{t('Porovnej kraje', 'Compare the regions')}</h2>
+          <p class="drobne"><a href={odkaz('/mapa/')}>{t('Celá mapa s městy, vlaky a vývojem v čase →', 'Full map with cities, trains and trends →')}</a></p>
         </div>
         <MapaMini />
       </div>
@@ -149,7 +96,7 @@ const tydneTitul = tydneEn?.titul ?? tydne?.data.titul;
       <div class="sloupec odhal" style="gap: 0.6rem;">
         <span class="nadhlavi pas-tmavy__nadhlavi">{t('Videa', 'Videos')}</span>
         <h2 id="videa-titul">{t('Nový graf každý týden', 'A new chart every week')}</h2>
-        <p class="pas-tmavy__perex">{t('Animované verze grafů vycházejí nejdřív na sociálních sítích. Sleduj data.cesky, ať ti nic neuteče.', 'Animated versions of the charts come out first on social media. The videos are in Czech, but the numbers speak for themselves.')}</p>
+        <p class="pas-tmavy__perex">{t('Animované grafy a mapy vycházejí nejdřív na sítích.', 'Animated charts and maps come out first on social media.')}</p>
       </div>
       <div class="rada pas-tmavy__site odhal">
         <a class="tlacitko tlacitko--oranzovy" href={IG}><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v8a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4z M9 12a3 3 0 1 0 6 0a3 3 0 0 0-6 0 M16.5 7.5v.01" /></svg>Instagram</a>
@@ -269,7 +216,7 @@ const tydneTitul = tydneEn?.titul ?? tydne?.data.titul;
 
   .kolej { position: relative; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); mask-image: linear-gradient(90deg, transparent, #000 6%, #000 94%, transparent); }
   .kolej::-webkit-scrollbar { display: none; }
-  .kolej__pas { display: flex; gap: clamp(0.8rem, 1.6vw, 1.25rem); width: max-content; list-style: none; margin: 0; padding: 0.5rem max(1.25rem, calc((100vw - var(--obal)) / 2)); }
+  .kolej__pas { display: flex; gap: clamp(0.8rem, 1.6vw, 1.25rem); width: max-content; list-style: none; margin: 0; padding: 0.5rem max(1.25rem, calc((100vw - var(--lista, 0px) - var(--obal)) / 2)); }
   .kolej__pas > li { width: clamp(150px, 15vw, 200px); flex-shrink: 0; }
   .pas-tmavy :global(.vk__nazev) { color: var(--na-panelu); }
   .pas-tmavy :global(.vk__meta) { color: var(--na-panelu-3); }

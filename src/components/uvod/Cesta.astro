@@ -91,7 +91,6 @@ const KAPITOLY = [
   ...(souhrn ? [{ id: 'mesic', nazev: 'Tento měsíc' }] : []),
   { id: 'svet', nazev: t('Svět', 'World') },
   { id: 'zebricky', nazev: t('Žebříčky', 'Rankings') },
-  ...(en ? [] : [{ id: 'evropa', nazev: 'Evropa' }]),
   { id: 'cesko', nazev: t('Česko', 'Czechia') },
 ];
 const data = JSON.stringify({ epizody: epizody.map((e) => e.a3), eu: eu.map(({ id, hodnoty, desetinna, jednotka, stitek }) => ({ id, hodnoty, desetinna, jednotka, stitek })), supermarkety: SUPERMARKETY, projekce: P });
@@ -135,7 +134,7 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
         <span class="ut__velke">{t('Česko', 'Czechia')}</span>
         {en ? <span class="ut__lehke">in maps, charts <em>and&nbsp;numbers</em></span> : <span class="ut__lehke">v mapách, grafech <em>a&nbsp;číslech</em></span>}
       </h1>
-      <p class="perex uvod__perex">{t('Data z ČSÚ, Eurostatu, Světové banky a dalších primárních zdrojů. Všechno, co tu vidíš, se dá rozkliknout.', 'Data from the Czech Statistical Office, Eurostat, the World Bank and other primary sources. Everything you see here can be clicked and explored.')}</p>
+      <p class="perex uvod__perex">{t('Ověřená data z ČSÚ, Eurostatu a dalších primárních zdrojů.', 'Verified data from the Czech Statistical Office, Eurostat and other primary sources.')}</p>
       <div class="uvod__hledani" data-uvod-hledani data-zeme={zemeHledani} data-svet={odkaz('/svet/')}>
         <label class="uvod__hledani-titul" for="uvod-hledani">{t('Porovnej Česko s jakoukoli zemí', 'Compare Czechia with any country')}</label>
         <div class="hledani">
@@ -160,7 +159,7 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
         <p class="mesic__vydani">Souhrn měsíce · {nazevVydani(souhrn.vydani)} · z nejnovějších čísel ČSÚ, Eurostatu a Světové banky</p>
         <p class="mesic__text">{perex}</p>
         <ul class="mesic__body" role="list">
-          {souhrn.souhrn.body.map((b) => (
+          {souhrn.souhrn.body.slice(0, 4).map((b) => (
             <li>
               <a class:list={['md', `md--${b.ton}`]} href={`/novinky/#s-${b.id}`}>
                 <span class="md__hlava">
@@ -186,7 +185,7 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
       <h2>{t(`${epizody.length} zemí, které jsme postavili vedle Česka`, `${epizody.length} countries we have set beside Czechia`)}</h2>
       {en
         ? <p class="krok__perex">In our Czechia vs. the World series, each episode compares Czechia with one country. <span class="jen-mys">Hover over a flag</span><span class="jen-dotyk">Tap a flag</span> and the globe will show it.</p>
-        : <p class="krok__perex">V sérii Česko vs. svět každý díl srovná Česko s jednou zemí. <span class="jen-mys">Najeď na vlajku</span><span class="jen-dotyk">Ťukni na vlajku</span> a glóbus ti ji ukáže.</p>}
+        : <p class="krok__perex">Každý díl série Česko vs. svět srovná Česko s jednou zemí.</p>}
       <ul class="vlajky" role="list" data-vlajky>
         {dily.map((e) => (
           <li><a href={odkaz(`/svet/#z=${e.a3}`)} data-zeme={e.a3} title={e.popis}><img src={vlajka(e.a3)} alt="" width="28" height="20" loading="lazy" /><span>{e.nazev}</span><small>{e.dil}</small></a></li>
@@ -196,13 +195,6 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
         <span class="krok__stitek">{t(`Nejnovější díl ${posledniDil.dil}`, `Latest episode ${posledniDil.dil}`)}</span>
         <a href={odkazDilu(posledniDil)}><strong>{posledniDil.nazev}:</strong> {posledniDil.popis}</a>
       </p>
-      {!en && nove('svet').length > 0 && (
-        <ul class="krok__nove" role="list">
-          {nove('svet').map((x) => (
-            <li><a href={x.href}><img src={x.obr} alt="" width="120" height="74" loading="lazy" /><span><small>Nově na webu</small><strong>{x.titul}</strong>{x.text}</span></a></li>
-          ))}
-        </ul>
-      )}
       <div class="krok__akce"><a class="krok__odkaz krok__odkaz--hlavni" href={odkaz('/svet/')}>{t('Otevřít glóbus', 'Open the globe')}</a></div>
     </article>
 
@@ -210,7 +202,7 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
     <article class="krok" id="k-zebricky" data-krok="zebricky">
       <span class="krok__nadhlavi"><b>{cislo_('zebricky')}</b>{t('Žebříčky', 'Rankings')}</span>
       <h2>{t('Kde je Česko ve světě', 'Where Czechia ranks in the world')}</h2>
-      <p class="krok__perex">{t('Vyber žebříček a glóbus se přebarví. Čím tmavší země, tím výš je.', 'Pick a ranking and the globe changes colour. The darker the country, the higher it ranks.')}</p>
+      <p class="krok__perex">{t('Vyber žebříček a glóbus se přebarví.', 'Pick a ranking and the globe changes colour.')}</p>
       <div class="zeb" role="group" aria-label={t('Žebříček na glóbusu', 'Ranking on the globe')} data-zebricky>
         {zebricky.map((z, i) => (
           <button type="button" class="zeb__radek" data-zebricek={z.id} aria-pressed={i === 0 ? 'true' : 'false'}>
@@ -232,35 +224,13 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
       <div class="krok__akce"><a class="krok__odkaz krok__odkaz--hlavni" href={odkaz('/zebricky/')}>{t('Všechny žebříčky', 'All rankings')}</a></div>
     </article>
 
-    <!-- Evropa (jen česky, čísla jsou z Novinek) -->
-    {!en && <article class="krok" id="k-evropa" data-krok="evropa">
-      <span class="krok__nadhlavi"><b>{cislo_('evropa')}</b>Evropa</span>
-      <h2>Jak si Česko vede v Evropě</h2>
-      <p class="krok__perex">Čerstvá čísla z novinek: Česko proti všem zemím EU. Přepni ukazatel a mapa se přebarví.</p>
-      {eu.length > 0 && (
-        <div class="eu" data-eu>
-          <div class="eu__chipy" role="group" aria-label="Ukazatel na mapě">
-            {eu.map((x, i) => <button type="button" class="chip eu__chip" data-eu-sada={x.id} aria-pressed={i === 0 ? 'true' : 'false'}>{x.stitek}</button>)}
-          </div>
-          {eu.map((x, i) => (
-            <div class="eu__detail" data-eu-detail={x.id} hidden={i !== 0}>
-              <p class="eu__veta">{x.veta}</p>
-              {x.srovnani && <SouhrnPruhy srovnani={x.srovnani} />}
-              <a class="krok__odkaz" href={`/novinky/#n-${x.id}`}>{x.nadpis}: graf a detail</a>
-            </div>
-          ))}
-        </div>
-      )}
-      <div class="krok__akce"><a class="krok__odkaz krok__odkaz--hlavni" href="/novinky/">Všechny novinky z dat</a></div>
-    </article>}
-
     <!-- Česko -->
     <article class="krok" id="k-cesko" data-krok="cesko">
       <span class="krok__nadhlavi"><b>{cislo_('cesko')}</b>{t('Česko', 'Czechia')}</span>
       <h2>{t('Kde je nejbližší supermarket?', 'Where is the nearest supermarket?')}</h2>
       {en
         ? <p class="krok__perex">All <strong>{cislo(celkem)} stores</strong> of {vycet} on one map, with opening hours and routes on foot or by car. The map itself is in Czech.</p>
-        : <p class="krok__perex">Všech <strong>{cislo(celkem)} prodejen</strong> {vycet} na jedné mapě. S otevírací dobou a cestou pěšky i autem.</p>}
+        : <p class="krok__perex">Všech <strong>{cislo(celkem)} prodejen</strong> velkých řetězců na jedné mapě, s otevírací dobou a cestou.</p>}
       <div class="smu__hledani" data-smu-hledani data-mapa={SUPERMARKETY}>
         <label class="smu__popisek" for="smu-obec">{t('Najdi supermarkety v obci', 'Find supermarkets in a town')}</label>
         <div class="hledani">

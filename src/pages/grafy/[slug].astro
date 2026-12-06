@@ -45,9 +45,24 @@ const NAPOVEDA_VYVOJE: Record<string, string> = {
   vysokoskolaci: t('Pusť přehrávání nebo posuň rok. Klikni na zemi a porovnej ji níž s Českem.', 'Press play or move the year. Click a country to compare it with Czechia below.'),
   turiste: t('Pusť přehrávání nebo posuň rok. Klikni na zemi a níž uvidíš její vývoj.', 'Press play or move the year. Click a country to see its trend below.'),
 };
+// Pro vyhledávače: graf jako datová sada (zdroj, licence, autor) a jeho pořadí jako ItemList
+const adresa = new URL(Astro.url.pathname, Astro.site).href;
+const datovaSada = {
+  '@context': 'https://schema.org', '@type': 'Dataset', name: data.titul, description: data.perex, url: adresa,
+  inLanguage: EN ? 'en' : 'cs', license: 'https://creativecommons.org/licenses/by/4.0/', isAccessibleForFree: true,
+  creator: { '@type': 'Organization', name: 'data.cesky', url: 'https://datacesky.cz/' },
+  isBasedOn: graf.data.zdrojUrl, citation: data.zdroj, dateModified: graf.data.datum.toISOString().slice(0, 10),
+  variableMeasured: data.popisGrafu ?? data.jednotka, keywords: [data.tema, 'Česko', 'žebříček', 'data'],
+};
+const poradi = {
+  '@context': 'https://schema.org', '@type': 'ItemList', name: data.titul, url: adresa, numberOfItems: data.polozky.length,
+  itemListElement: data.polozky.slice(0, 20).map((p: any, i: number) => ({ '@type': 'ListItem', position: i + 1, name: p.cele ?? p.nazev })),
+};
 ---
 
 <Base titul={`${data.titul} — data.cesky`} popis={data.perex} obrazek={data.obrazek} jenCesky={!graf.data.en}>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(datovaSada)} />
+  {!plnaMapa && <script is:inline type="application/ld+json" set:html={JSON.stringify(poradi)} />}
   {plnaMapa && <SupermarketyMapa />}
   <article class="obal sekce--mala sloupec" style="gap: 1.25rem;">
     <nav class="drobecky" aria-label={t('Drobečková navigace', 'Breadcrumbs')}>

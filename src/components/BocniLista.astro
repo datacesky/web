@@ -1,0 +1,144 @@
+---
+// Boční lišta na desktopu (od 1200 px): všechny sekce webu a jejich podsekce na jednom místě, ať se dá
+// rychle přecházet mezi stránkami. Jde sbalit na úzký pruh s ikonami (volba se pamatuje v prohlížeči).
+// Na telefonu a tabletu zůstává horní menu a spodní lišta (Base.astro), lišta se tam vůbec neukazuje.
+// Na celoobrazovkových stránkách (mapa supermarketů, hry) začíná sbalená, ať nebere místo.
+import { getCollection } from 'astro:content';
+import { HRY } from '../data/hry';
+import { hlasovaniZapnute } from '../data/hlasovani';
+import { t, odkaz, jeEn, bezJazyka } from '../lib/jazyk';
+import { lokalizujGraf, maAnglictinu } from '../lib/grafy';
+
+const en = jeEn();
+const cesta = bezJazyka(Astro.url.pathname);
+const SUPERMARKETY = '/grafy/supermarkety-v-cesku/';
+
+// Žebříčky z Česka: krátké názvy (bez roku) do lišty
+const KRATKE: Record<string, [string, string]> = {
+  'nejbohatsi-cesi': ['Nejbohatší Češi', 'Richest Czechs'],
+  'nejvetsi-ceske-firmy': ['Největší firmy', 'Largest companies'],
+  'vysokoskolaci-v-evrope': ['Vysokoškoláci v Evropě', 'Graduates in Europe'],
+  'zahranicni-turiste-2025': ['Zahraniční turisté', 'Foreign tourists'],
+};
+const grafy = (await getCollection('grafy'))
+  .filter((g) => g.id !== 'supermarkety-v-cesku' && (!en || maAnglictinu(g)))
+  .sort((a, b) => b.data.datum.valueOf() - a.data.datum.valueOf())
+  .map((g) => ({ href: odkaz(`/grafy/${g.id}/`), nazev: KRATKE[g.id] ? t(...KRATKE[g.id]) : lokalizujGraf(g.data).titul }));
+
+type Pod = { href: string; nazev: string; cz?: boolean };
+type Sekce = { id: string; href: string; nazev: string; d: string; aktivni: boolean; pod?: Pod[]; nove?: boolean; cz?: boolean };
+
+const je = (...prefixy: string[]) => prefixy.some((p) => (p === '/' ? cesta === '/' : cesta.startsWith(p)));
+const GAMEPAD = 'M12 5h3.5a5 5 0 0 1 0 10h-5.5l-4.015 4.227a2.3 2.3 0 0 1-3.923-2.035l1.634-6.537a6 6 0 0 1 5.804-4.655h3.5z M14 15l4.07 4.284a2.3 2.3 0 0 0 3.925-2.023l-1.6-6.38 M8 9v2 M7 10h2 M14 10h2';
+
+const SEKCE: Sekce[] = [
+  { id: 'uvod', href: odkaz('/'), nazev: t('Úvod', 'Home'), d: 'M4 11l8-7 8 7 M6 9.5V20h12V9.5 M10 20v-5h4v5', aktivni: je('/') },
+  ...(!en ? [{
+    id: 'novinky', href: '/novinky/', nazev: 'Novinky z dat', d: 'M13 3L4 14h7l-1 7 9-11h-7z', aktivni: je('/novinky'),
+    pod: [{ href: '/novinky/#souhrn', nazev: 'Souhrn měsíce' }, { href: '/novinky/#archiv', nazev: 'Starší vydání' }],
+  }] : []),
+  {
+    id: 'zebricky', href: odkaz('/zebricky/'), nazev: t('Žebříčky', 'Rankings'), d: 'M4 5h10 M4 10h16 M4 15h13 M4 20h7',
+    aktivni: je('/zebricky') || (je('/grafy') && !je(SUPERMARKETY)),
+    pod: [{ href: odkaz('/zebricky/#svet'), nazev: t('Česko ve světě', 'Czechia in the world') }, ...grafy],
+  },
+  {
+    id: 'mapy', href: odkaz('/mapa/'), nazev: t('Mapy Česka', 'Maps of Czechia'),
+    d: 'M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z M9 4v13 M15 7v13', aktivni: je('/mapa') || je(SUPERMARKETY),
+    pod: [
+      { href: odkaz('/mapa/'), nazev: t('Kraje v číslech', 'Regions in numbers') },
+      { href: SUPERMARKETY, nazev: t('Supermarkety', 'Supermarkets'), cz: en },
+      { href: odkaz('/mapa/#v=vlaky'), nazev: t('Vlaky za 24 hodin', 'Trains in 24 hours') },
+      { href: odkaz('/mapa/#cesko3d'), nazev: t('Česko ve 3D', 'Czechia in 3D') },
+    ],
+  },
+  {
+    id: 'svet', href: odkaz('/svet/'), nazev: t('Svět', 'World'),
+    d: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11.5 3a17 17 0 0 0 0 18 M12.5 3a17 17 0 0 1 0 18', aktivni: je('/svet') || je('/hlasovani'),
+    pod: [
+      { href: odkaz('/svet/'), nazev: t('Glóbus a srovnání zemí', 'Globe and country comparison') },
+      ...(hlasovaniZapnute ? [{ href: odkaz('/hlasovani/'), nazev: t('Hlasuj o dalším dílu', 'Vote for the next episode') }] : []),
+    ],
+  },
+  ...(!en ? [{
+    id: 'historie', href: '/historie/', nazev: 'Historické okénko', nove: true,
+    d: 'M12 8v4l2.5 2.5 M3.05 11a9 9 0 1 1 .5 4 M3 4v5h5', aktivni: je('/historie'),
+    pod: [{ href: '/historie/', nazev: 'Mapa v čase' }, { href: '/historie/#postavy', nazev: 'Postavy a příběhy' }],
+  }] : []),
+  {
+    id: 'hry', href: odkaz('/hry/'), nazev: t('Hry', 'Games'), d: GAMEPAD, aktivni: je('/hry', '/hra'),
+    pod: HRY.filter((h) => !en || !['/hry/petiboj/', '/hry/kde-a-kdy/', '/hry/spojky/'].includes(h.href)).map((h) => ({ href: odkaz(h.href), nazev: h.nazev.replace(/,.*$| \(.*\)$/, '') })),
+  },
+  ...(!en ? [{ id: 'videa', href: '/videa/', nazev: 'Videa', d: 'M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z M10 9l5 3-5 3z', aktivni: je('/videa', '/serie') }] : []),
+  { id: 'metodika', href: odkaz('/metodika/'), nazev: t('Metodika a zdroje', 'Methodology'), d: 'M12 3l8 4.5v9L12 21l-8-4.5v-9z M12 12l8-4.5 M12 12v9 M12 12L4 7.5', aktivni: je('/metodika') },
+];
+
+// celoobrazovkové stránky: lišta začne sbalená
+const sbalenaVychozi = je(SUPERMARKETY) || /^\/hry\/.+/.test(cesta);
+---
+
+<aside class="lista" data-lista data-sbalena-vychozi={sbalenaVychozi ? '1' : undefined} aria-label={t('Sekce webu', 'Site sections')}>
+  <div class="lista__hlava">
+    <a class="logo lista__logo" href={odkaz('/')} aria-label={t('data.cesky, úvodní stránka', 'data.cesky, home')}>data<span class="logo__cesky">.cesky</span></a>
+    <a class="lista__znak" href={odkaz('/')} aria-hidden="true" tabindex="-1">d<span>.</span></a>
+  </div>
+  <nav class="lista__nav" aria-label={t('Sekce webu', 'Site sections')}>
+    <ul role="list">
+      {SEKCE.map((s) => (
+        <li class:list={['lista__sekce', { 'je-aktivni': s.aktivni }]}>
+          <a class="lista__odkaz" href={s.href} aria-current={s.aktivni ? 'page' : undefined} title={s.nazev} lang={en && s.cz ? 'cs' : undefined}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d={s.d} /></svg>
+            <span class="lista__nazev">{s.nazev}</span>
+            {s.nove && <small class="lista__nove" title={t('Nové', 'New')}><span class="sr-only">{t('Nové', 'New')}</span></small>}
+          </a>
+          {s.pod && (
+            <ul class="lista__pod" role="list">
+              {s.pod.map((p) => (
+                <li><a href={p.href} data-pod={p.href} lang={p.cz ? 'cs' : undefined}>{p.nazev}{p.cz && <small class="navigace__cz">CZ</small>}</a></li>
+              ))}
+            </ul>
+          )}
+        </li>
+      ))}
+    </ul>
+  </nav>
+  <button type="button" class="lista__sbalit" data-lista-sbalit aria-expanded="true">
+    <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg>
+    <span class="lista__nazev">{t('Sbalit lištu', 'Collapse')}</span>
+  </button>
+</aside>
+
+<script>
+  // Sbalení lišty: volba se pamatuje (localStorage „lista“), na celoobrazovkových stránkách začíná sbalená.
+  // Aktivní podsekci zvýrazní podle adresy včetně kotvy (#svet, #v=vlaky).
+  const lista = document.querySelector<HTMLElement>('[data-lista]');
+  if (lista) {
+    const koren = document.documentElement;
+    const tlacitko = lista.querySelector<HTMLButtonElement>('[data-lista-sbalit]')!;
+    let ulozena: string | null = null;
+    try { ulozena = localStorage.getItem('lista'); } catch {}
+    const nastav = (sbalena: boolean, uloz: boolean) => {
+      koren.classList.toggle('lista-sbalena', sbalena);
+      tlacitko.setAttribute('aria-expanded', String(!sbalena));
+      tlacitko.setAttribute('aria-label', sbalena ? (koren.lang === 'en' ? 'Expand the sidebar' : 'Rozbalit lištu') : (koren.lang === 'en' ? 'Collapse the sidebar' : 'Sbalit lištu'));
+      if (uloz) try { localStorage.setItem('lista', sbalena ? 'sbalena' : 'rozbalena'); } catch {}
+      dispatchEvent(new Event('resize'));
+    };
+    nastav(lista.dataset.sbalenaVychozi ? true : ulozena === 'sbalena', false);
+    requestAnimationFrame(() => koren.classList.add('lista-pripravena'));
+    tlacitko.addEventListener('click', () => nastav(!koren.classList.contains('lista-sbalena'), true));
+
+    const zvyrazni = () => {
+      const ted = location.pathname + location.hash;
+      let nejlepsi: HTMLAnchorElement | null = null;
+      for (const a of lista.querySelectorAll<HTMLAnchorElement>('[data-pod]')) {
+        a.removeAttribute('aria-current');
+        const h = a.getAttribute('href')!;
+        if (ted === h || (!h.includes('#') && location.pathname === h && !nejlepsi)) nejlepsi = a;
+      }
+      nejlepsi?.setAttribute('aria-current', 'location');
+    };
+    zvyrazni();
+    addEventListener('hashchange', zvyrazni);
+  }
+</script>

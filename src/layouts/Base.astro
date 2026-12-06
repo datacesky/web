@@ -9,6 +9,7 @@ import '../styles/global.css';
 import { web } from '../data/web';
 import { hlasovaniZapnute } from '../data/hlasovani';
 import Hledani from '../components/Hledani.astro';
+import BocniLista from '../components/BocniLista.astro';
 import { t, odkaz, protejsek, maPreklad, bezJazyka } from '../lib/jazyk';
 
 interface Props {
@@ -50,6 +51,38 @@ const KOSIK = 'M2.5 3.5h2.6l2.2 11.2a1.6 1.6 0 0 0 1.6 1.3h8.7a1.6 1.6 0 0 0 1.6
 const rok = new Date().getFullYear();
 // Tenká čára pod hlavičkou ukazuje, kolik ze stránky už máš za sebou (úvodní stránka má vlastní rozcestník)
 const ukazatelPostupu = cesta !== '/' && !supermarkety;
+
+// Drobečková navigace (v hlavičce vedle boční lišty na desktopu) a BreadcrumbList pro vyhledávače
+const nazevStranky = titul.split(/ — | \| /)[0];
+const SEKCE_DROBKU = [
+  { p: SUPERMARKETY, n: t('Mapy Česka', 'Maps of Czechia'), h: odkaz('/mapa/') },
+  { p: '/novinky', n: t('Novinky z dat', 'Data news'), h: '/novinky/' },
+  { p: '/zebricky', n: t('Žebříčky', 'Rankings'), h: odkaz('/zebricky/') },
+  { p: '/grafy', n: t('Žebříčky', 'Rankings'), h: odkaz('/zebricky/') },
+  { p: '/mapa', n: t('Mapy Česka', 'Maps of Czechia'), h: odkaz('/mapa/') },
+  { p: '/svet', n: t('Svět', 'World'), h: odkaz('/svet/') },
+  { p: '/hlasovani', n: t('Svět', 'World'), h: odkaz('/svet/') },
+  { p: '/historie', n: 'Historické okénko', h: '/historie/' },
+  { p: '/hry', n: t('Hry', 'Games'), h: odkaz('/hry/') },
+  { p: '/videa', n: 'Videa', h: '/videa/' },
+  { p: '/metodika', n: t('Metodika a zdroje', 'Methodology'), h: odkaz('/metodika/') },
+];
+const sekceDrobku = SEKCE_DROBKU.find((x) => cesta.startsWith(x.p));
+const drobky: { n: string; h?: string }[] = cesta === '/' ? [] : [
+  { n: t('Úvod', 'Home'), h: odkaz('/') },
+  ...(sekceDrobku ? [{ n: sekceDrobku.n, h: sekceDrobku.h }] : []),
+  ...(!sekceDrobku || bezJazyka(sekceDrobku.h) !== cesta ? [{ n: nazevStranky }] : []),
+];
+const drobkyLd = drobky.length > 1 ? {
+  '@context': 'https://schema.org', '@type': 'BreadcrumbList',
+  itemListElement: drobky.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: d.n, item: new URL(d.h ?? Astro.url.pathname, Astro.site).href })),
+} : null;
+// Organizace pro vyhledávače (logo, profily na sítích)
+const organizaceLd = {
+  '@context': 'https://schema.org', '@type': 'Organization', name: 'data.cesky', alternateName: 'Data Česky', url: 'https://datacesky.cz/',
+  logo: 'https://datacesky.cz/logo.png', email: 'data.cesky@gmail.com',
+  sameAs: ['https://www.instagram.com/data.cesky/', 'https://www.tiktok.com/@data.cesky', 'https://www.facebook.com/data.cesky'],
+};
 
 const IG = 'https://www.instagram.com/data.cesky/';
 const TT = 'https://www.tiktok.com/@data.cesky';
@@ -124,6 +157,10 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
     <meta property="og:url" content={kanonicka} />
     <meta property="og:image" content={ogObrazek} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={titul} />
+    <meta name="twitter:description" content={popis} />
+    <meta name="twitter:image" content={ogObrazek} />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
     <meta name="theme-color" content="#F2EDE3" data-barva-listy />
     <meta name="color-scheme" content="light dark" />
     {web.google && <meta name="google-site-verification" content={web.google} />}
@@ -131,14 +168,32 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
     {cesta === '/' && (
       <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'data.cesky', alternateName: 'Data Česky', url: en ? 'https://datacesky.cz/en/' : 'https://datacesky.cz/', inLanguage: jazyk, description: popis, sameAs: [IG, TT, FB] })} />
     )}
+    {drobkyLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(drobkyLd)} />}
+    {cesta === '/' && <script is:inline type="application/ld+json" set:html={JSON.stringify(organizaceLd)} />}
+    <script is:inline>
+      // Boční lišta: sbalená / rozbalená se nastaví ještě před vykreslením, ať obsah neposkočí
+      (function () {
+        var s = null; try { s = localStorage.getItem('lista'); } catch (e) {}
+        var p = location.pathname.replace(/^\/en(?=\/)/, '');
+        if (s === 'sbalena' || p.indexOf('/grafy/supermarkety-v-cesku/') === 0 || /^\/hry\/.+/.test(p)) document.documentElement.classList.add('lista-sbalena');
+      })();
+    </script>
     {web.goatcounter && <script is:inline data-goatcounter={`https://${web.goatcounter}.goatcounter.com/count`} async src="//gc.zgo.at/count.js"></script>}
     {/* Umami: jen na datacesky.cz (lokální vývoj se nepočítá). Kotvy (#…) se ignorují, jinak by se každý klik na prodejnu
         nebo kraj, který mění adresu za #, počítal jako nové zobrazení stránky. Události posílá src/lib/mereni.ts. */}
     {web.umami && <script is:inline defer src="https://cloud.umami.is/script.js" data-website-id={web.umami} data-domains="datacesky.cz,www.datacesky.cz" data-exclude-hash="true"></script>}
   </head>
   <body>
+    <BocniLista />
     <header class="hlavicka">
       <div class="obal hlavicka__obsah">
+        {drobky.length > 0 && (
+          <nav class="drobky" aria-label={t('Kde jsi', 'You are here')}>
+            <ol role="list">
+              {drobky.map((d, i) => <li>{d.h && i < drobky.length - 1 ? <a href={d.h}>{d.n}</a> : <span aria-current="page">{d.n}</span>}</li>)}
+            </ol>
+          </nav>
+        )}
         <a class="logo" href={odkaz('/')} aria-label={t('data.cesky, úvodní stránka', 'data.cesky, home')}>data<span class="logo__cesky">.cesky</span></a>
         <nav class="navigace" aria-label={t('Hlavní navigace', 'Main navigation')}>
           <a href="/novinky/" aria-current={aktivni('/novinky')} lang={en ? 'cs' : undefined}>{t('Novinky', 'News')}{CZ && <small class="navigace__cz" title="Only in Czech">CZ</small>}</a>
@@ -149,7 +204,9 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
           <a href={SUPERMARKETY} class="navigace__obchody" aria-current={supermarkety}>
             <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d={KOSIK} /></svg><span class="navigace__dlouhe">{t('Supermarkety', 'Supermarkets')}</span><span class="navigace__kratke">{t('Obchody', 'Shops')}</span>{CZ && <small class="navigace__cz" title="Only in Czech">CZ</small>}
           </a>
-          <a href={odkaz('/metodika/')} class="navigace__metodika" aria-current={aktivni('/metodika')}>{t('Metodika', 'Methodology')}</a>
+          {en
+            ? <a href={odkaz('/metodika/')} class="navigace__metodika" aria-current={aktivni('/metodika')}>Methodology</a>
+            : <a href="/historie/" class="navigace__metodika" aria-current={aktivni('/historie')}>Historie</a>}
         </nav>
         <div class="hlavicka__akce">
           <button type="button" class="hlavicka__hledat" data-hledat aria-label={t('Hledat na webu', 'Search the site')} aria-keyshortcuts="Control+K Meta+K">
@@ -190,6 +247,7 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
               <li><a href={odkaz('/mapa/')}>{t('Mapa Česka', 'Map of Czechia')}</a></li>
               <li><a href={odkaz('/svet/')}>{t('Svět', 'World')}</a></li>
               <li><a href={SUPERMARKETY}>{t('Mapa supermarketů', 'Supermarket map (in Czech)')}</a></li>
+              {!en && <li><a href="/historie/">Historické okénko: Česko na mapě v čase</a></li>}
               <li><a href={odkaz('/hry/')}>{t('Hry: Pětiboj, Kde a kdy? a Vlajky', 'Games: World Flags and more')}</a></li>
               {hlasovaniZapnute && <li><a href={odkaz('/hlasovani/')}>{t('Hlasuj o dalším dílu', 'Vote for the next episode')}</a></li>}
             </ul>
