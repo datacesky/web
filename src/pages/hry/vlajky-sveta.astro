@@ -16,11 +16,12 @@ import { t, odkaz } from '../../lib/jazyk';
 >
   <section class="obal sekce--mala hra" data-hra>
     <div class="hra__hlava sloupec">
-      <a class="nadhlavi hra__zpet" href={odkaz('/hry/')}>{t('Hry', 'Games')}</a>
-      <h1>{t('Vlajky světa', 'World Flags')}</h1>
-      <p class="perex">
-        {t('Všech 197 států na kartičkách. Hoď kostkou, hádej hlavní město, měnu, jazyk nebo sousedy a otoč kartu. Hraj s kamarády u jednoho telefonu, dej si minutovou bleskovku, nebo hledej státy na slepé mapě.', 'All 197 countries on cards. Roll the dice, guess the capital, currency, language or neighbours and flip the card. Play with friends on one phone, take a one-minute blitz, or find countries on a blind map.')}
-      </p>
+      <a class="hry-zpet" href={odkaz('/hry/')}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg>{t('Všechny hry', 'All games')}</a>
+      <div class="hry-obalka">
+        <div class="hry-obalka__ilu" aria-hidden="true"><span class="hry-vejir">{['cz', 'jp', 'br'].map((v) => <span><img class="vlajka" src={`/vlajky/${v}.svg`} alt="" width="640" height="480" /></span>)}</span></div>
+        <h1>{t('Vlajky světa', 'World Flags')}<span>.</span></h1>
+        <p>{t('Všech 197 států na kartičkách. Dej si minutovou bleskovku, denní výzvu na slepé mapě, nebo deskovou hru s kostkou pro celou partu u jednoho telefonu.', 'All 197 countries on cards. Take a one-minute blitz, the daily challenge on a blind map, or a board game with dice for the whole group on one phone.')}</p>
+      </div>
     </div>
     <div class="hra__app" data-hra-app aria-live="polite">
       <p class="drobne">{t('Míchám karty…', 'Shuffling the cards…')}</p>
@@ -32,8 +33,20 @@ import { t, odkaz } from '../../lib/jazyk';
 </Base>
 
 <style is:global>
-  .hra__hlava { gap: 0.6rem; max-width: 62ch; margin-bottom: 1.75rem; }
-  .hra__hlava h1 { font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1.12; }
+  .hra__hlava { gap: 0.9rem; margin-bottom: 1.1rem; }
+  .hra__hlava .hry-obalka p { max-width: 44em; }
+  @media (min-width: 761px) {
+    .hra__hlava .hry-obalka { padding: 26px 28px 28px; }
+    .hra__hlava .hry-obalka__ilu { position: absolute; right: 28px; top: 50%; translate: 0 -50%; width: 200px; height: 100px; margin: 0; }
+    .hra__hlava .hry-obalka p { max-width: calc(100% - 240px); }
+  }
+  .hra-cisla { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .hra-cisla > div, .hra-cisla > a { padding: 9px 12px; border-radius: 16px; background: var(--paper); box-shadow: var(--stin-maly); min-width: 0; }
+  .hra-cisla b { display: block; font-weight: 900; font-size: 1.1rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .hra-cisla b small { font-size: 0.8rem; color: var(--muted); }
+  .hra-cisla > div > span, .hra-cisla a span span { font-size: 0.74rem; font-weight: 600; color: var(--muted); }
+  .hra-cisla > a.hry-ja { padding: 7px 10px; }
+  .hra-cisla > a.hry-ja img { width: 36px; height: 36px; }
   .hra.hraje .hra__hlava { display: none; }
   .hra.hraje { padding-top: clamp(0.75rem, 2vw, 1.75rem); }
   .hra__app { scroll-margin-top: calc(var(--hlavicka-vyska, 64px) + 12px); }
@@ -575,6 +588,7 @@ import { t, odkaz } from '../../lib/jazyk';
 <script>
   import { nactiProfil, zapis, vrat, uroven, sinSlavy, smazProfil, cislo, sklonuj, klicJmena, zapniFullscreen, vypniFullscreen, jeFullscreen, oznamZmenu, LIMITY, limitDnes, type Zaznam, type Profil } from '../../lib/hry';
   import { zaznam } from '../../lib/mereni';
+  import { maskotNaKonci, dalsiHry, dlazdiceJa } from '../../lib/hra-spolecne';
   import { spustUcet, stavUctu } from '../../lib/ucet';
   import { vlozUcet } from '../../lib/ucet-panel';
   import { slepaMapa, type SlepaMapa, type StavStatu, type Box, type Okraje } from '../../lib/slepa-mapa';
@@ -950,7 +964,8 @@ import { t, odkaz } from '../../lib/jazyk';
     const vejir = zamichej(VSE).slice(0, 3).map((i) => ZEME[i]);
     const p = nactiProfil();
     const rekord = p.hry.vlajky?.rekord ?? 0;
-    obrazovka(`<div class="hra-menu-lista">${profilHTML(p)}<div class="hra-menu-lista__tl">${tlCela()}${tlZvuk()}</div></div>
+    const objeveno = (p.objev.vlajky ?? []).length;
+    obrazovka(`<div class="hra-menu-lista"><div class="hra-cisla"><div><b>${objeveno}<small>/${ZEME.length}</small></b><span>${t('objevených států', 'countries discovered')}</span></div><div><b>${rekord || '–'}</b><span>${t('rekord bleskovky', 'blitz record')}</span></div>${dlazdiceJa()}</div><div class="hra-menu-lista__tl">${tlCela()}${tlZvuk()}</div></div>
     <div class="hra-menu">
       <button class="hra-dl hra-dl--hlavni" data-a="nastaveni">
         <span class="hra-dl__text"><span class="hra-dl__ikona" style="margin-bottom:.9rem">${ik('dice', 28)}</span><b>${t('Desková hra s kostkou', 'Board game with dice')}</b><small>${t('Kostka určí, co o státu musíš říct. Pro 1 až 6 hráčů u jednoho telefonu.', 'The dice decide what you have to say about the country. For 1 to 6 players on one phone.')}</small><span class="hra-dl__cta">${t('Rozdat karty', 'Deal the cards')} ${ik('next', 18)}</span></span>
@@ -1889,7 +1904,7 @@ import { t, odkaz } from '../../lib/jazyk';
     const sheet = document.createElement('div');
     sheet.className = 'sm-konec sm-konec--vyzva';
     sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', t('Výsledek denní výzvy', 'Daily challenge result'));
-    sheet.innerHTML = `<div class="sm-konec__hlava"><div><span class="nadhlavi">${t('Denní výzva', 'Daily challenge')} #${V.cislo} · ${hezkeDatum(V.datum)}</span><h2>${hodnoceni(vys.b)}</h2></div>
+    sheet.innerHTML = `<div class="sm-konec__hlava"><span class="hry-konec-maskot" data-konec-maskot style="width:72px;margin:-12px 0 -10px -8px"></span><div style="flex:1;min-width:0"><span class="nadhlavi">${t('Denní výzva', 'Daily challenge')} #${V.cislo} · ${hezkeDatum(V.datum)}</span><h2>${hodnoceni(vys.b)}</h2></div>
         <div class="sm-konec__cislo"><b>${vys.b}/${MAX_BODU}</b><small>${t('bodů', 'points')} · ${minuty(vys.t)}</small></div></div>
       <div class="sm-ctverce" role="img" aria-label="${vys.v.map((x) => (EN ? ['', 'first try', 'second try', 'third try', 'not found'] : ['', 'napoprvé', 'napodruhé', 'napotřetí', 'nenalezeno'])[x]).join(', ')}">${vys.v.map((x) => `<i style="background:var(--sm-${x})"></i>`).join('')}</div>
       <div class="sm-vyzva-staty">${fronta.map((c, i) => `<button type="button" data-a="smukaz" data-c="${c}"><i style="background:var(--sm-${vys.v[i]})"></i>${esc(PODLE[c].n)}</button>`).join('')}</div>
@@ -1900,8 +1915,10 @@ import { t, odkaz } from '../../lib/jazyk';
         ${vys.v.every((x) => x === 1) ? '' : `<button class="tlacitko" data-a="smchyby">${ik('books', 18)} ${t('Procvičit', 'Practise')}</button>`}
         <button class="tlacitko sm-tl-menu" data-a="menu">Menu</button>
       </div>
-      <p class="sm-odpocet" data-odpocet></p>`;
+      <p class="sm-odpocet" data-odpocet></p>
+      ${dalsiHry('vlajky')}`;
     obal.appendChild(sheet);
+    maskotNaKonci(sheet.querySelector<HTMLElement>('[data-konec-maskot]'), vys.b / MAX_BODU);
     // Procvičit = jen státy, které nevyšly napoprvé (stejně jako u běžného kola). Odpočet do další výzvy:
     const tik = () => {
       const el = sheet.querySelector<HTMLElement>('[data-odpocet]'); if (!el) return;

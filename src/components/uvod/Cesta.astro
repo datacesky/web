@@ -18,6 +18,7 @@ import { logo } from '../../lib/loga';
 import { cislo } from '../../lib/format';
 import { nactiObchody, BARVY_RETEZCU, BARVY_RETEZCU_TMAVE } from '../../lib/obchody';
 import { t, jeEn, odkaz, radova } from '../../lib/jazyk';
+import { CESKO_TED } from '../../data/cesko-ted';
 
 // Anglická verze: bez kapitol z Novinek (souhrn měsíce a Evropa), ty jsou jen česky
 const en = jeEn();
@@ -114,6 +115,7 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
         </svg>
       </div>
       <div class="scena__tip" data-tip hidden></div>
+      <div class="scena__srovnani" data-srovnani role="dialog" aria-label={t('Srovnání s Českem', 'Comparison with Czechia')} hidden></div>
     </div>
     <div class="scena__pata">
       <div class="scena__legenda" data-legenda aria-live="polite">
@@ -135,6 +137,15 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
         {en ? <span class="ut__lehke">in maps, charts <em>and&nbsp;numbers</em></span> : <span class="ut__lehke">v mapách, grafech <em>a&nbsp;číslech</em></span>}
       </h1>
       <p class="perex uvod__perex">{t('Ověřená data z ČSÚ, Eurostatu a dalších primárních zdrojů.', 'Verified data from the Czech Statistical Office, Eurostat and other primary sources.')}</p>
+      <div class="ted" data-ted data-json={JSON.stringify(CESKO_TED)}>
+        <span class="ted__titul"><i class="ted__pulz" aria-hidden="true"></i>{t('Česko právě teď', 'Czechia right now')}<small>{t('odhad', 'estimate')}</small></span>
+        <div class="ted__cisla">
+          <div><b data-ted-obyv>{new Intl.NumberFormat('cs-CZ').format(CESKO_TED.stav).replace(/\s/g, ' ')}</b><span>{t('obyvatel', 'people')}</span></div>
+          <div><b data-ted-nar>+0</b><span>{t('dnes narozených', 'born today')}</span></div>
+          <div><b data-ted-zem>−0</b><span>{t('dnes zemřelých', 'died today')}</span></div>
+        </div>
+        <a class="ted__zdroj" href={CESKO_TED.url} rel="noopener">{t(`Odhad podle ČSÚ: stav k 30. 6. 2026 a tempo 1. pololetí 2026`, `Estimate from Czech Statistical Office data: 30 June 2026 and the pace of H1 2026`)}</a>
+      </div>
       <div class="uvod__hledani" data-uvod-hledani data-zeme={zemeHledani} data-svet={odkaz('/svet/')}>
         <label class="uvod__hledani-titul" for="uvod-hledani">{t('Porovnej Česko s jakoukoli zemí', 'Compare Czechia with any country')}</label>
         <div class="hledani">
@@ -146,6 +157,15 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
         </div>
       </div>
       <div class="uvod__hlasovani"><HlasovaniPozvanka mala /></div>
+      <div class="dnes" data-dnes>
+        <span class="dnes__titul">{t('Dnešní hry', "Today's games")}</span>
+        <div class="dnes__rada">
+          <a href="/hry/spojky/" style="--hc:#E0664F" data-dnes-hra="spojky"><i><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/></svg></i><span><b>Spojky</b><small data-dnes-stav></small></span></a>
+          <a href="/hry/petiboj/" style="--hc:#1B2A4A" data-dnes-hra="petiboj"><i><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M14.5 8.5h-4l-.5 3.5c.6-.4 1.3-.6 2-.6a2.4 2.4 0 1 1-2.2 3.4"/></svg></i><span><b>Pětiboj</b><small data-dnes-stav></small></span></a>
+          <a href={odkaz('/hry/vlajky-sveta/#vyzva')} style="--hc:#1E8F84" data-dnes-hra="vyzva"><i><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 21V4M5 4h11l-2 4 2 4H5"/></svg></i><span><b>{t('Výzva', 'Challenge')}</b><small data-dnes-stav></small></span></a>
+          <a href={odkaz('/hry/')} class="dnes__vse" aria-label={t('Všechny hry a tvůj profil', 'All games and your profile')} title={t('Všechny hry', 'All games')}><img src="/maskot/portret-1.webp" alt="" width="34" height="34" data-dnes-maskot /></a>
+        </div>
+      </div>
       <a class="cesta__dolu" href={`#k-${KAPITOLY[0].id}`}>
         <span class="cesta__dolu-ikona" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14 M6 13l6 6 6-6" /></svg></span>
         {en ? <span><strong>Scroll through it all</strong> from the world down to the nearest supermarket</span> : <span><strong>Projeď to celé</strong> od světa až k nejbližšímu supermarketu</span>}
@@ -270,6 +290,49 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
 <script>
   import { naseptavac, type Polozka } from '../../lib/naseptavac';
   import { t } from '../../lib/jazyk';
+
+  import { dnesniHry } from '../../lib/denni-hry';
+  import { obrazekMaskota, MAX_UROVEN } from '../../lib/maskot-data';
+  import { nactiProfil, uroven } from '../../lib/hry';
+
+  // Česko právě teď: odhad z posledních čísel ČSÚ (src/data/cesko-ted.ts), přepočítává se každou sekundu
+  const ted = document.querySelector<HTMLElement>('[data-ted]');
+  if (ted) {
+    const D = JSON.parse(ted.dataset.json!);
+    const nf = new Intl.NumberFormat('cs-CZ');
+    const f = (n: number) => nf.format(n).replace(/\s/g, ' ');
+    const za = (n: number) => n / D.obdobi.dni / 864e5; // za milisekundu
+    const odStavu = Date.parse(D.k + 'T22:00:00Z'); // konec dne v Praze (letní čas)
+    const obyv = ted.querySelector<HTMLElement>('[data-ted-obyv]')!, nar = ted.querySelector<HTMLElement>('[data-ted-nar]')!, zem = ted.querySelector<HTMLElement>('[data-ted-zem]')!;
+    // kolik milisekund uběhlo od půlnoci v Praze
+    const odPulnoci = () => {
+      const p = new Intl.DateTimeFormat('en-GB', { timeZone: 'Europe/Prague', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' }).formatToParts(new Date());
+      const g = (k: string) => Number(p.find((x) => x.type === k)?.value ?? 0);
+      return (g('hour') * 3600 + g('minute') * 60 + g('second')) * 1000;
+    };
+    const krok = () => {
+      const ted_ = Date.now();
+      obyv.textContent = f(Math.round(D.stav + (ted_ - odStavu) * za(D.obdobi.narozeni - D.obdobi.zemreli + D.obdobi.migrace)));
+      const dnes = odPulnoci();
+      nar.textContent = '+' + f(Math.floor(dnes * za(D.obdobi.narozeni)));
+      zem.textContent = '−' + f(Math.floor(dnes * za(D.obdobi.zemreli)));
+    };
+    krok();
+    setInterval(krok, 1000);
+  }
+
+  // Dnešní hry: číslo dnešní hry, nebo fajfka, když už je dohraná; u odkazu na všechny hry tvůj maskot
+  const dnesBox = document.querySelector<HTMLElement>('[data-dnes]');
+  if (dnesBox) {
+    const s = dnesniHry();
+    const stav = { spojky: s.spojky, petiboj: s.petiboj, vyzva: s.vyzva } as Record<string, { cislo: number; hotovo: boolean }>;
+    dnesBox.querySelectorAll<HTMLElement>('[data-dnes-hra]').forEach((a) => {
+      const x = stav[a.dataset.dnesHra!];
+      a.classList.toggle('hotovo', x.hotovo);
+      a.querySelector<HTMLElement>('[data-dnes-stav]')!.textContent = x.hotovo ? t('✓ hotovo', '✓ done') : `#${x.cislo}`;
+    });
+    try { dnesBox.querySelector<HTMLImageElement>('[data-dnes-maskot]')!.src = obrazekMaskota(Math.min(MAX_UROVEN, uroven(nactiProfil().skore).cislo), 'portret'); } catch {}
+  }
 
   const koren = document.querySelector<HTMLElement>('[data-cesta]');
   if (koren) {
@@ -398,6 +461,70 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
   }
   .scena__tip :global(b) { color: var(--na-panelu-akcent); font-weight: 800; }
 
+  /* Srovnání státu s Českem po kliknutí na glóbus */
+  .scena__srovnani { position: absolute; z-index: 6; width: min(300px, calc(100% - 16px)); padding: 0.9rem 1rem 0.8rem; border-radius: 20px; background: var(--paper); color: var(--navy); box-shadow: var(--stin-velky); display: grid; gap: 0.55rem; animation: ss-vyjed 0.3s var(--ease-out); }
+  @keyframes ss-vyjed { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
+  .scena__srovnani :global(.ss__zavrit) { position: absolute; top: 0.45rem; right: 0.45rem; width: 32px; height: 32px; border: 0; border-radius: 50%; background: var(--plocha-2); color: var(--muted); font-size: 1.2rem; line-height: 1; cursor: pointer; }
+  .scena__srovnani :global(.ss__hlava) { display: flex; align-items: center; gap: 0.65rem; padding-right: 2rem; }
+  .scena__srovnani :global(.ss__hlava img) { width: 40px; height: 30px; object-fit: cover; border-radius: 5px; box-shadow: 0 0 0 1px var(--line); }
+  .scena__srovnani :global(.ss__hlava b) { display: block; font-size: 1.15rem; font-weight: 900; line-height: 1.1; }
+  .scena__srovnani :global(.ss__hlava small) { font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+  .scena__srovnani :global(.ss__legenda) { display: flex; gap: 0.9rem; font-size: 0.7rem; font-weight: 700; color: var(--muted); }
+  .scena__srovnani :global(.ss__legenda i) { display: inline-block; width: 9px; height: 9px; margin-right: 0.3rem; border-radius: 3px; background: var(--navy); }
+  .scena__srovnani :global(.ss__legenda i.cz) { background: var(--orange); }
+  .scena__srovnani :global(.ss__radek) { display: grid; gap: 3px; }
+  .scena__srovnani :global(.ss__nazev) { display: flex; justify-content: space-between; gap: 0.5rem; font-size: 0.76rem; font-weight: 700; color: var(--text-2); }
+  .scena__srovnani :global(.ss__nazev b) { color: var(--navy); font-weight: 900; white-space: nowrap; }
+  .scena__srovnani :global(.ss__pruh) { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.5rem; }
+  .scena__srovnani :global(.ss__pruh i) { display: block; height: 8px; border-radius: 99px; background: var(--navy); transform-origin: left; animation: ss-pruh 0.6s var(--ease-out) both; }
+  .scena__srovnani :global(.ss__pruh--cz i) { background: var(--orange); }
+  .scena__srovnani :global(.ss__pruh span) { font-size: 0.72rem; font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  @keyframes ss-pruh { from { transform: scaleX(0); } }
+  .scena__srovnani :global(.ss__akce) { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.15rem; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+  .scena__srovnani :global(.ss__akce a) { font-weight: 900; color: var(--orange-text); text-decoration: none; }
+  .scena__srovnani :global(.ss__zdroj) { font-size: 0.66rem; color: var(--muted); }
+  @media (max-width: 899px) { .scena__srovnani { left: 8px; right: 8px; bottom: 8px; width: auto; } }
+
+  /* Česko právě teď (odhad z čísel ČSÚ, src/data/cesko-ted.ts) */
+  .ted { display: grid; gap: 0.4rem; width: min(100%, 420px); padding: 0.7rem 0.9rem 0.65rem; border-radius: 18px; background: color-mix(in srgb, var(--paper) 80%, transparent); box-shadow: var(--stin-maly); backdrop-filter: blur(6px); }
+  .ted__titul { display: flex; align-items: center; gap: 0.45rem; font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--navy); }
+  .ted__titul small { padding: 0.05rem 0.4rem; border-radius: 999px; background: var(--plocha-2); color: var(--muted); font-size: 0.62rem; letter-spacing: 0.04em; }
+  .ted__pulz { width: 8px; height: 8px; border-radius: 50%; background: #E0464A; box-shadow: 0 0 0 0 rgba(224, 70, 74, 0.6); animation: ted-pulz 1.8s ease-out infinite; }
+  @keyframes ted-pulz { 70% { box-shadow: 0 0 0 7px rgba(224, 70, 74, 0); } 100% { box-shadow: 0 0 0 0 rgba(224, 70, 74, 0); } }
+  .ted__cisla { display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 0.6rem; }
+  .ted__cisla div { min-width: 0; }
+  .ted__cisla b { display: block; font-size: 1.15rem; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .ted__cisla div:nth-child(2) b { color: var(--teal-text); }
+  .ted__cisla div:nth-child(3) b { color: var(--muted); }
+  .ted__cisla span { font-size: 0.7rem; font-weight: 700; color: var(--muted); }
+  .ted__zdroj { font-size: 0.64rem; font-weight: 600; color: var(--muted); text-decoration: none; line-height: 1.35; }
+  .ted__zdroj:hover { text-decoration: underline; color: var(--muted); }
+
+  /* Dnešní hry */
+  .dnes { display: grid; gap: 0.4rem; width: min(100%, 420px); }
+  .dnes__titul { font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--navy); }
+  .dnes__rada { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 0.4rem; }
+  .dnes__rada a { display: flex; align-items: center; gap: 0.45rem; min-width: 0; padding: 0.4rem 0.5rem; border-radius: 14px; background: var(--paper); box-shadow: var(--stin-maly); color: var(--navy); text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
+  .dnes__rada a:hover { color: var(--navy); }
+  .dnes__rada a:active { transform: scale(0.97); }
+  .dnes__rada i { flex: none; width: 30px; height: 30px; border-radius: 9px; display: grid; place-items: center; background: var(--hc); color: #fff; }
+  .dnes__rada span { min-width: 0; display: grid; line-height: 1.15; text-align: left; }
+  .dnes__rada b { font-size: 0.8rem; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dnes__rada small { font-size: 0.68rem; font-weight: 700; color: var(--orange-text); white-space: nowrap; }
+  .dnes__rada a.hotovo small { color: var(--teal-text); }
+  .dnes__rada a.hotovo i { opacity: 0.55; }
+  .dnes__rada a.dnes__vse { padding: 0.2rem; justify-content: center; }
+  .dnes__vse img { width: 38px; height: 38px; flex: none; border-radius: 50%; background: radial-gradient(circle at 50% 40%, #FFF6E6, var(--plocha-2)); }
+  @media (max-width: 420px) { .dnes__rada a { padding: 0.35rem 0.4rem; gap: 0.35rem; } .dnes__rada i { width: 26px; height: 26px; } .dnes__vse img { width: 32px; height: 32px; } }
+  @media (max-width: 899px) {
+    .ted { padding: 0.55rem 0.75rem 0.5rem; gap: 0.25rem; text-align: left; }
+    .ted__cisla { gap: 0.4rem; }
+    .ted__cisla b { font-size: 1.02rem; }
+    .ted__cisla span { white-space: nowrap; font-size: 0.64rem; }
+    .ted__zdroj { font-size: 0.6rem; }
+    .dnes__titul { text-align: center; }
+  }
+
   .scena__pata { display: flex; flex-direction: column; align-items: center; gap: 0.7rem; padding: 0.4rem 0 1.1rem; }
   .scena__legenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 1.1rem; min-height: 1.6rem; font-size: 0.8rem; font-weight: 700; color: var(--text-2); }
   .scena__legenda :global(span) { display: inline-flex; align-items: center; gap: 0.4rem; }
@@ -411,7 +538,7 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
   @media (hover: hover) and (pointer: fine) { .scena__kapitoly a:not(.je-aktivni):hover { background: var(--hover); color: var(--navy); } }
 
   /* ---------- úvod ---------- */
-  .cesta__uvod { min-height: calc(100svh - var(--hv)); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.5rem; padding-block: 2rem 3rem; }
+  .cesta__uvod { min-height: calc(100svh - var(--hv)); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.15rem; padding-block: 1.5rem 2.5rem; }
   /* velký vzdušný nadpis: ČESKO obří a těžké, zbytek lehkým řezem ve verzálkách s prostrkáním */
   .uvod__titul { display: flex; flex-direction: column; gap: 0.55rem; text-transform: uppercase; }
   .ut__velke { font-size: clamp(4rem, 8.6vw, 7.6rem); font-weight: 900; line-height: 0.86; letter-spacing: -0.045em; margin-left: -0.04em; }
@@ -563,7 +690,7 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
   @media (max-width: 899px) {
     .cesta { display: flex; flex-direction: column; gap: 0; }
     .cesta__text { display: contents; }
-    .cesta__uvod { order: 0; min-height: auto; align-items: center; text-align: center; padding-block: 1.75rem 0.5rem; }
+    .cesta__uvod { order: 0; min-height: auto; align-items: center; text-align: center; padding-block: 1.25rem 0.5rem; gap: 0.95rem; }
     .uvod__hledani { text-align: left; }
     /* glóbus přes celou šířku telefonu, text kapitol pod ním zajíždí pod krémovou plochu */
     .cesta__scena { --pas: #F5F1E9; order: 1; align-self: stretch; height: 42svh; margin-inline: -1.25rem; z-index: 20; background: var(--pas); }

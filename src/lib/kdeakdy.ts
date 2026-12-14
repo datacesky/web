@@ -8,6 +8,7 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { stylMapy, prebarvi, PODKLAD } from './mapa-styl';
 import { zapis, oznamZmenu, cislo, nactiProfil } from './hry';
+import { dlazdiceJa, maskotNaKonci, dalsiHry } from './hra-spolecne';
 import { spustUcet } from './ucet';
 import { zaznam } from './mereni';
 import { dnes } from './vyzva';
@@ -50,24 +51,25 @@ export function spust(koren: HTMLElement) {
     const rozehrana = r && r.den === sada.od && r.i > 0 && !v;
     const album = new Set(nactiProfil().objev.kdeakdy ?? []);
     const dalsiSada = SADY.find((s) => s.od > dnes());
+    const tlacitka = v
+      ? `<button class="tlacitko tlacitko--oranzovy kk-btn" data-a="konec">Tvůj výsledek: ${cislo(v.b)} b.</button><button class="tlacitko kk-btn kk-btn--sec" data-a="trenink">Zahrát znovu bez bodů</button>`
+      : `<button class="tlacitko tlacitko--oranzovy kk-btn" data-a="hrat">${rozehrana ? `Pokračovat (kolo ${r!.i + 1} z ${KOL})` : 'Hrát'}</button>`;
+    const pocetAlba = (nactiProfil().objev.kdeakdy ?? []).length;
     app.innerHTML = `
-      <div class="kk-uvod">
-        <div class="kk-hero">
-          <span class="nadhlavi">Hra · Kde a kdy?</span>
-          <h1>Kde a kdy vznikla tahle fotka?</h1>
-          <p>Staré i novější fotky a předměty z Česka. Zapíchni špendlík do mapy, nastav rok a po každém kole uvidíš, jak to místo vypadá dnes, i čísla, která k němu patří.</p>
-          <div class="kk-kroky"><div><b>1</b>Prohlédni si fotku: nápisy, auta, oblečení</div><div><b>2</b>Zapíchni špendlík do mapy Česka</div><div><b>3</b>Nastav rok a potvrď tip</div></div>
-          <div class="kk-start">
-            ${v ? `<button class="tlacitko tlacitko--oranzovy kk-btn" data-a="konec">Tvůj výsledek: ${cislo(v.b)} b.</button><button class="tlacitko kk-btn kk-btn--sec" data-a="trenink">Zahrát znovu bez bodů</button>`
-              : `<button class="tlacitko tlacitko--oranzovy kk-btn" data-a="hrat">${rozehrana ? `Pokračovat (kolo ${r!.i + 1} z ${KOL})` : 'Hrát'}</button>`}
-          </div>
-          <span class="drobne">${v ? `${dalsiText(dalsiSada?.od)} Nové sady vycházejí v pondělí a ve čtvrtek.` : 'Až 10 000 bodů za kolo: 5 000 za místo a 5 000 za rok. U předmětu se hádá jen rok a body se počítají dvakrát. Každá sada se hraje jednou a body jdou do tvého skóre i žebříčku.'}</span>
+      <div class="kk-start">
+        <div class="hry-obalka">
+          <div class="hry-obalka__ilu" aria-hidden="true"><span class="hry-vejir">${['kv1907', 'ph1956', 'zl1949'].map((f) => `<span><img class="foto" src="/hry/kde-a-kdy/${f}-m.webp" alt=""></span>`).join('')}</span></div>
+          <h1>Kde a kdy<span>?</span></h1>
+          <p>Stará fotka z Česka. Zapíchni špendlík do mapy, nastav rok a po každém kole uvidíš, jak to místo vypadá dnes, i čísla, která k němu patří.</p>
         </div>
+        <div class="kk-start__tlacitka">${tlacitka}</div>
+        <div class="kk-cisla"><div><b>${KOL} ${KOL < 5 ? 'fotky' : 'fotek'}</b><span>v této sadě</span></div><div><b>${pocetAlba}</b><span>${pocetAlba === 1 ? 'místo' : pocetAlba >= 2 && pocetAlba <= 4 ? 'místa' : 'míst'} v albu</span></div>${dlazdiceJa()}</div>
         <div class="kk-panel">
-          <h2>Album míst</h2>
+          <h2>Album této sady</h2>
           <div class="kk-album">${kola.map((k) => album.has(k.id) ? `<div class="ma" style="background-image:url('${foto(k, true)}')"><span>${esc(k.nazev)}<i>${k.rok}</i></span></div>` : '<div>?</div>').join('')}</div>
           <p class="drobne">Místo se ti do alba zapíše, když se trefíš na pár desítek kilometrů (nebo u předmětu na pár let). Fotky: Fortepan a Wikimedia Commons, volné licence.</p>
         </div>
+        <p class="kk-jak">${v ? `${dalsiText(dalsiSada?.od)} Nové sady vycházejí v pondělí a ve čtvrtek.` : 'Až 10 000 bodů za kolo: 5 000 za místo a 5 000 za rok. U předmětu se hádá jen rok a body se počítají dvakrát. Každá sada se hraje jednou a body jdou do tvého skóre i žebříčku.'}</p>
       </div>`;
   }
 
@@ -371,15 +373,19 @@ export function spust(koren: HTMLElement) {
     const text = `Kde a kdy? · data.cesky\n${v.kola.map((x) => ctverec(x.celkem)).join('')} ${cislo(v.b)} / ${cislo(MAX)}\nhttps://datacesky.cz/hry/kde-a-kdy/`;
     const album = new Set(nactiProfil().objev.kdeakdy ?? []);
     app.innerHTML = `<div class="kk-konec">
+      <div class="kk-konec__hlava"><span class="hry-konec-maskot" data-konec-maskot></span><div>
       <span class="drobne">${trenink ? 'Hra bez bodů' : 'Tvůj výsledek'}</span>
       <div class="kk-skore">${cislo(v.b)}</div>
       <span class="drobne">z ${cislo(MAX)} bodů${trenink ? '' : ` · do celkového skóre +${cislo(v.z)}`}</span>
+      </div></div>
       <div class="kk-radky">${v.kola.map((x, j) => { const k = kola[j]; return `<div><span class="sq" style="background:${barva(x.celkem)}"></span><span>${esc(k.nazev)}, ${k.rok}<small>${x.d != null ? (x.d < 1 ? 'pod 1 km' : cislo(Math.round(x.d)) + ' km vedle') + ' · ' : ''}tip roku ${x.rok}</small></span><b>${cislo(x.celkem)}</b></div>`; }).join('')}</div>
       <div class="kk-album">${kola.map((k) => album.has(k.id) ? `<div class="ma" style="background-image:url('${foto(k, true)}')"><span>${esc(k.nazev)}<i>${k.rok}</i></span></div>` : '<div>?</div>').join('')}</div>
       <div class="kk-start"><button class="tlacitko tlacitko--oranzovy kk-btn" data-a="sdilet">Sdílet výsledek</button><a class="tlacitko kk-btn kk-btn--sec" href="/hry/#zebricek">Žebříček hráčů</a></div>
       <button class="kk-odkaz" data-a="uvod">Zpět na začátek</button>
       <span class="drobne" data-odpocet></span>
+      ${dalsiHry('kdeakdy')}
     </div>`;
+    maskotNaKonci(app.querySelector<HTMLElement>('[data-konec-maskot]'), v.b / MAX);
     const od = app.querySelector<HTMLElement>('[data-odpocet]')!;
     const dalsi = SADY.find((s) => s.od > dnes());
     od.textContent = `${dalsiText(dalsi?.od)} Nové sady vycházejí v pondělí a ve čtvrtek.`;

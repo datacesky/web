@@ -12,14 +12,32 @@ import '../../styles/hry.css';
   obrazek="/og/hra.png"
 >
   <section class="obal sekce--mala kk" data-kk>
-    <div class="kk__zpet-obal"><a class="kk__zpet" href="/hry/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg>Všechny hry</a></div>
+    <div class="kk__zpet-obal"><a class="kk__zpet hry-zpet" href="/hry/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg>Všechny hry</a></div>
     <div class="kk__app" data-kk-app aria-live="polite"><p class="drobne">Chystám fotky…</p></div>
   </section>
 </Base>
 
 <style is:global>
   .kk { --kk-soft: color-mix(in srgb, var(--navy) 6%, transparent); --kk-r: 20px; }
-  .kk__zpet-obal { margin-bottom: 0.9rem; }
+  .kk__zpet-obal { width: min(100%, 540px); margin: 0 auto 0.9rem; }
+  .kk:has(.kk-konec) .kk__zpet-obal { width: min(100%, 720px); }
+  /* start: stejné rozložení jako Pětiboj a Spojky (obálka, tlačítko, čísla) */
+  .kk-start { width: min(100%, 540px); margin-inline: auto; display: grid; gap: 10px; }
+  .kk-start__tlacitka { display: grid; gap: 8px; }
+  .kk-start__tlacitka:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .kk-start > * { width: 100%; min-width: 0; }
+  .kk-start__tlacitka .kk-btn { width: 100% !important; justify-self: stretch; min-height: 56px; border-radius: 18px; font-size: 1.02rem; }
+  .kk-cisla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .kk-cisla > div, .kk-cisla > a { padding: 9px 12px; border-radius: 16px; background: var(--paper); box-shadow: var(--stin-maly); min-width: 0; }
+  .kk-cisla b { display: block; font-weight: 900; font-size: 1.05rem; line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kk-cisla span span, .kk-cisla > div > span { font-size: 0.74rem; font-weight: 600; color: var(--muted); }
+  .kk-cisla > a.hry-ja { padding: 7px 10px; }
+  .kk-cisla > a.hry-ja img { width: 36px; height: 36px; }
+  .kk-start .kk-panel { padding: 1rem 1.1rem; gap: 0.6rem; }
+  .kk-jak { margin: 0; font-size: 0.86rem; font-weight: 600; line-height: 1.5; color: var(--muted); }
+  .kk-konec__hlava { display: flex; align-items: center; justify-content: center; gap: 0.6rem; }
+  .kk-konec__hlava .hry-konec-maskot { width: 96px; margin: 0; }
+  .kk-konec .hry-dalsi { width: 100%; text-align: left; }
   .kk__zpet { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 36px; padding: 0 0.85rem 0 0.55rem; border-radius: 999px; background: var(--paper); box-shadow: var(--stin-maly); color: var(--navy); font-size: 0.85rem; font-weight: 800; text-decoration: none; }
   .kk button:not(.tlacitko) { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
   .kk [hidden] { display: none !important; }

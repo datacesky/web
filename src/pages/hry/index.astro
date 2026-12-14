@@ -1,106 +1,171 @@
 ---
-// Rozcestník her. Seznam her je v src/data/hry.ts, skóre se počítá ve skriptu z prohlížeče (src/lib/hry.ts).
+// Rozcestník her. Nahoře maskot s úrovní hráče a všechny hry v mřížce 2 × 2 (vejde se na jednu obrazovku
+// i na mobilu), pod tím profil (odznaky, výbava maskota, sbírky) a žebříček hráčů jako tabulka.
+// Seznam her je v src/data/hry.ts, skóre se počítá ve skriptu z prohlížeče (src/lib/hry.ts),
+// odznaky v src/lib/odznaky.ts, maskot v src/lib/maskot.ts (obrázky public/maskot/).
 import Base from '../../layouts/Base.astro';
 import { HRY } from '../../data/hry';
 import '../../styles/hry.css';
 import { t, odkaz } from '../../lib/jazyk';
 import { IC } from '../../lib/top5-ilustrace';
 import { web } from '../../data/web';
+import { ODZNAKY, ikonaOdznaku } from '../../lib/odznaky';
+import { VYBAVA, obrazekMaskota } from '../../lib/maskot-data';
 
 const sUctem = !!(web.ucet.url && web.ucet.klic);
 
+// Pořadí v mřížce a vzhled dlaždic: denní hry první
+const PORADI = ['spojky', 'top5', 'kdeakdy', 'vlajky'];
+const DLAZDICE: Record<string, { barva: string; kratce: [string, string] }> = {
+  spojky: { barva: '#E0664F', kratce: ['16 slov, 4 skupiny. Najdi, co je spojuje.', '16 words, 4 groups. Find the links.'] },
+  top5: { barva: '#1B2A4A', kratce: ['5 otázek denně: data, mapy a značky.', '5 questions a day: data, maps and brands.'] },
+  kdeakdy: { barva: '#D9771F', kratce: ['Stará fotka z Česka. Trefíš místo a rok?', 'An old photo from Czechia. Guess the place and year.'] },
+  vlajky: { barva: '#1E8F84', kratce: ['197 států: bleskovka, slepá mapa i deskovka.', '197 countries: blitz, blind map and board game.'] },
+};
+const hry = PORADI.map((id) => HRY.find((h) => h.id === id)!).filter(Boolean);
+
 const VEJIR = ['cz', 'jp', 'br'];
-// Vějíř karet u Pětiboje: tři ilustrace z otázek
-// Vějíř u hry Kde a kdy?: tři staré fotky z první sady
 const VEJIR_KK = ['kv1907', 'ph1956', 'zl1949'];
-// Vějíř u Spojek: tři dlaždice se slovy v barvách skupin (všechna tři skrývají vosu: rOSA, kOSA, bOSA)
-const VEJIR_SP = [['ROSA', '#E8B04B', '#1B2A4A'], ['KOSA', '#1B2A4A', '#F2EDE3'], ['BOSA', '#E0664F', '#FFFFFF']];
+const VEJIR_SP = [['ROSA', '#E8B04B', '#1B2A4A'], ['KOSA', '#1B2A4A', '#F2EDE3'], ['BOSA', '#F2EDE3', '#C9452F']];
 const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132" aria-hidden="true"><circle cx="60" cy="62" r="58" fill="url(#hry-t5-zare)"/>${IC[k]}</svg>`);
+const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14 M13 18l6-6 M13 6l6 6" /></svg>';
 ---
 
 <Base
   titul={t('Hry: zahraj si se státy a daty — data.cesky', 'Games: play with countries and data — data.cesky')}
-  popis={t('Hry na data.cesky: Vlajky světa s kostkou, bleskovka a kartičky se všemi 197 státy. Body ze všech her se sčítají do tvého celkového skóre.', 'Games on data.cesky: World Flags with dice, a blitz quiz and cards with all 197 countries. Points from all games add up to your total score.')}
+  popis={t('Hry na data.cesky: Spojky, Pětiboj, Kde a kdy? a Vlajky světa. Body ze všech her se sčítají, rosteš v úrovních a tvůj průvodce dostává novou výbavu.', 'Games on data.cesky: Spojky, Pětiboj, Kde a kdy? and World Flags. Points from all games add up, you level up and your guide gets new gear.')}
   obrazek="/og/hra.png"
 >
-  <section class="obal sekce--mala sloupec hry-stranka" style="gap: 1.5rem;">
-    <div class="sloupec" style="gap: 0.6rem; max-width: 62ch;">
-      <span class="nadhlavi">{t('Hry', 'Games')}</span>
-      <h1>{t('Zahraj si', 'Play')}</h1>
-      <p class="perex">{t('Hry, ve kterých si ověříš, co víš o světě a o Česku. Body ze všech her se sčítají do tvého celkového skóre a s ním roste i tvoje úroveň.', 'Games that test what you know about the world and about Czechia. Points from all games add up to your total score, and your level grows with it.')}</p>
-    </div>
-
-    <div class="hry-karta-profilu">
-      <div class="hry-karta-profilu__obsah" data-profil aria-live="polite">
-      <div class="hry-profil">
-        <span class="hry-uroven" style="--p:0"><b>1</b></span>
-        <span class="hry-profil__text"><b>{t('Turista', 'Tourist')}</b><small>{t('Zatím žádné body. Začni třeba Vlajkami světa.', 'No points yet. Start with World Flags, for example.')}</small><span class="hry-pruh"><i style="width:0%"></i></span></span>
-        <span class="hry-profil__cislo"><b>0</b><small>{t('bodů', 'points')}</small></span>
+  <section class="obal hr" data-hr>
+    <aside class="hr-postava" data-postava>
+      <div class="hr-postava__scena">
+        <span class="hr-postava__podlaha" aria-hidden="true"></span>
+        <span class="hr-postava__maskot" data-maskot><img class="maskot__obr" src={obrazekMaskota(1)} alt="" width="480" height="640" /></span>
       </div>
-      </div>
-      <div data-ucet hidden></div>
-    </div>
-
-    <div class="hry-seznam">
-      {HRY.map((h) => (
-        <a class={`hry-hra hry-hra--${h.id}`} href={odkaz(h.href)} style={`--hc:${h.barva}`}>
-          <span class="hry-hra__vejir" aria-hidden="true">
-            {h.id === 'spojky'
-              ? VEJIR_SP.map(([w, bg, c]) => <span class="hry-hra__slovo" style={`background:${bg};border-color:${bg};color:${c}`}>{w}</span>)
-              : h.id === 'top5'
-              ? VEJIR_T5.map((s) => <span class="hry-hra__ilu" set:html={s} />)
-              : h.id === 'kdeakdy'
-                ? VEJIR_KK.map((f) => <span class="hry-hra__foto"><img src={`/hry/kde-a-kdy/${f}-m.webp`} alt="" loading="lazy" /></span>)
-                : VEJIR.map((v) => <span><img src={`/vlajky/${v}.svg`} alt="" width="640" height="480" loading="lazy" /></span>)}
-          </span>
-          <span class="hry-hra__text">
-            <b>{h.nazev}</b>
-            <span class="hry-hra__popis">{h.popis}</span>
-            <span class="hry-hra__rezimy">{h.rezimy.map((r) => <span>{r}</span>)}</span>
-            <span class="hry-hra__stav" data-hra-stav={h.id}></span>
-            <span class="hry-hra__cta">{t('Hrát', 'Play')} <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14 M13 18l6-6 M13 6l6 6" /></svg></span>
-          </span>
-        </a>
-      ))}
-      <a class="hry-vyzva" href={odkaz('/hry/vlajky-sveta/#vyzva')} data-vyzva>
-        <span class="hry-vyzva__hlava">
-          <span class="hry-vyzva__ikona" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7a2 2 0 0 1 2 -2h12a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2h-12a2 2 0 0 1 -2 -2v-12" /><path d="M16 3v4" /><path d="M8 3v4" /><path d="M4 11h16" /><path d="M8 15h2v2h-2z" /></svg></span>
-          <span class="nadhlavi">{t('Denní výzva', 'Daily challenge')}</span>
+      <div class="hr-postava__info" data-postava-info>
+        <span class="hr-postava__uroven"><b data-u-cislo>1</b> {t('úroveň', 'level')}</span>
+        <strong class="hr-postava__titul" data-u-nazev>{t('Turista', 'Tourist')}</strong>
+        <span class="hr-pruh" aria-hidden="true"><i data-u-pruh style="width:0%"></i></span>
+        <small class="hr-postava__body" data-u-body>{t('0 bodů · další úroveň za 20', '0 points · next level in 20')}</small>
+        <span class="hr-postava__dalsi" data-u-dalsi>
+          <img src={obrazekMaskota(2, 'portret')} alt="" width="40" height="40" data-u-dalsi-obr />
+          <span><small>{t('Další výbava', 'Next gear')}</small><b data-u-dalsi-vec>{t('Batoh', 'Backpack')}</b></span>
         </span>
-        <b data-vyzva-titul>{t('Slepá mapa dne', 'Blind map of the day')}</b>
-        <span class="hry-vyzva__popis">{t('10 států na slepé mapě světa. Každý den nové a pro všechny stejné.', '10 countries on a blind world map. New every day and the same for everyone.')}</span>
-        <span class="hry-vyzva__ctverce" data-vyzva-ctverce aria-hidden="true">{Array.from({ length: 10 }, () => <i />)}</span>
-        <span class="hry-vyzva__stav" data-vyzva-stav></span>
-        <span class="hry-hra__cta" data-vyzva-cta>{t('Hrát výzvu', 'Play the challenge')} <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14 M13 18l6-6 M13 6l6 6" /></svg></span>
-      </a>
-      <div class="hry-brzy">
-        <span class="hry-brzy__ikona" aria-hidden="true"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14 M5 12h14" /></svg></span>
-        <b>{t('Další hry připravujeme', 'More games are on the way')}</b>
-        <span class="drobne">{t('Body z nich se budou počítat do stejného skóre.', 'Their points will count towards the same score.')}</span>
+      </div>
+      <a class="hr-postava__odkaz" href="#profil">{t('Odznaky a výbava', 'Badges and gear')} <span data-u-odznaky></span></a>
+    </aside>
+
+    <div class="hr-hry">
+      <div class="hr-hlava">
+        <span class="nadhlavi">{t('Hry', 'Games')}</span>
+        <h1>{t('Zahraj si', 'Play')}</h1>
+      </div>
+      <div class="hr-mrizka">
+        {hry.map((h) => {
+          const d = DLAZDICE[h.id];
+          return (
+            <a class={`hr-dl hr-dl--${h.id}`} href={odkaz(h.href)} style={`--hc:${d.barva}`} data-dl={h.id}>
+              <span class="hr-dl__obr" aria-hidden="true">
+                <span class="hr-dl__stav" data-dl-stav></span>
+                <span class="hr-dl__vejir">
+                  {h.id === 'spojky'
+                    ? VEJIR_SP.map(([w, bg, c]) => <span class="hr-dl__slovo" style={`background:${bg};color:${c}`}>{w}</span>)
+                    : h.id === 'top5'
+                      ? VEJIR_T5.map((s) => <span class="hr-dl__ilu" set:html={s} />)
+                      : h.id === 'kdeakdy'
+                        ? VEJIR_KK.map((f) => <span class="hr-dl__foto"><img src={`/hry/kde-a-kdy/${f}-m.webp`} alt="" loading="lazy" /></span>)
+                        : VEJIR.map((v) => <span class="hr-dl__vlajka"><img src={`/vlajky/${v}.svg`} alt="" width="640" height="480" loading="lazy" /></span>)}
+                </span>
+              </span>
+              <span class="hr-dl__text">
+                <b>{h.nazev.replace(/,.*$/, '').replace(/ \(in Czech\)$/, '')}</b>
+                <span class="hr-dl__popis">{t(d.kratce[0], d.kratce[1])}</span>
+                <span class="hr-dl__moje" data-dl-moje></span>
+              </span>
+              <span class="hr-dl__hrat">{t('Hrát', 'Play')} <Fragment set:html={sipka} /></span>
+            </a>
+          );
+        })}
       </div>
     </div>
+  </section>
 
-    {sUctem && (
-      <div class="sloupec hry-zebricek" data-zebricek style="gap: 0.8rem;">
-        <div class="hry-zebricek__hlava">
-          <h2 class="hry-nadpis">{t('Žebříček hráčů', 'Player leaderboard')}</h2>
-          <span class="drobne" data-zebricek-pocet></span>
+  <section class="obal hr-sekce" id="profil">
+    <div class="hr-sekce__hlava">
+      <div>
+        <span class="nadhlavi">{t('Profil', 'Profile')}</span>
+        <h2>{t('Tvůj profil', 'Your profile')}</h2>
+      </div>
+      <div class="hr-ucet" data-ucet hidden></div>
+    </div>
+    <div class="hr-cisla" data-cisla></div>
+
+    <div class="hr-zalozky" role="tablist" aria-label={t('Části profilu', 'Profile sections')}>
+      <button type="button" role="tab" aria-selected="true" data-zal="odznaky">{t('Odznaky', 'Badges')} <span data-zal-pocet="odznaky"></span></button>
+      <button type="button" role="tab" aria-selected="false" data-zal="vybava">{t('Výbava', 'Gear')} <span data-zal-pocet="vybava"></span></button>
+      <button type="button" role="tab" aria-selected="false" data-zal="sbirky">{t('Sbírky', 'Collections')}</button>
+    </div>
+
+    <div class="hr-panel" data-panel="odznaky" role="tabpanel">
+      <ul class="hr-odznaky" data-odznaky>
+        {ODZNAKY.map((o) => (
+          <li class="hr-odznak" data-odznak={o.id} style={`--ob:${o.barva}`}>
+            <span class="hr-odznak__kruh"><span class="hr-odznak__ikona" set:html={ikonaOdznaku(o, 28)} /></span>
+            <b>{t(o.nazev, o.en.nazev)}</b>
+            <small>{t(o.popis, o.en.popis)}</small>
+            <span class="hr-odznak__pruh" aria-hidden="true"><i></i></span>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="hr-panel" data-panel="vybava" role="tabpanel" hidden>
+      <p class="drobne hr-panel__uvod">{t('S každou úrovní dostane tvůj průvodce novou věc. Klepni na postavičku a zamává ti.', 'Your guide gets a new item with every level. Tap the figure and it waves at you.')}</p>
+      <ul class="hr-vybava" data-vybava>
+        {VYBAVA.map((v, i) => (
+          <li class="hr-vec" data-vec={i + 1}>
+            <span class="hr-vec__obr"><img src={obrazekMaskota(i + 1)} alt="" width="480" height="640" loading="lazy" /></span>
+            <span class="hr-vec__u">{t('Úroveň', 'Level')} {i + 1}</span>
+            <b>{t(v.cs, v.en)}</b>
+          </li>
+        ))}
+      </ul>
+    </div>
+
+    <div class="hr-panel" data-panel="sbirky" role="tabpanel" hidden>
+      <div class="hr-sbirky" data-sbirky></div>
+    </div>
+  </section>
+
+  {sUctem && (
+    <section class="obal hr-sekce" id="zebricek" data-zebricek>
+      <div class="hr-sekce__hlava">
+        <div>
+          <span class="nadhlavi">{t('Žebříček', 'Leaderboard')}</span>
+          <h2>{t('Nejlepší hráči', 'Top players')}</h2>
         </div>
-        <p class="drobne">{t('Celkové body ze všech her. Jsou v něm přihlášení hráči, kteří si zvolili přezdívku.', 'Total points from all games. It lists signed-in players who chose a nickname.')}</p>
-        <ol class="hry-sin" data-zebricek-seznam aria-live="polite"><li class="drobne">{t('Načítám žebříček…', 'Loading the leaderboard…')}</li></ol>
-        <button type="button" class="tlacitko tlacitko--male hry-zebricek__dalsi" data-zebricek-dalsi hidden></button>
-        <div class="hry-zebricek__vyzva" data-zebricek-vyzva></div>
+        <span class="drobne" data-zebricek-pocet></span>
       </div>
-    )}
+      <p class="drobne">{t('Celkové body ze všech her. Jsou v něm přihlášení hráči, kteří si zvolili přezdívku.', 'Total points from all games. It lists signed-in players who chose a nickname.')}</p>
+      <ol class="hr-podium" data-podium aria-label={t('První tři', 'Top three')}></ol>
+      <div class="hr-tabulka-obal">
+        <table class="hr-tabulka">
+          <thead><tr><th scope="col">#</th><th scope="col">{t('Hráč', 'Player')}</th><th scope="col">{t('Úroveň', 'Level')}</th><th scope="col">{t('Body', 'Points')}</th></tr></thead>
+          <tbody data-zebricek-seznam><tr><td colspan="4" class="drobne">{t('Načítám žebříček…', 'Loading the leaderboard…')}</td></tr></tbody>
+        </table>
+      </div>
+      <button type="button" class="tlacitko tlacitko--male hr-dalsi" data-zebricek-dalsi hidden></button>
+      <div class="hry-zebricek__vyzva" data-zebricek-vyzva></div>
+    </section>
+  )}
 
-    <div class="sloupec hry-sin-obal" data-sin-obal hidden style="gap: 0.8rem;">
-      <h2 class="hry-nadpis">{t('Síň slávy', 'Hall of fame')}</h2>
-      <p class="drobne">{t('Hráči deskové hry s vlastním jménem, seřazení podle výher.', 'Board game players with their own names, ranked by wins.')} <span data-sin-plati>{t('Platí pro tohle zařízení.', 'Applies to this device.')}</span></p>
-      <div class="hry-sin" data-sin></div>
-    </div>
+  <section class="obal hr-sekce" data-sin-obal hidden>
+    <h2 class="hr-h3">{t('Síň slávy deskové hry', 'Board game hall of fame')}</h2>
+    <p class="drobne">{t('Hráči deskové hry s vlastním jménem, seřazení podle výher.', 'Board game players with their own names, ranked by wins.')} <span data-sin-plati>{t('Platí pro tohle zařízení.', 'Applies to this device.')}</span></p>
+    <div class="hry-sin" data-sin></div>
+  </section>
 
-    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="hry-t5-zare"><stop offset="0" stop-color="#F08829" stop-opacity=".55" /><stop offset="1" stop-color="#F08829" stop-opacity="0" /></radialGradient></defs></svg>
-
+  <section class="obal hr-sekce hr-sekce--pata">
     <div class="hry-pata">
       <p class="drobne"><span data-pata-text>{sUctem
         ? t('Skóre se ukládá v tomhle prohlížeči. Když se přihlásíš, uloží se i k účtu a budeš ho mít na všech zařízeních. Víc v', 'Your score is saved in this browser. If you sign in, it is also saved to your account and you have it on every device. More under')
@@ -108,218 +173,485 @@ const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132"
       <button type="button" class="tlacitko tlacitko--male" data-smazat hidden>{t('Smazat skóre', 'Delete score')}</button>
     </div>
   </section>
+
+  <div class="hr-toast" data-toast role="status" aria-live="polite" hidden></div>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="hry-t5-zare"><stop offset="0" stop-color="#F08829" stop-opacity=".55" /><stop offset="1" stop-color="#F08829" stop-opacity="0" /></radialGradient></defs></svg>
 </Base>
 
 <style>
-  .hry-stranka h1 { font-size: clamp(2rem, 4vw, 2.8rem); line-height: 1.12; }
-  .hry-nadpis { font-size: clamp(1.35rem, 2.4vw, 1.7rem); }
-  .hry-seznam { display: grid; gap: 1rem; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
-  @media (max-width: 760px) { .hry-seznam { grid-template-columns: minmax(0, 1fr); } }
-  /* Pětiboj je nejnovější denní hra: nahoře přes celou šířku, pod ní Vlajky s denní výzvou */
-  .hry-hra--top5 { grid-column: 1 / -1; order: -1; }
-  /* Kde a kdy?: pod Pětibojem přes celou šířku */
-  .hry-hra--kdeakdy { grid-column: 1 / -1; }
-  /* Spojky jsou nejnovější: úplně nahoře přes celou šířku */
-  .hry-hra--spojky { grid-column: 1 / -1; order: -2; }
-  .hry-hra__vejir .hry-hra__slovo { font-weight: 900; font-size: 1.05rem; letter-spacing: 0.02em; }
-  .hry-hra__vejir .hry-hra__foto { background: #1B2A4A; border-color: #1B2A4A; overflow: hidden; padding: 0; }
-  .hry-hra__vejir .hry-hra__foto img { width: 100%; height: 100%; object-fit: cover; border-radius: 0; box-shadow: none; filter: grayscale(1) contrast(1.05); }
-  .hry-hra {
-    position: relative; overflow: hidden; display: grid; grid-template-columns: 220px minmax(0, 1fr); align-items: center; gap: 1.5rem;
-    padding: 1.4rem 1.5rem; border-radius: var(--radius); background: var(--paper); border: 1px solid var(--line); box-shadow: var(--stin);
-    color: var(--navy); text-decoration: none; transition: transform var(--stisk) var(--ease-out), box-shadow 0.25s ease;
+  /* ---------- Horní část: maskot + mřížka her, vše na jednu obrazovku ---------- */
+  .hr {
+    --gap: clamp(0.75rem, 1.6vw, 1.1rem);
+    display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); gap: clamp(1rem, 2.2vw, 1.75rem);
+    padding-block: clamp(0.9rem, 2.2vh, 1.6rem) clamp(1rem, 3vh, 2rem);
+    min-height: calc(100svh - var(--hlavicka-vyska, 64px)); align-content: center;
   }
-  @media (hover: hover) and (pointer: fine) { .hry-hra:hover { transform: translateY(-3px); box-shadow: var(--stin-velky); color: var(--navy); } }
-  .hry-hra:active { transform: scale(0.99); }
-  .hry-hra__vejir { position: relative; height: 170px; }
-  .hry-hra__vejir span { position: absolute; left: 50%; top: 50%; width: 104px; height: 122px; margin: -61px 0 0 -52px; border-radius: 13px; background: var(--paper); border: 1px solid var(--line); box-shadow: 0 12px 24px -10px rgba(var(--stin-barva), 0.45); display: grid; place-items: center; transform-origin: 50% 130%; transition: transform 0.4s var(--ease-out); }
-  .hry-hra__vejir .hry-hra__ilu { background: var(--panel); border-color: var(--panel); }
-  .hry-hra__ilu svg { width: 92px; height: 92px; }
-  .hry-hra__vejir img { width: 80px; height: auto; border-radius: 4px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--navy) 12%, transparent); }
-  .hry-hra__vejir span:nth-child(1) { transform: rotate(-15deg) translateX(-16px); }
-  .hry-hra__vejir span:nth-child(2) { transform: translateY(-6px); z-index: 2; }
-  .hry-hra__vejir span:nth-child(3) { transform: rotate(15deg) translateX(16px); }
-  @media (hover: hover) and (pointer: fine) {
-    .hry-hra:hover .hry-hra__vejir span:nth-child(1) { transform: rotate(-22deg) translateX(-24px); }
-    .hry-hra:hover .hry-hra__vejir span:nth-child(3) { transform: rotate(22deg) translateX(24px); }
+  .hr-hry { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
+  .hr-hlava { display: flex; align-items: baseline; gap: 0.9rem; }
+  .hr-hlava h1 { font-size: clamp(1.7rem, 3vw, 2.3rem); line-height: 1.05; }
+  .hr-mrizka { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+
+  /* Maskot a úroveň */
+  .hr-postava {
+    position: relative; display: flex; flex-direction: column; gap: 0.6rem; padding: 1rem 1.1rem 1.1rem; border-radius: 28px;
+    background: radial-gradient(120% 70% at 50% 28%, color-mix(in srgb, var(--paper) 85%, #FFE8C8), var(--paper) 70%);
+    box-shadow: var(--stin); align-self: stretch;
   }
-  .hry-hra__text { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
-  .hry-hra__text > b { font-size: 1.55rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; }
-  .hry-hra__popis { font-size: 0.95rem; font-weight: 600; color: var(--text-2); line-height: 1.55; }
-  .hry-hra__rezimy { display: flex; flex-wrap: wrap; gap: 0.35rem; }
-  .hry-hra__rezimy span { padding: 0.2rem 0.6rem; border-radius: 999px; background: var(--plocha-2); border: 1px solid var(--line-jemna); font-size: 0.76rem; font-weight: 700; color: var(--muted); }
-  .hry-hra__stav { font-size: 0.82rem; font-weight: 700; color: var(--orange-text); }
-  .hry-hra__stav:empty { display: none; }
-  .hry-hra__cta { display: inline-flex; align-items: center; gap: 0.4rem; width: fit-content; margin-top: 0.3rem; min-height: 44px; padding: 0 1.2rem; border-radius: 999px; background: var(--orange); color: var(--na-oranzove); font-weight: 800; }
-  @media (max-width: 620px) {
-    .hry-hra { grid-template-columns: minmax(0, 1fr); gap: 0.8rem; padding: 1.1rem 1.15rem 1.3rem; }
-    .hry-hra__vejir { height: 150px; }
-  }
-  .hry-vyzva {
-    display: flex; flex-direction: column; gap: 0.55rem; padding: 1.3rem 1.35rem; border-radius: var(--radius); text-decoration: none; color: var(--navy);
-    background: var(--oranzova-podklad); border: 1px solid color-mix(in srgb, var(--orange) 55%, var(--line)); box-shadow: var(--stin);
+  .hr-postava__scena { position: relative; display: block; flex: 1; min-height: 240px; max-height: 390px; border-radius: 22px; overflow: hidden; }
+  .hr-postava__podlaha { position: absolute; left: 12%; right: 12%; bottom: 7%; height: 16%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--orange) 22%, transparent), transparent); }
+  .hr-postava__maskot { position: absolute; inset: 0; }
+  .hr-postava__info { display: grid; gap: 0.2rem; text-align: center; justify-items: center; }
+  .hr-postava__uroven { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.6rem 0.15rem 0.2rem; border-radius: 999px; background: var(--oranzova-svetla); color: var(--orange-text); font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
+  .hr-postava__uroven b { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 999px; background: var(--orange); color: var(--na-oranzove); font-size: 0.82rem; letter-spacing: 0; }
+  .hr-postava__titul { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.1; }
+  .hr-pruh { width: 100%; height: 8px; margin: 0.3rem 0 0.1rem; border-radius: 99px; background: var(--line); overflow: hidden; }
+  .hr-pruh i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--orange), #E8B04B); transition: width 0.8s var(--ease-out); }
+  .hr-postava__body { font-size: 0.8rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hr-postava__dalsi { display: flex; align-items: center; gap: 0.55rem; margin-top: 0.35rem; padding: 0.35rem 0.8rem 0.35rem 0.35rem; border-radius: 999px; background: var(--plocha-2); border: 1px dashed var(--line-2); text-align: left; }
+  .hr-postava__dalsi img { width: 36px; height: 36px; border-radius: 50%; background: var(--cream); filter: grayscale(1) brightness(0.9) contrast(0.9); opacity: 0.75; }
+  .hr-postava__dalsi small { display: block; font-size: 0.66rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .hr-postava__dalsi b { display: block; font-size: 0.88rem; font-weight: 800; line-height: 1.2; }
+  .hr-postava__dalsi[hidden] { display: none; }
+  .hr-postava__odkaz { display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 42px; border-radius: 999px; background: var(--navy); color: var(--cream); font-size: 0.88rem; font-weight: 800; text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
+  .hr-postava__odkaz:hover { color: var(--cream); }
+  .hr-postava__odkaz:active { transform: scale(0.98); }
+  .hr-postava__odkaz span:not(:empty) { padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--orange); color: var(--na-oranzove); font-size: 0.75rem; }
+
+  /* Dlaždice her */
+  .hr-dl {
+    position: relative; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; overflow: hidden; border-radius: 24px;
+    background: var(--paper); box-shadow: var(--stin); color: var(--navy); text-decoration: none;
     transition: transform var(--stisk) var(--ease-out), box-shadow 0.25s ease;
+    height: clamp(232px, calc((100svh - var(--hlavicka-vyska, 64px) - 9rem) / 2), 330px);
   }
-  @media (hover: hover) and (pointer: fine) { .hry-vyzva:hover { transform: translateY(-3px); box-shadow: var(--stin-velky); color: var(--navy); } }
-  .hry-vyzva:active { transform: scale(0.99); }
-  .hry-vyzva__hlava { display: flex; align-items: center; gap: 0.6rem; }
-  .hry-vyzva__ikona { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--orange); color: var(--na-oranzove); }
-  .hry-vyzva > b { font-size: 1.35rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; }
-  .hry-vyzva__popis { font-size: 0.92rem; font-weight: 600; color: var(--text-2); line-height: 1.5; }
-  .hry-vyzva__ctverce { display: flex; gap: 4px; }
-  .hry-vyzva__ctverce i { flex: 1; max-width: 26px; aspect-ratio: 1; border-radius: 6px; background: var(--line); }
-  .hry-vyzva__ctverce i.s1 { background: var(--teal); } .hry-vyzva__ctverce i.s2 { background: #E0AE1C; } .hry-vyzva__ctverce i.s3 { background: var(--orange); } .hry-vyzva__ctverce i.s4 { background: var(--valka); }
-  .hry-vyzva__stav { font-size: 0.84rem; font-weight: 700; color: var(--orange-text); font-variant-numeric: tabular-nums; }
-  .hry-vyzva__stav:empty { display: none; }
-  .hry-vyzva .hry-hra__cta { margin-top: auto; }
-  .hry-seznam .hry-brzy { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; padding: 1rem 1.2rem; }
-  .hry-brzy { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.4rem; padding: 1.4rem; text-align: center; border-radius: var(--radius); border: 1.5px dashed var(--line-2); color: var(--muted); }
-  .hry-brzy b { color: var(--navy); font-size: 1.02rem; }
-  .hry-brzy__ikona { width: 48px; height: 48px; border-radius: 50%; display: grid; place-items: center; background: var(--plocha-2); color: var(--muted); margin-bottom: 0.2rem; }
-  .hry-pata { display: flex; flex-wrap: wrap; gap: 0.6rem 1.2rem; align-items: center; justify-content: space-between; }
-  .hry-pata .tlacitko { width: auto; }
-  .hry-karta-profilu__obsah { display: grid; gap: 1.1rem; }
+  @media (hover: hover) and (pointer: fine) { .hr-dl:hover { transform: translateY(-4px); box-shadow: var(--stin-velky); color: var(--navy); } }
+  .hr-dl:active { transform: scale(0.985); }
+  .hr-dl__obr { position: relative; display: block; min-height: 0; background: var(--hc); overflow: hidden; }
+  .hr-dl__obr::before { content: ''; position: absolute; inset: 0; background: url('/vrstevnice.svg') center / 220% auto no-repeat; opacity: 0.16; mix-blend-mode: screen; }
+  .hr-dl__obr::after { content: ''; position: absolute; left: 50%; top: 58%; width: 70%; aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: radial-gradient(closest-side, rgba(255, 255, 255, 0.22), transparent); }
+  .hr-dl__stav { position: absolute; z-index: 3; top: 0.7rem; left: 0.7rem; display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.22rem 0.6rem; border-radius: 999px; background: rgba(255, 255, 255, 0.92); color: #1B2A4A; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.01em; box-shadow: 0 4px 12px -6px rgba(0, 0, 0, 0.35); }
+  .hr-dl__stav:empty { display: none; }
+  .hr-dl__stav.hotovo { background: #1E9E91; color: #fff; }
+  .hr-dl__stav i { width: 7px; height: 7px; border-radius: 50%; background: #F08829; }
+  .hr-dl__vejir { position: absolute; inset: 0; z-index: 2; }
+  .hr-dl__vejir > span {
+    position: absolute; left: 50%; top: 54%; width: clamp(64px, 24%, 104px); aspect-ratio: 0.84; translate: -50% -50%; border-radius: 13px; background: #fff;
+    box-shadow: 0 14px 26px -12px rgba(0, 0, 0, 0.5); display: grid; place-items: center; transform-origin: 50% 130%; transition: transform 0.45s var(--ease-out);
+  }
+  .hr-dl__vejir > span:nth-child(1) { transform: rotate(-16deg) translateX(-30%); }
+  .hr-dl__vejir > span:nth-child(2) { transform: translateY(-6%); z-index: 2; }
+  .hr-dl__vejir > span:nth-child(3) { transform: rotate(16deg) translateX(30%); }
+  @media (hover: hover) and (pointer: fine) {
+    .hr-dl:hover .hr-dl__vejir > span:nth-child(1) { transform: rotate(-23deg) translateX(-42%); }
+    .hr-dl:hover .hr-dl__vejir > span:nth-child(2) { transform: translateY(-12%) scale(1.04); }
+    .hr-dl:hover .hr-dl__vejir > span:nth-child(3) { transform: rotate(23deg) translateX(42%); }
+  }
+  .hr-dl__slovo { font-weight: 900; font-size: clamp(0.8rem, 1.3vw, 1.05rem); letter-spacing: 0.02em; }
+  .hr-dl__ilu { background: #26375C !important; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 14px 26px -12px rgba(0, 0, 0, 0.6) !important; }
+  .hr-dl__ilu :global(svg) { width: 88%; height: auto; }
+  .hr-dl__foto { overflow: hidden; padding: 0; background: #1B2A4A !important; border: 3px solid #fff; }
+  .hr-dl__foto img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); }
+  .hr-dl__vlajka img { width: 78%; height: auto; border-radius: 3px; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.12); }
+  .hr-dl__text { display: grid; gap: 0.15rem; padding: 0.8rem 1rem 0.9rem; padding-right: 6.2rem; min-width: 0; }
+  .hr-dl__text > b { font-size: clamp(1.1rem, 1.8vw, 1.35rem); font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; }
+  .hr-dl__popis { font-size: 0.86rem; font-weight: 600; color: var(--text-2); line-height: 1.4; }
+  .hr-dl__moje { font-size: 0.76rem; font-weight: 700; color: var(--orange-text); line-height: 1.35; }
+  .hr-dl__moje:empty { display: none; }
+  .hr-dl__hrat { position: absolute; right: 0.9rem; bottom: 0.95rem; display: inline-flex; align-items: center; gap: 0.35rem; height: 40px; padding: 0 1rem; border-radius: 999px; background: var(--orange); color: var(--na-oranzove); font-weight: 800; font-size: 0.92rem; box-shadow: 0 8px 18px -10px rgba(240, 136, 41, 0.9); }
+
+  /* Tablet a mobil: maskot jako kompaktní lišta nad mřížkou */
+  @media (max-width: 860px) {
+    .hr { grid-template-columns: minmax(0, 1fr); align-content: start; min-height: 0; gap: 0.8rem; padding-top: 0.6rem; }
+    .hr-hry { order: 2; gap: 0.6rem; }
+    .hr-hlava { display: none; }
+    .hr-postava { display: grid; grid-template-columns: 92px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 0.85rem; row-gap: 0.5rem; padding: 0.5rem 0.9rem 0.75rem 0.5rem; border-radius: 22px; align-items: center; }
+    .hr-postava__scena { grid-row: 1 / 3; min-height: 0; height: 128px; max-height: none; border-radius: 16px; overflow: visible; }
+    .hr-postava__info { text-align: left; justify-items: start; gap: 0.1rem; }
+    .hr-postava__titul { font-size: 1.25rem; }
+    .hr-postava__dalsi { display: none; }
+    .hr-postava__odkaz { min-height: 34px; font-size: 0.8rem; justify-self: start; padding: 0 0.9rem; background: var(--plocha-2); color: var(--navy); box-shadow: inset 0 0 0 1px var(--line); }
+    .hr-postava__odkaz:hover { color: var(--navy); }
+    .hr-mrizka { gap: 0.65rem; }
+    .hr-dl { height: auto; aspect-ratio: auto; grid-template-rows: 112px auto; border-radius: 20px; }
+    .hr-dl__text { padding: 0.6rem 0.75rem 0.7rem; padding-right: 0.75rem; }
+    .hr-dl__text > b { font-size: 1.02rem; }
+    .hr-dl__popis { font-size: 0.76rem; line-height: 1.35; }
+    .hr-dl__moje { font-size: 0.7rem; }
+    .hr-dl__hrat { display: none; }
+    .hr-dl__stav { top: 0.5rem; left: 0.5rem; font-size: 0.66rem; padding: 0.18rem 0.5rem; }
+    .hr-dl__vejir > span { width: 25%; border-radius: 9px; }
+    .hr-dl__slovo { font-size: 0.62rem; }
+  }
+
+  /* ---------- Profil, žebříček ---------- */
+  .hr-sekce { display: grid; gap: 1rem; padding-block: clamp(1.6rem, 4vh, 2.6rem) 0; }
+  .hr-sekce--pata { padding-bottom: 2rem; }
+  .hr-sekce__hlava { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.8rem 1.5rem; }
+  .hr-sekce h2 { font-size: clamp(1.45rem, 2.6vw, 1.9rem); line-height: 1.1; }
+  .hr-h3 { font-size: 1.2rem !important; }
+  .hr-ucet { min-width: min(100%, 360px); }
+  .hr-cisla { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
+  .hr-cisla :global(div) { padding: 0.8rem 0.95rem; border-radius: 18px; background: var(--paper); box-shadow: var(--stin-maly); min-width: 0; }
+  .hr-cisla :global(b) { display: block; font-size: 1.45rem; font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+  .hr-cisla :global(small) { display: block; font-size: 0.74rem; font-weight: 700; color: var(--muted); line-height: 1.3; }
+  @media (max-width: 560px) { .hr-cisla { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+  .hr-zalozky { display: inline-flex; gap: 0.25rem; padding: 0.3rem; border-radius: 999px; background: var(--plocha-2); box-shadow: inset 0 0 0 1px var(--line-jemna); width: fit-content; max-width: 100%; overflow-x: auto; }
+  .hr-zalozky button { display: inline-flex; align-items: center; gap: 0.35rem; min-height: 40px; padding: 0 1.05rem; border: 0; border-radius: 999px; background: transparent; color: var(--muted); font: inherit; font-weight: 800; font-size: 0.9rem; cursor: pointer; white-space: nowrap; transition: background 0.2s, color 0.2s; }
+  .hr-zalozky button[aria-selected='true'] { background: var(--paper); color: var(--navy); box-shadow: var(--stin-maly); }
+  .hr-zalozky button span:not(:empty) { padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--line); font-size: 0.74rem; color: var(--navy); }
+  .hr-panel__uvod { margin-bottom: 0.7rem; }
+
+  .hr-odznaky { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0.7rem; }
+  .hr-odznak { position: relative; display: grid; justify-items: center; gap: 0.25rem; padding: 1rem 0.8rem 0.9rem; border-radius: 20px; background: var(--paper); box-shadow: var(--stin-maly); text-align: center; }
+  .hr-odznak__kruh { position: relative; width: 66px; height: 66px; margin-bottom: 0.3rem; border-radius: 50%; display: grid; place-items: center; background: var(--line); color: var(--muted); }
+  .hr-odznak__kruh::before { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: conic-gradient(var(--ob) calc(var(--p, 0) * 1turn), transparent 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
+  .hr-odznak b { font-size: 0.9rem; font-weight: 900; line-height: 1.2; }
+  .hr-odznak small { font-size: 0.74rem; font-weight: 600; color: var(--muted); line-height: 1.35; }
+  .hr-odznak__pruh { display: none; }
+  .hr-odznak.ziskan .hr-odznak__kruh { color: #fff; background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--ob) 70%, #fff), var(--ob) 62%, color-mix(in srgb, var(--ob) 75%, #000)); box-shadow: 0 10px 20px -10px var(--ob), inset 0 -3px 0 rgba(0, 0, 0, 0.15), inset 0 2px 0 rgba(255, 255, 255, 0.35); }
+  .hr-odznak.ziskan .hr-odznak__kruh::before { display: none; }
+  .hr-odznak.ziskan::after { content: '✓'; position: absolute; top: 0.6rem; right: 0.7rem; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; background: var(--teal); color: #fff; font-size: 0.7rem; font-weight: 900; }
+  @media (max-width: 560px) {
+    .hr-odznaky { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+    .hr-odznak { padding: 0.75rem 0.4rem 0.7rem; border-radius: 16px; }
+    .hr-odznak__kruh { width: 50px; height: 50px; }
+    .hr-odznak__kruh :global(svg) { width: 22px; height: 22px; }
+    .hr-odznak b { font-size: 0.74rem; }
+    .hr-odznak small { font-size: 0.64rem; }
+    .hr-odznak.ziskan::after { top: 0.4rem; right: 0.4rem; width: 17px; height: 17px; font-size: 0.6rem; }
+    .hr-zalozky button { padding: 0 0.8rem; font-size: 0.84rem; }
+    .hr-vybava { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+    .hr-vec b { font-size: 0.74rem; }
+  }
+  .hr-odznak.nove { animation: hr-nove 1s 0.3s var(--ease-out) both; }
+  @keyframes hr-nove { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); } 100% { transform: none; opacity: 1; } }
+  .hr-odznak:not(.ziskan) small[data-prog] { color: var(--orange-text); }
+
+  .hr-vybava { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 0.7rem; }
+  .hr-vec { position: relative; display: grid; justify-items: center; gap: 0.1rem; padding: 0.5rem 0.5rem 0.8rem; border-radius: 20px; background: var(--paper); box-shadow: var(--stin-maly); text-align: center; }
+  .hr-vec__obr { width: 100%; aspect-ratio: 3 / 4; border-radius: 14px; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--paper) 70%, #FFE8C8), var(--plocha-2)); overflow: hidden; }
+  .hr-vec__obr img { width: 100%; height: 100%; object-fit: contain; }
+  .hr-vec__u { margin-top: 0.4rem; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .hr-vec b { font-size: 0.86rem; font-weight: 800; line-height: 1.2; }
+  .hr-vec.zamceno .hr-vec__obr img { filter: brightness(0) opacity(0.14); }
+  .hr-vec.zamceno b { color: var(--muted); }
+  .hr-vec.zamceno::after { content: ''; position: absolute; top: 0.9rem; right: 0.9rem; width: 26px; height: 26px; border-radius: 50%; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237A8296' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / 15px no-repeat; box-shadow: var(--stin-maly); }
+  .hr-vec.ted { box-shadow: 0 0 0 2.5px var(--orange), var(--stin); }
+  .hr-vec.ted .hr-vec__u { color: var(--orange-text); }
+
+  .hr-sbirky { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.8rem; }
+  .hr-sbirky :global(.hr-sb) { display: grid; gap: 0.45rem; padding: 1rem 1.1rem 1.1rem; border-radius: 20px; background: var(--paper); box-shadow: var(--stin-maly); color: var(--navy); text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
+  .hr-sbirky :global(.hr-sb:hover) { color: var(--navy); }
+  .hr-sbirky :global(.hr-sb:active) { transform: scale(0.985); }
+  .hr-sbirky :global(.hr-sb__hlava) { display: flex; align-items: center; justify-content: space-between; gap: 0.6rem; }
+  .hr-sbirky :global(.hr-sb__hlava b) { font-size: 1rem; font-weight: 900; }
+  .hr-sbirky :global(.hr-sb__cislo) { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+  .hr-sbirky :global(.hr-sb__cislo small) { font-size: 0.85rem; color: var(--muted); }
+  .hr-sbirky :global(.hr-sb__mozaika) { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 3px; min-height: 40px; }
+  .hr-sbirky :global(.hr-sb__mozaika img), .hr-sbirky :global(.hr-sb__mozaika i) { width: 100%; aspect-ratio: 4 / 3; border-radius: 2px; object-fit: cover; background: var(--line); }
+  .hr-sbirky :global(.hr-sb__popis) { font-size: 0.8rem; font-weight: 600; color: var(--muted); line-height: 1.4; }
+  .hr-sbirky :global(.hr-sb__ikona) { width: 42px; height: 42px; border-radius: 14px; display: grid; place-items: center; color: #fff; }
+
+  /* Žebříček: stupně vítězů a tabulka */
+  .hr-podium { list-style: none; margin: 0.3rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 0.7rem; max-width: 620px; width: 100%; justify-self: center; }
+  .hr-podium:empty { display: none; }
+  .hr-podium :global(li) { display: grid; justify-items: center; gap: 0.25rem; text-align: center; min-width: 0; }
+  .hr-podium :global(.hr-pod__obr) { position: relative; width: clamp(64px, 14vw, 96px); aspect-ratio: 1; border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 4px var(--pm), var(--stin); overflow: hidden; }
+  .hr-podium :global(.hr-pod__obr img) { width: 100%; height: 100%; object-fit: cover; }
+  .hr-podium :global(.hr-pod__jmeno) { max-width: 100%; font-weight: 900; font-size: 0.95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hr-podium :global(.hr-pod__body) { font-size: 0.8rem; font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hr-podium :global(.hr-pod__stupen) { width: 100%; display: grid; place-items: center; border-radius: 16px 16px 6px 6px; background: linear-gradient(180deg, var(--pm), color-mix(in srgb, var(--pm) 70%, #000)); color: #fff; font-size: 1.5rem; font-weight: 900; box-shadow: inset 0 2px 0 rgba(255, 255, 255, 0.35); }
+  .hr-podium :global(li.p1) { --pm: #E3A933; order: 2; }
+  .hr-podium :global(li.p2) { --pm: #8E9AAE; order: 1; }
+  .hr-podium :global(li.p3) { --pm: #B87745; order: 3; }
+  .hr-podium :global(li.p1 .hr-pod__stupen) { height: 92px; }
+  .hr-podium :global(li.p2 .hr-pod__stupen) { height: 66px; }
+  .hr-podium :global(li.p3 .hr-pod__stupen) { height: 48px; }
+  .hr-podium :global(li.ja .hr-pod__jmeno) { color: var(--orange-text); }
+
+  .hr-tabulka-obal { border-radius: 20px; background: var(--paper); box-shadow: var(--stin-maly); overflow: hidden; }
+  .hr-tabulka { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  .hr-tabulka th { padding: 0.7rem 1rem; text-align: left; font-size: 0.7rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); background: var(--plocha-2); }
+  .hr-tabulka th:first-child, .hr-tabulka :global(td:first-child) { width: 3.5rem; text-align: center; }
+  .hr-tabulka th:last-child, .hr-tabulka :global(td:last-child) { text-align: right; }
+  .hr-tabulka :global(td) { padding: 0.6rem 1rem; border-top: 1px solid var(--line-jemna); font-weight: 700; vertical-align: middle; }
+  .hr-tabulka :global(.hr-t__misto) { display: inline-grid; place-items: center; min-width: 30px; height: 30px; border-radius: 999px; background: var(--plocha-2); font-weight: 900; font-size: 0.86rem; }
+  .hr-tabulka :global(.hr-t__hrac) { display: flex; align-items: center; gap: 0.65rem; min-width: 0; }
+  .hr-tabulka :global(.hr-t__hrac img) { width: 38px; height: 38px; flex: none; border-radius: 50%; background: var(--plocha-2); object-fit: cover; }
+  .hr-tabulka :global(.hr-t__hrac span) { font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hr-tabulka :global(.hr-t__ty) { margin-left: 0.4rem; padding: 0.05rem 0.45rem; border-radius: 999px; background: var(--orange); color: var(--na-oranzove); font-size: 0.68rem; font-weight: 900; text-transform: uppercase; }
+  .hr-tabulka :global(.hr-t__uroven) { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.85rem; color: var(--text-2); white-space: nowrap; }
+  .hr-tabulka :global(.hr-t__uroven b) { display: inline-grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 999px; background: var(--navy); color: var(--cream); font-size: 0.76rem; }
+  .hr-tabulka :global(.hr-t__body) { font-weight: 900; font-size: 1.02rem; }
+  .hr-tabulka :global(tr.ja td) { background: color-mix(in srgb, var(--orange) 10%, var(--paper)); }
+  .hr-tabulka :global(tr.mezera td) { text-align: center !important; color: var(--muted); letter-spacing: 0.3em; padding: 0.3rem; }
+  @media (max-width: 560px) {
+    .hr-tabulka th:nth-child(3), .hr-tabulka :global(td:nth-child(3)) { display: none; }
+    .hr-tabulka th, .hr-tabulka :global(td) { padding-inline: 0.6rem; }
+  }
+  .hr-dalsi { justify-self: center; width: auto; }
+
+  .hr-toast { position: fixed; left: 50%; bottom: calc(1.2rem + var(--spodni-lista, 0px)); z-index: 80; translate: -50% 0; display: flex; align-items: center; gap: 0.7rem; padding: 0.6rem 1.1rem 0.6rem 0.6rem; border-radius: 999px; background: var(--navy); color: var(--cream); box-shadow: var(--stin-velky); font-weight: 800; font-size: 0.92rem; animation: hr-toast 0.5s var(--ease-out); }
+  .hr-toast :global(img) { width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--cream); object-fit: cover; }
+  .hr-toast :global(svg) { flex: none; }
+  @keyframes hr-toast { from { opacity: 0; translate: -50% 20px; } }
+  @media (max-width: 760px) {
+    .hr-toast { left: 1rem; right: 1rem; translate: none; bottom: calc(96px + env(safe-area-inset-bottom)); border-radius: 20px; font-size: 0.86rem; line-height: 1.35; }
+    @keyframes hr-toast { from { opacity: 0; transform: translateY(20px); } }
+  }
+  @media (max-width: 560px) {
+    .hr-vybava { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
+    .hr-vec { padding: 0.35rem 0.35rem 0.6rem; border-radius: 16px; }
+    .hr-vec__u { font-size: 0.6rem; }
+    .hr-vec.zamceno::after { top: 0.6rem; right: 0.6rem; width: 22px; height: 22px; background-size: 12px; }
+  }
 </style>
 
 <script>
   import { nactiProfil, uroven, sinSlavy, smazProfil, cislo, sklonuj } from '../../lib/hry';
-  import { dnes, cisloVyzvy, vysledekDne, rozehrana, statistiky, doPulnoci, odpocet, MAX_BODU } from '../../lib/vyzva';
-  import { HRY } from '../../data/hry';
-  import { t } from '../../lib/jazyk';
+  import { dnes, cisloVyzvy, vysledekDne, rozehrana, statistiky } from '../../lib/vyzva';
+  import { t, odkaz } from '../../lib/jazyk';
   import { vysledekTop5, cisloHry, pocetRazitek } from '../../lib/top5';
   import { sadaDne, vysledekSady } from '../../lib/kdeakdy-stav';
   import { dnesniCislo, vysledekSpojek, serieSpojek } from '../../lib/spojky-stav';
   import { spustUcet, stavUctu, naZmenuUctu, nactiZebricek, type RadekZebricku } from '../../lib/ucet';
   import { vlozUcet, otevriPrihlaseni, otevriZebricek } from '../../lib/ucet-panel';
+  import { stavOdznaku, noveOdznaky, ikonaOdznaku } from '../../lib/odznaky';
+  import { obrazekMaskota, vecUrovne, MAX_UROVEN } from '../../lib/maskot-data';
+  import { osadMaskota } from '../../lib/maskot-misto';
+  import type { Maskot } from '../../lib/maskot';
 
   const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
+  const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
   const VSECH_STATU = 197;
+  const bodu = (n: number) => `${cislo(n)} ${sklonuj(n, 'bod', 'body', 'bodů', 'point', 'points')}`;
+  const uMaskota = (n: number) => Math.min(MAX_UROVEN, n);
 
+  /* ---------- Maskot ---------- */
+  let maskot: Maskot | null = null;
+  const prvni = nactiProfil();
+  osadMaskota($('[data-maskot]'), { uroven: uMaskota(uroven(prvni.skore).cislo), uvitani: true, natoceni: 0.3 }).then((m) => {
+    maskot = m;
+    oslavy();
+  });
+
+  let toastCas: ReturnType<typeof setTimeout> | undefined;
+  function toast(html: string, ms = 4200) {
+    const el = $('[data-toast]');
+    el.innerHTML = html;
+    el.hidden = false;
+    el.style.animation = 'none'; void el.offsetWidth; el.style.animation = '';
+    clearTimeout(toastCas);
+    toastCas = setTimeout(() => (el.hidden = true), ms);
+  }
+
+  // Nová úroveň nebo nový odznak od poslední návštěvy: maskot oslaví a ukáže se, co přibylo
+  function oslavy() {
+    const p = nactiProfil(), u = uroven(p.skore);
+    let posledni = 1;
+    try { posledni = Number(localStorage.getItem('hry_maskot_uroven') || '0') || 0; } catch {}
+    try { localStorage.setItem('hry_maskot_uroven', String(u.cislo)); } catch {}
+    const nove = noveOdznaky(p);
+    if (posledni && u.cislo > posledni) {
+      setTimeout(() => {
+        maskot?.akce('levelup');
+        toast(`<img src="${obrazekMaskota(uMaskota(u.cislo), 'portret')}" alt="">${t('Nová úroveň', 'New level')}: ${esc(u.nazev)}${u.cislo <= MAX_UROVEN ? ` · ${t('nová výbava', 'new gear')}: ${esc(vecUrovne(u.cislo))}` : ''}`);
+      }, 900);
+    } else if (nove.length && posledni) {
+      setTimeout(() => {
+        maskot?.akce('radost');
+        toast(`<span style="display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:${nove[0].barva};color:#fff">${ikonaOdznaku(nove[0], 22)}</span>${t('Nový odznak', 'New badge')}: ${esc(nove[0].nazevT)}`);
+      }, 900);
+    }
+    nove.forEach((o) => document.querySelector(`[data-odznak="${o.id}"]`)?.classList.add('nove'));
+  }
+
+  /* ---------- Úroveň, dlaždice, profil ---------- */
   function vykresli() {
     const p = nactiProfil(), u = uroven(p.skore);
-    const objev = (p.objev.vlajky ?? []).length;
-    const usp = p.odpovedi ? Math.round((p.spravne / p.odpovedi) * 100) + t(' %', '%') : '–';
-    const box = document.querySelector<HTMLElement>('[data-profil]')!;
     const prazdny = p.skore === 0 && p.her === 0;
-    box.innerHTML = `<div class="hry-profil">
-        <span class="hry-uroven" style="--p:${u.podil.toFixed(3)}"><b>${u.cislo}</b></span>
-        <span class="hry-profil__text"><b>${esc(u.nazev)}</b><small>${prazdny ? t('Zatím žádné body. Začni třeba Vlajkami světa.', 'No points yet. Start with World Flags, for example.') : `${t('Úroveň', 'Level')} ${u.cislo} · ${t('další za', 'next in')} ${cislo(u.chybi)} ${sklonuj(u.chybi, 'bod', 'body', 'bodů', 'point', 'points')}`}</small><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></span>
-        <span class="hry-profil__cislo"><b>${cislo(p.skore)}</b><small>${sklonuj(p.skore, 'bod', 'body', 'bodů', 'point', 'points')} ${t('celkem', 'in total')}</small></span>
-      </div>
-      ${prazdny ? '' : `<div class="hry-cisla">
-        <div><b>${p.her}</b><small>${sklonuj(p.her, 'odehraná hra', 'odehrané hry', 'odehraných her', 'game played', 'games played')}</small></div>
-        <div><b>${usp}</b><small>${t('správných odpovědí', 'correct answers')}</small></div>
-        <div><b>${objev}</b><small>${sklonuj(objev, 'objevený stát', 'objevené státy', 'objevených států', 'country discovered', 'countries discovered')} ${t('z', 'of')} ${VSECH_STATU}</small></div>
-        <div><b>${p.den.serie}</b><small>${sklonuj(p.den.serie, 'den', 'dny', 'dní', 'day', 'days')} ${t('v řadě, nejvíc', 'in a row, best')} ${p.den.nejdelsi}</small></div>
-      </div>`}`;
-
-    for (const h of HRY) {
-      const el = document.querySelector<HTMLElement>(`[data-hra-stav="${h.id}"]`); if (!el) continue;
-      const c = p.hry[h.id] ?? {};
-      const casti: string[] = [];
-      if (h.id === 'vlajky') {
-        if (c.rekord) casti.push(t(`rekord bleskovky ${c.rekord}`, `blitz record ${c.rekord}`));
-        if (objev) casti.push(t(`objeveno ${objev} z ${VSECH_STATU} států`, `${objev} of ${VSECH_STATU} countries discovered`));
-      }
-      if (h.id === 'kdeakdy') {
-        const v = vysledekSady(sadaDne(dnes()).od), mista = (p.objev.kdeakdy ?? []).length;
-        casti.push(v ? `aktuální sada: ${cislo(v.b)} b.` : 'nová sada fotek čeká');
-        if (mista) casti.push(`${mista} ${sklonuj(mista, 'místo', 'místa', 'míst')} v albu`);
-      }
-      if (h.id === 'spojky') {
-        const c = dnesniCislo(), v = vysledekSpojek(c), ser = serieSpojek();
-        casti.push(v ? `dnešní hádanka #${c}: ${v.ok ? 'vyřešeno' : 'nevyřešeno'}, ${cislo(v.b)} b.` : `dnešní hádanka #${c} čeká`);
-        if (ser > 1) casti.push(`${ser} ${sklonuj(ser, 'den', 'dny', 'dní')} v řadě`);
-      }
-      if (h.id === 'top5') {
-        const v = vysledekTop5(dnes()), raz = (p.objev.top5 ?? []).length;
-        casti.push(v ? t(`dnešní hra #${cisloHry(dnes())}: ${cislo(v.b)} b.`, `today's game #${cisloHry(dnes())}: ${cislo(v.b)} pts`) : t(`dnešní hra #${cisloHry(dnes())} čeká`, `today's game #${cisloHry(dnes())} is waiting`));
-        if (raz) casti.push(t(`${raz} z ${pocetRazitek()} razítek`, `${raz} of ${pocetRazitek()} stamps`));
-      }
-      el.textContent = casti.length ? t('Tvoje: ', 'Yours: ') + casti.join(' · ') : '';
+    $('[data-u-cislo]').textContent = String(u.cislo);
+    $('[data-u-nazev]').textContent = u.nazev;
+    $('[data-u-pruh]').style.width = (u.podil * 100).toFixed(1) + '%';
+    $('[data-u-body]').textContent = prazdny
+      ? t('Zatím žádné body. Vyber si hru.', 'No points yet. Pick a game.')
+      : `${bodu(p.skore)} · ${t('další úroveň za', 'next level in')} ${cislo(u.chybi)}`;
+    const dalsi = $('[data-u-dalsi]');
+    dalsi.hidden = u.cislo >= MAX_UROVEN;
+    if (u.cislo < MAX_UROVEN) {
+      $<HTMLImageElement>('[data-u-dalsi-obr]').src = obrazekMaskota(u.cislo + 1, 'portret');
+      $('[data-u-dalsi-vec]').textContent = vecUrovne(u.cislo + 1);
     }
+    maskot?.uroven(uMaskota(u.cislo));
 
+    // Stav dneška a moje čísla na dlaždicích
+    const objev = (p.objev.vlajky ?? []).length;
+    const stav: Record<string, { s: string; hotovo?: boolean; moje: string[] }> = {};
+    {
+      const c = dnesniCislo(), v = vysledekSpojek(c), ser = serieSpojek();
+      stav.spojky = { s: v ? (v.ok ? t('Vyřešeno', 'Solved') : t('Dohráno', 'Played')) : `${t('Dnes', 'Today')} #${c}`, hotovo: !!v, moje: [] };
+      if (v) stav.spojky.moje.push(bodu(v.b));
+      if (ser > 1) stav.spojky.moje.push(`${ser} ${sklonuj(ser, 'den', 'dny', 'dní', 'day', 'days')} ${t('v řadě', 'in a row')}`);
+    }
+    {
+      const v = vysledekTop5(dnes()), raz = (p.objev.top5 ?? []).length;
+      stav.top5 = { s: v ? t('Dohráno', 'Played') : `${t('Dnes', 'Today')} #${cisloHry(dnes())}`, hotovo: !!v, moje: [] };
+      if (v) stav.top5.moje.push(bodu(v.b));
+      if (raz) stav.top5.moje.push(t(`${raz} z ${pocetRazitek()} razítek`, `${raz} of ${pocetRazitek()} stamps`));
+    }
+    {
+      const v = vysledekSady(sadaDne(dnes()).od), mista = (p.objev.kdeakdy ?? []).length;
+      stav.kdeakdy = { s: v ? t('Sada dohraná', 'Set played') : t('Nová sada', 'New set'), hotovo: !!v, moje: [] };
+      if (v) stav.kdeakdy.moje.push(bodu(v.b));
+      if (mista) stav.kdeakdy.moje.push(`${mista} ${sklonuj(mista, 'místo', 'místa', 'míst', 'place', 'places')} ${t('v albu', 'in the album')}`);
+    }
+    {
+      const d = dnes(), v = vysledekDne(d), r = rozehrana(d), c = p.hry.vlajky ?? {};
+      stav.vlajky = { s: v ? t(`Výzva #${cisloVyzvy(d)} splněna`, `Challenge #${cisloVyzvy(d)} done`) : r ? t('Výzva rozehraná', 'Challenge in progress') : `${t('Výzva', 'Challenge')} #${cisloVyzvy(d)}`, hotovo: !!v, moje: [] };
+      if (c.rekord) stav.vlajky.moje.push(t(`rekord bleskovky ${c.rekord}`, `blitz record ${c.rekord}`));
+      if (objev) stav.vlajky.moje.push(t(`${objev} z ${VSECH_STATU} států`, `${objev} of ${VSECH_STATU} countries`));
+      const st = statistiky();
+      if (!c.rekord && st.serie > 1) stav.vlajky.moje.push(`${st.serie} ${sklonuj(st.serie, 'den', 'dny', 'dní', 'day', 'days')} ${t('výzev v řadě', 'challenges in a row')}`);
+    }
+    document.querySelectorAll<HTMLElement>('[data-dl]').forEach((el) => {
+      const s = stav[el.dataset.dl!]; if (!s) return;
+      const st = $('[data-dl-stav]', el);
+      st.innerHTML = s.hotovo ? `✓ ${esc(s.s)}` : `<i></i>${esc(s.s)}`;
+      st.classList.toggle('hotovo', !!s.hotovo);
+      $('[data-dl-moje]', el).textContent = s.moje.length ? t('Tvoje: ', 'Yours: ') + s.moje.join(' · ') : '';
+    });
+
+    // Čísla profilu
+    const usp = p.odpovedi ? Math.round((p.spravne / p.odpovedi) * 100) + t(' %', '%') : '–';
+    $('[data-cisla]').innerHTML = `
+      <div><b>${cislo(p.skore)}</b><small>${sklonuj(p.skore, 'bod', 'body', 'bodů', 'point', 'points')} ${t('celkem', 'in total')}</small></div>
+      <div><b>${p.her}</b><small>${sklonuj(p.her, 'odehraná hra', 'odehrané hry', 'odehraných her', 'game played', 'games played')}</small></div>
+      <div><b>${usp}</b><small>${t('správných odpovědí', 'correct answers')}</small></div>
+      <div><b>${p.den.serie}</b><small>${sklonuj(p.den.serie, 'den', 'dny', 'dní', 'day', 'days')} ${t('v řadě, nejvíc', 'in a row, best')} ${p.den.nejdelsi}</small></div>`;
+
+    // Odznaky
+    const odz = stavOdznaku(p), ziskane = odz.filter((o) => o.ziskan).length;
+    odz.forEach((o) => {
+      const el = document.querySelector<HTMLElement>(`[data-odznak="${o.id}"]`); if (!el) return;
+      el.classList.toggle('ziskan', o.ziskan);
+      el.style.setProperty('--p', String(o.hodnota / o.cil));
+      const sm = $('small', el);
+      if (o.ziskan) { sm.textContent = o.popisT; sm.removeAttribute('data-prog'); }
+      else if (o.hodnota > 0) { sm.textContent = `${o.popisT} ${cislo(o.hodnota)} / ${cislo(o.cil)}`; sm.setAttribute('data-prog', ''); }
+      else { sm.textContent = o.popisT; sm.removeAttribute('data-prog'); }
+    });
+    $('[data-zal-pocet="odznaky"]').textContent = `${ziskane}/${odz.length}`;
+    const pocetOdkaz = $('[data-u-odznaky]');
+    pocetOdkaz.textContent = ziskane ? String(ziskane) : '';
+
+    // Výbava
+    document.querySelectorAll<HTMLElement>('[data-vec]').forEach((el) => {
+      const n = Number(el.dataset.vec);
+      el.classList.toggle('zamceno', n > u.cislo);
+      el.classList.toggle('ted', n === Math.min(u.cislo, MAX_UROVEN));
+    });
+    $('[data-zal-pocet="vybava"]').textContent = `${Math.min(u.cislo, MAX_UROVEN)}/${MAX_UROVEN}`;
+
+    // Sbírky
+    const raz = (p.objev.top5 ?? []).length, mista = (p.objev.kdeakdy ?? []).length, sp = p.hry.spojky ?? {};
+    const karta = (href: string, barva: string, nazev: string, hodnota: string, popis: string, obsah = '') => `<a class="hr-sb" href="${odkaz(href)}"><span class="hr-sb__hlava"><b>${nazev}</b><span class="hr-sb__cislo">${hodnota}</span></span>${obsah}<span class="hr-pruh" style="margin:0"><i style="width:${barva}"></i></span><span class="hr-sb__popis">${popis}</span></a>`;
+    const podil = (a: number, b: number) => `${Math.min(100, (a / Math.max(1, b)) * 100).toFixed(1)}%`;
+    $('[data-sbirky]').innerHTML = [
+      karta('/hry/vlajky-sveta/', podil(objev, VSECH_STATU), t('Vlajky světa', 'World Flags'), `${objev}<small>/${VSECH_STATU}</small>`, t('Objevené státy. Každý správně uhodnutý stát se sem zapíše.', 'Countries discovered. Every country you get right is added here.'), `<span class="hr-sb__mozaika" data-mozaika></span>`),
+      karta('/hry/petiboj/', podil(raz, pocetRazitek()), t('Datový pas', 'Data passport'), `${raz}<small>/${pocetRazitek()}</small>`, t('Razítka států a krajů z Pětiboje.', 'Stamps of countries and regions from Pětiboj.')),
+      karta('/hry/kde-a-kdy/', podil(mista, 40), t('Album míst', 'Album of places'), `${mista}`, t('Fotky, u kterých ses trefil na pár desítek kilometrů.', 'Photos you placed within a few dozen kilometres.')),
+      karta('/hry/spojky/', podil(sp.vyhry ?? 0, sp.hry ?? 1), t('Vyřešené Spojky', 'Solved Spojky'), `${sp.vyhry ?? 0}<small>/${sp.hry ?? 0}</small>`, `${t('Nejdelší série dní ve všech hrách', 'Longest daily streak across all games')}: ${p.den.nejdelsi}`),
+    ].join('');
+    mozaika(p.objev.vlajky ?? []);
+
+    // Síň slávy deskové hry
     const sin = sinSlavy(p);
-    const obal = document.querySelector<HTMLElement>('[data-sin-obal]')!;
-    obal.hidden = !sin.length;
-    document.querySelector<HTMLElement>('[data-sin]')!.innerHTML = sin.slice(0, 10).map((s, i) => `<div class="hry-sin__radek"><span class="hry-sin__misto">${i + 1}.</span><span class="hry-sin__jmeno">${esc(s.jmeno)}<small>${s.hry} ${sklonuj(s.hry, 'hra', 'hry', 'her', 'game', 'games')} · ${cislo(s.body)} ${sklonuj(s.body, 'bod', 'body', 'bodů', 'point', 'points')} · ${s.tahu ? Math.round((s.spravne / s.tahu) * 100) : 0}${t(' % správně', '% correct')}</small></span><span class="hry-sin__cislo"><b>${s.vyhry}</b><small>${sklonuj(s.vyhry, 'výhra', 'výhry', 'výher', 'win', 'wins')}</small></span></div>`).join('');
-    document.querySelector<HTMLElement>('[data-smazat]')!.hidden = prazdny && !sin.length;
+    $('[data-sin-obal]').hidden = !sin.length;
+    $('[data-sin]').innerHTML = sin.slice(0, 10).map((s, i) => `<div class="hry-sin__radek"><span class="hry-sin__misto">${i + 1}.</span><span class="hry-sin__jmeno">${esc(s.jmeno)}<small>${s.hry} ${sklonuj(s.hry, 'hra', 'hry', 'her', 'game', 'games')} · ${bodu(s.body)} · ${s.tahu ? Math.round((s.spravne / s.tahu) * 100) : 0}${t(' % správně', '% correct')}</small></span><span class="hry-sin__cislo"><b>${s.vyhry}</b><small>${sklonuj(s.vyhry, 'výhra', 'výhry', 'výher', 'win', 'wins')}</small></span></div>`).join('');
+    $('[data-smazat]').hidden = prazdny && !sin.length;
   }
 
-  // Karta denní výzvy: číslo, stav dneška a odpočet do další
-  function vyzva() {
-    const d = dnes(), v = vysledekDne(d), r = rozehrana(d), st = statistiky();
-    document.querySelector<HTMLElement>('[data-vyzva-titul]')!.textContent = `${t('Denní výzva', 'Daily challenge')} #${cisloVyzvy(d)}`;
-    document.querySelectorAll<HTMLElement>('[data-vyzva-ctverce] i').forEach((el, i) => (el.className = v ? 's' + v.v[i] : ''));
-    const serie = st.serie > 1 ? ` · ${st.serie} ${sklonuj(st.serie, 'den', 'dny', 'dní', 'day', 'days')} ${t('v řadě', 'in a row')}` : '';
-    document.querySelector<HTMLElement>('[data-vyzva-stav]')!.textContent = v
-      ? t(`Splněno: ${v.b} z ${MAX_BODU} bodů${serie} · další za ${odpocet(doPulnoci())}`, `Done: ${v.b} of ${MAX_BODU} points${serie} · next in ${odpocet(doPulnoci())}`)
-      : r ? t(`Rozehráno, dohraj do půlnoci${serie}`, `In progress, finish by midnight${serie}`) : t(`Dnes ještě nehráno${serie}`, `Not played today yet${serie}`);
-    const cta = document.querySelector<HTMLElement>('[data-vyzva-cta]')!;
-    cta.firstChild!.textContent = v ? t('Zobrazit výsledek ', 'Show result ') : r ? t('Pokračovat ', 'Continue ') : t('Hrát výzvu ', 'Play the challenge ');
+  // Mozaika objevených vlajek (posledních 30), kódy států převádí data hry
+  let kody: Record<string, string> | null = null;
+  async function mozaika(objev: string[]) {
+    const el = document.querySelector<HTMLElement>('[data-mozaika]'); if (!el) return;
+    const posl = objev.slice(-30);
+    if (posl.length && !kody) {
+      try { const d = await (await fetch('/data/hra-vlajky.json')).json(); kody = Object.fromEntries(d.zeme.map((z: any) => [z.c, String(z.a2).toLowerCase()])); } catch { kody = {}; }
+    }
+    el.innerHTML = Array.from({ length: 30 }, (_, i) => { const c = posl[i], a2 = c && kody?.[c]; return a2 ? `<img src="/vlajky/${a2}.svg" alt="" loading="lazy">` : '<i></i>'; }).join('');
   }
-  vyzva();
-  setInterval(vyzva, 1000);
-  addEventListener('pageshow', vyzva);
+
+  // Záložky profilu
+  const zalozky = document.querySelectorAll<HTMLButtonElement>('[data-zal]');
+  zalozky.forEach((b) => b.addEventListener('click', () => {
+    zalozky.forEach((x) => x.setAttribute('aria-selected', String(x === b)));
+    document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.zal));
+  }));
 
   document.querySelector('[data-smazat]')?.addEventListener('click', () => {
     const ucet = stavUctu().prihlasen ? t(' Smaže se i v tvém účtu.', ' It is also deleted from your account.') : '';
     if (confirm(t('Smazat celkové skóre, úroveň, rekordy a síň slávy ve všech hrách? Vrátit to nejde.', 'Delete your total score, level, records and hall of fame in all games? It cannot be undone.') + ucet)) { smazProfil(); vykresli(); }
   });
 
-  // Účet: řádek pod skóre a texty o tom, kde se skóre ukládá
+  /* ---------- Účet ---------- */
   function textyUctu() {
     const s = stavUctu();
     if (!s.zapnuto) return;
-    document.querySelector<HTMLElement>('[data-sin-plati]')!.textContent = s.prihlasen ? t('Platí pro tvůj účet.', 'Applies to your account.') : t('Platí pro tohle zařízení.', 'Applies to this device.');
-    document.querySelector<HTMLElement>('[data-pata-text]')!.textContent = s.prihlasen
+    $('[data-sin-plati]').textContent = s.prihlasen ? t('Platí pro tvůj účet.', 'Applies to your account.') : t('Platí pro tohle zařízení.', 'Applies to this device.');
+    $('[data-pata-text]').textContent = s.prihlasen
       ? t('Skóre se ukládá k tvému účtu, takže ho máš na všech zařízeních, kde se přihlásíš. Víc v', 'Your score is saved to your account, so you have it on every device where you sign in. More under')
       : t('Skóre se ukládá v tomhle prohlížeči. Když se přihlásíš, uloží se i k účtu a budeš ho mít na všech zařízeních. Víc v', 'Your score is saved in this browser. If you sign in, it is also saved to your account and you have it on every device. More under');
   }
   spustUcet();
-  vlozUcet(document.querySelector<HTMLElement>('[data-ucet]')!, { tmave: true });
+  const ucetEl = $('[data-ucet]');
+  ucetEl.hidden = false;
+  vlozUcet(ucetEl);
   naZmenuUctu(textyUctu);
   textyUctu();
-  // Skóre stažené z účtu (po přihlášení nebo z jiného zařízení)
   addEventListener('dc-skore-nacteno', vykresli);
 
-  // Žebříček hráčů: prvních 10, tlačítkem až 50, a vlastní řádek, i když je hráč níž
+  /* ---------- Žebříček: stupně vítězů pro první tři a tabulka ---------- */
   const zeb = document.querySelector<HTMLElement>('[data-zebricek]');
   if (zeb) {
-    const seznam = zeb.querySelector<HTMLElement>('[data-zebricek-seznam]')!;
-    const dalsi = zeb.querySelector<HTMLButtonElement>('[data-zebricek-dalsi]')!;
-    const vyzva = zeb.querySelector<HTMLElement>('[data-zebricek-vyzva]')!;
+    const seznam = $('[data-zebricek-seznam]', zeb);
+    const podium = $('[data-podium]', zeb);
+    const dalsi = $<HTMLButtonElement>('[data-zebricek-dalsi]', zeb);
+    const vyzva = $('[data-zebricek-vyzva]', zeb);
     const PRVNICH = 10;
     let radky: RadekZebricku[] = [];
-    let vse = false;
-    let chyba = false;
-    let klic = '';
+    let vse = false, chyba = false, klic = '';
     let casovac: ReturnType<typeof setTimeout> | undefined;
-    const bodu = (n: number) => `${cislo(n)} ${sklonuj(n, 'bod', 'body', 'bodů', 'point', 'points')}`;
 
-    const radekHTML = (r: RadekZebricku) => {
+    const radek = (r: RadekZebricku) => {
       const u = uroven(r.body);
-      return `<li class="hry-sin__radek${r.ja ? ' hry-zebricek__ja' : ''}" data-misto="${r.poradi}"><span class="hry-sin__misto">${r.poradi}.</span><span class="hry-sin__jmeno">${esc(r.prezdivka)}${r.ja ? `<span class="hry-zebricek__ty">${t('ty', 'you')}</span>` : ''}<small>${t('Úroveň', 'Level')} ${u.cislo} · ${esc(u.nazev)}</small></span><span class="hry-sin__cislo"><b>${cislo(r.body)}</b><small>${sklonuj(r.body, 'bod', 'body', 'bodů', 'point', 'points')}</small></span></li>`;
+      return `<tr class="${r.ja ? 'ja' : ''}"><td><span class="hr-t__misto">${r.poradi}</span></td><td><span class="hr-t__hrac"><img src="${obrazekMaskota(uMaskota(u.cislo), 'portret')}" alt="" loading="lazy" width="38" height="38"><span>${esc(r.prezdivka)}</span>${r.ja ? `<span class="hr-t__ty">${t('ty', 'you')}</span>` : ''}</span></td><td><span class="hr-t__uroven"><b>${u.cislo}</b>${esc(u.nazev)}</span></td><td><span class="hr-t__body">${cislo(r.body)}</span></td></tr>`;
+    };
+    const stupen = (r: RadekZebricku, i: number) => {
+      const u = uroven(r.body);
+      return `<li class="p${i + 1}${r.ja ? ' ja' : ''}"><span class="hr-pod__obr"><img src="${obrazekMaskota(uMaskota(u.cislo), 'portret')}" alt="" width="96" height="96"></span><span class="hr-pod__jmeno">${esc(r.prezdivka)}</span><span class="hr-pod__body">${bodu(r.body)}</span><span class="hr-pod__stupen">${i + 1}</span></li>`;
     };
 
     function vykresliZebricek() {
       const s = stavUctu();
       const celkem = radky[0]?.celkem ?? 0;
-      zeb.querySelector<HTMLElement>('[data-zebricek-pocet]')!.textContent = celkem ? `${cislo(celkem)} ${sklonuj(celkem, 'hráč', 'hráči', 'hráčů', 'player', 'players')}` : '';
-      // Server vrací nejlepších 50 a za nimi případně vlastní řádek hráče, který je níž
+      $('[data-zebricek-pocet]', zeb).textContent = celkem ? `${cislo(celkem)} ${sklonuj(celkem, 'hráč', 'hráči', 'hráčů', 'player', 'players')}` : '';
       const hlavni = radky.slice(0, 50);
-      const ukazane = vse ? hlavni : hlavni.slice(0, PRVNICH);
+      const top = hlavni.slice(0, 3);
+      const zbytek = hlavni.slice(3, vse ? 50 : PRVNICH);
       const ja = radky.find((r) => r.ja);
-      const jaMimo = !!ja && !ukazane.includes(ja);
-      if (chyba) seznam.innerHTML = `<li class="drobne">${t('Žebříček se teď nepodařilo načíst.', 'The leaderboard could not be loaded right now.')}</li>`;
-      else if (!radky.length) seznam.innerHTML = `<li class="drobne">${t('Zatím tu nikdo není. Přidej se jako první!', 'Nobody here yet. Be the first!')}</li>`;
-      else seznam.innerHTML = ukazane.map(radekHTML).join('') + (jaMimo ? `<li class="hry-zebricek__mezera" aria-hidden="true">···</li>${radekHTML(ja!)}` : '');
+      const jaMimo = !!ja && !top.includes(ja) && !zbytek.includes(ja);
+      podium.innerHTML = chyba ? '' : top.map(stupen).join('');
+      if (chyba) seznam.innerHTML = `<tr><td colspan="4" class="drobne">${t('Žebříček se teď nepodařilo načíst.', 'The leaderboard could not be loaded right now.')}</td></tr>`;
+      else if (!radky.length) seznam.innerHTML = `<tr><td colspan="4" class="drobne">${t('Zatím tu nikdo není. Přidej se jako první!', 'Nobody here yet. Be the first!')}</td></tr>`;
+      else seznam.innerHTML = zbytek.map(radek).join('') + (jaMimo ? `<tr class="mezera" aria-hidden="true"><td colspan="4">···</td></tr>${radek(ja!)}` : '');
+      $('.hr-tabulka-obal', zeb).hidden = !chyba && radky.length > 0 && !zbytek.length && !jaMimo;
       dalsi.hidden = chyba || hlavni.length <= PRVNICH;
       dalsi.textContent = vse ? t('Ukázat jen prvních 10', 'Show only the top 10') : t(`Ukázat prvních ${hlavni.length}`, `Show the top ${hlavni.length}`);
 
-      // Výzva pod žebříčkem podle toho, jestli je hráč přihlášený a v žebříčku
       if (!s.prihlasen) vyzva.innerHTML = s.nacita ? '' : `<p>${t('Přihlas se, zvol si přezdívku a hraj o místo v žebříčku.', 'Sign in, pick a nickname and play for a place on the leaderboard.')}</p><button type="button" class="tlacitko tlacitko--male tlacitko--oranzovy" data-zeb="prihlasit">${t('Přihlásit se', 'Sign in')}</button>`;
-      else if (!s.vZebricku) vyzva.innerHTML = `<p>${t('Chceš být v žebříčku? Ostatní uvidí jen tvou přezdívku a body.', 'Want to be on the leaderboard? Others only see your nickname and points.')}</p><button type="button" class="tlacitko tlacitko--male tlacitko--oranzovy" data-zeb="pridat">${t('Přidat se', 'Join')}</button>`;
+      else if (!s.vZebricku) vyzva.innerHTML = `<p>${t('Chceš být v žebříčku? Ostatní uvidí jen tvou přezdívku, body a postavičku.', 'Want to be on the leaderboard? Others only see your nickname, points and figure.')}</p><button type="button" class="tlacitko tlacitko--male tlacitko--oranzovy" data-zeb="pridat">${t('Přidat se', 'Join')}</button>`;
       else if (s.skryty) vyzva.innerHTML = `<p>${t('Správce tě ze žebříčku skryl. Jestli jde o omyl, napiš na data.cesky@gmail.com.', 'The admin has hidden you from the leaderboard. If this is a mistake, write to data.cesky@gmail.com.')}</p>`;
       else if (!ja) vyzva.innerHTML = `<p>${t(`Jsi v žebříčku jako ${esc(s.prezdivka)}. Ukážeš se v něm po první hře.`, `You're on the leaderboard as ${esc(s.prezdivka)}. You'll show up after your first game.`)}</p><button type="button" class="tlacitko tlacitko--male" data-zeb="pridat">${t('Změnit', 'Change')}</button>`;
       else vyzva.innerHTML = `<p>${t(`Jsi ${ja.poradi}. z ${cislo(celkem)} s ${bodu(ja.body)}.`, `You're #${ja.poradi} of ${cislo(celkem)} with ${bodu(ja.body)}.`)}</p><button type="button" class="tlacitko tlacitko--male" data-zeb="pridat">${t('Upravit', 'Edit')}</button>`;
@@ -329,7 +661,6 @@ const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132"
       try { radky = await nactiZebricek(50); chyba = false; } catch { chyba = true; }
       vykresliZebricek();
     }
-    // Znovu načíst, když se změní přihlášení, přezdívka nebo se uloží skóre
     function poZmeneUctu() {
       const s = stavUctu();
       if (s.nacita) return;
@@ -349,7 +680,9 @@ const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132"
       else if (a === 'pridat') otevriZebricek();
     });
   }
+
   // Při návratu tlačítkem Zpět z hry se stránka obnoví z mezipaměti, skóre se proto přepočítá
-  addEventListener('pageshow', vykresli);
+  addEventListener('pageshow', (e) => { vykresli(); if ((e as PageTransitionEvent).persisted) oslavy(); });
   vykresli();
+  setInterval(vykresli, 60_000);
 </script>

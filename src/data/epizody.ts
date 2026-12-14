@@ -23,6 +23,7 @@ const SEZNAM: Epizoda[] = [
   { a3: 'JPN', dil: 11, nazev: 'Japonsko', popis: 'Vlaky 320 km/h, nejdéle žijící ženy na světě a 9 milionů prázdných domů a bytů.', datum: '2026-10-25', instagram: '', en: { popis: 'Trains at 320 km/h, the longest-living women in the world and 9 million empty homes.' } },
   { a3: 'HUN', dil: 12, nazev: 'Maďarsko', popis: 'O pětinu větší než Česko, o 1,4 milionu lidí méně a metro jezdí o 78 let déle než pražské.', datum: '2026-11-06', instagram: 'https://www.instagram.com/reel/DfZyZrpIeNU/', en: { popis: 'A fifth larger than Czechia, 1.4 million fewer people, and its metro has been running 78 years longer than Prague’s.' } },
   { a3: 'DEU', dil: 13, nazev: 'Německo', popis: 'Nejdelší hranice a skoro třetina našeho vývozu. Za poslední tři roky ale Česko vyrostlo o 3,9 % a Německo kleslo o 0,8 %.', datum: '2026-11-21', instagram: 'https://www.instagram.com/reel/DgAfCzkBBoY/', en: { popis: 'Our longest border and almost a third of Czech exports. But over the last three years Czechia grew by 3.9% while Germany shrank by 0.8%.' } },
+  { a3: 'AUT', dil: 14, nazev: 'Rakousko', popis: 'Dvě třetiny země v Alpách, 392 let pod stejnými Habsburky a Mozart, který Dona Giovanniho poprvé uvedl v Praze.', datum: '2026-12-08', instagram: 'https://www.instagram.com/reel/DgsRr5-BMcl/', en: { popis: 'Two thirds of the country in the Alps, 392 years under the same Habsburgs and Mozart, who premiered Don Giovanni in Prague.' } },
 ];
 
 // Díly s texty podle jazyka stránky (anglicky název země a popis z en)

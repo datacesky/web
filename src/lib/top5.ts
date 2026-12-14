@@ -10,6 +10,7 @@ import { zaznam } from './mereni';
 import { dnes, doPulnoci, odpocet } from './vyzva';
 import { zvuk, jeTicho, nastavTicho } from './zvuky';
 import { IC } from './top5-ilustrace';
+import { dlazdiceJa, maskotNaKonci, dalsiHry } from './hra-spolecne';
 import { TEMATA, HLAVNI_MESTA, MESTA_ZNACEK, ZNACKY_MESTA, ZNACKY_FIRMY, FAKTA, type Format } from '../data/top5-otazky';
 
 export const EPOCHA = '2026-11-26'; // hra č. 1
@@ -352,7 +353,7 @@ export function spust(koren: HTMLElement, data: any) {
     app.innerHTML = `<div class="t5-obr t5-obr--start"><div class="t5-karta t5-start__karta">${KARTA_VRST}<div class="t5-start__obsah"><div class="t5-start__razitka" aria-hidden="true">${hrdinove.map((it, i) => razitko(it, false, poz[i][2], `left:${poz[i][0]}%;top:${poz[i][1]}px;`)).join('')}</div><h2>Pětiboj</h2><p>Pět disciplín denně: svět, Česko, obrázky, čísla a značky. Vždy vybíráš z pěti možností, rychlost a série přidávají body.</p></div></div>
       <div class="t5-start__tlacitka">${tlacitka}</div>
       <div class="t5-dnes" aria-label="Dnešní disciplíny">${G.kola.map((Q, i) => `<div class="${stavTecky(Q, i)}">${mini(Q.ic)}<span>${Q.tag.split(' · ')[0]}</span></div>`).join('')}</div>
-      <div class="t5-cisla"><div><b>#${CISLO}</b><span>${G.trenink ? 'trénink' : 'dnešní hra'}</span></div><div><b>${maRaz}/${pocetRazitek()}</b><span>razítek v pasu</span></div><div><b>${u.nazev}</b><span>úroveň ${u.cislo}</span></div></div>
+      <div class="t5-cisla"><div><b>#${CISLO}</b><span>${G.trenink ? 'trénink' : 'dnešní hra'}</span></div><div><b>${maRaz}/${pocetRazitek()}</b><span>razítek v pasu</span></div>${dlazdiceJa()}</div>
       <p class="t5-jak">Za správnou odpověď dostaneš razítko státu nebo kraje do Datového pasu. Body se připíšou i do celkového skóre všech her. Nová hra každý den o půlnoci.</p></div>`;
   }
 
@@ -457,15 +458,17 @@ export function spust(koren: HTMLElement, data: any) {
     app.innerHTML = `<div class="t5-obr t5-obr--konec"><div class="t5-lista">${tlZpet('Zpět do menu hry')}${tecky(-1)}<div class="t5-lista__vpravo">${tlZvuk()}${tlCela()}</div></div>
       <div class="t5-stred">
       <div class="t5-karta t5-souhrn">${KARTA_VRST}<div class="t5-souhrn__obsah">
-        <div class="t5-souhrn__hlava"><div><h2>${titul}</h2><p>${G.trenink ? 'Trénink · do skóre se nepočítá' : `#${CISLO} · ${spravne} z ${KOLA} správně`}</p></div><div class="t5-skore"><span data-konec-skore>${RM ? cislo(sc) : 0}</span><small>b.</small></div></div>
+        <div class="t5-souhrn__hlava"><span class="hry-konec-maskot" data-konec-maskot></span><div class="t5-souhrn__nadpis"><h2>${titul}</h2><p>${G.trenink ? 'Trénink · do skóre se nepočítá' : `#${CISLO} · ${spravne} z ${KOLA} správně`}</p></div><div class="t5-skore"><span data-konec-skore>${RM ? cislo(sc) : 0}</span><small>b.</small></div></div>
         <div class="t5-souhrn__radek"><span class="t5-ctverce" aria-label="${spravne} z ${KOLA} správně">${ctverce()}</span>${ziskane.length ? `<span class="t5-souhrn__raz" title="Nová razítka do pasu">${ziskane.slice(0, 5).map((it, i) => razitko(it, false, i % 2 ? 7 : -7)).join('')}<small>+${ziskane.length} ${sklonuj(ziskane.length, 'razítko', 'razítka', 'razítek')}</small></span>` : ''}</div>
         ${G.trenink ? '' : `<div class="t5-souhrn__uroven"><span><b>+${cislo(z)}</b> do skóre všech her · ${u.nazev}, úroveň ${u.cislo}</span><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></div>`}
       </div></div>
       <div class="t5-recap"><p class="t5-recap__nadpis">Otázky · klepni a projdi si všechny možnosti</p>${radky}</div>
       <div class="t5-tlacitka"><button class="t5-btn t5-btn--hlavni" data-a="sdilej">${ik('sdilet', 19)}Sdílet výsledek</button><button class="t5-btn t5-btn--obrys" data-a="trenink">${G.trenink ? 'Další trénink' : 'Trénink'}</button></div>
       <div class="t5-dole"><button class="t5-odkaz" data-a="pas">${ik('pas', 17)}Datový pas · ${(p.objev.top5 ?? []).length}/${pocetRazitek()}</button><span>${ser && !G.trenink ? `${ser} ${sklonuj(ser, 'den', 'dny', 'dní')} v řadě · ` : ''}nová hra za <b data-odpocet>${odpocet(doPulnoci())}</b></span></div>
+      ${dalsiHry('top5')}
       </div></div>`;
     if (!RM) pocitej($('[data-konec-skore]'), 0, sc, 1200);
+    maskotNaKonci(app.querySelector<HTMLElement>('[data-konec-maskot]'), spravne / KOLA);
   }
   setInterval(() => { const el = $('[data-odpocet]'); if (el) el.textContent = odpocet(doPulnoci()); }, 1000);
 

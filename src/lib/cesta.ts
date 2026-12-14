@@ -2,7 +2,7 @@
 // kam se má dívat a jak obarvit státy, ukazuje mapu Česka se supermarkety, legendu, aktivní kapitolu
 // a bublinu s názvem státu pod myší. Načítá se až po prvním vykreslení stránky.
 import { spustGlobus, type Pohled, type Obarveni } from './globus';
-import { zebricek, vrstvaPodleId, jmeno } from './svet';
+import { zebricek, vrstvaPodleId, jmeno, hodnota, vlajka } from './svet';
 import { hranice, trida } from './mapa';
 import { t, radova, odkaz } from './jazyk';
 
@@ -27,7 +27,7 @@ export function spustCestu(koren: HTMLElement) {
   const nf = (v: number, d = 1) => new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v).replace(/ /g, ' ');
 
   let mapaVidet = 0;
-  const g = spustGlobus(platno, { oblouky: data.epizody, zacatek: 0, priSnimku: polozMapu });
+  const g = spustGlobus(platno, { oblouky: data.epizody, zacatek: 0, priSnimku: polozMapu, noc: true });
 
   // Mapa Česka se supermarkety sedí přesně na Česku, jak je zrovna nakreslené na glóbusu. Mapa krajů je
   // v Mercatorově projekci (src/data/cesko-mapa.json), glóbus v ortografické; obě zachovávají tvar,
@@ -99,6 +99,7 @@ export function spustCestu(koren: HTMLElement) {
   }
 
   const tecka = (barva: string, text: string) => `<span><i style="background: var(--${barva});"></i>${text}</span>`;
+  const noc = () => `<span><i style="background: linear-gradient(90deg, rgba(10,18,40,.55), rgba(10,18,40,.12));"></i>${t('noc právě teď', 'night right now')}</span>`;
   const skala = (pal: string, text: string) => `<span><i class="skala" style="background: linear-gradient(90deg, var(--${pal}1), var(--${pal}3), var(--${pal}5));"></i>${text}</span>`;
   function obarviKapitolu() {
     if (aktivni === 'zebricky') {
@@ -116,12 +117,14 @@ export function spustCestu(koren: HTMLElement) {
       legenda.innerHTML = `<span>${t('Každá tečka je jeden supermarket. Klikni na řetězec a zůstane jen on.', 'Every dot is one supermarket. Click a chain to show only that one.')}</span>`;
     } else {
       g.obarvi(serie); g.oblouky(true);
-      legenda.innerHTML = tecka('orange', t('Česko', 'Czechia')) + tecka('navy', t(`${data.epizody.length} zemí ze série Česko vs. svět`, `${data.epizody.length} countries from Czechia vs. the World`));
+      legenda.innerHTML = tecka('orange', t('Česko', 'Czechia')) + tecka('navy', t(`${data.epizody.length} zemí ze série Česko vs. svět`, `${data.epizody.length} countries from Czechia vs. the World`)) + noc();
     }
   }
   function nastavKapitolu(k: string) {
     aktivni = k;
     g.samoOtaceni(k === 'uvod');
+    g.noc(k === 'uvod' || k === 'svet');
+    if (k !== 'uvod' && k !== 'svet') zavriSrovnani();
     obarviKapitolu();
     for (const a of odkazyKapitol) a.classList.toggle('je-aktivni', a.dataset.kapitola === k);
     for (const el of kroky) el.classList.toggle('je-aktivni', el.dataset.krok === k);
@@ -255,6 +258,12 @@ export function spustCestu(koren: HTMLElement) {
     if (!g.kliknuti()) return;
     const r = platno.getBoundingClientRect();
     const a3 = mapaVidet > 0.5 ? null : g.statNa(e.clientX - r.left, e.clientY - r.top);
+    // Na úvodu a u série: klik na stát hned ukáže srovnání s Českem, celé srovnání je až v kartě
+    if ((aktivni === 'uvod' || aktivni === 'svet') && a3 && a3 !== 'CZE' && hodnota('pop', a3) !== undefined) {
+      ukazSrovnani(a3, e.clientX - r.left, e.clientY - r.top);
+      return;
+    }
+    if ((aktivni === 'uvod' || aktivni === 'svet') && srovnani && !srovnani.hidden) { zavriSrovnani(); return; }
     const url = aktivni === 'mesic' ? '/novinky/#souhrn'
       : aktivni === 'zebricky' ? odkaz(`/zebricky/#z=${zebricekId}`)
       : aktivni === 'evropa' ? `/novinky/#n-${euId}`
@@ -262,6 +271,53 @@ export function spustCestu(koren: HTMLElement) {
       : a3 && a3 !== 'CZE' ? odkaz(`/svet/#z=${a3}`) : odkaz('/svet/');
     location.href = url;
   });
+
+  // --- srovnání státu s Českem po kliknutí na glóbus (data Světové banky ze src/data/svet.json)
+  const srovnani = koren.querySelector<HTMLElement>('[data-srovnani]');
+  const nazevVrstvy = (id: string) => vrstvaPodleId(id)?.nazev ?? id;
+  const kratce = (id: string, v: number) => { const x = vrstvaPodleId(id)!; return (x.kratce ?? x.format)(v); };
+  function rozdil(id: string, v: number, cz: number) {
+    if (id === 'doziti') {
+      const d = v - cz;
+      if (Math.abs(d) < 0.25) return t('skoro stejně', 'about the same');
+      return t(`o ${nf(Math.abs(d), 1)} roku ${d > 0 ? 'více' : 'méně'}`, `${nf(Math.abs(d), 1)} years ${d > 0 ? 'more' : 'less'}`);
+    }
+    const q = v / cz;
+    if (q >= 0.9 && q <= 1.1) return t('skoro stejně', 'about the same');
+    if (q > 1) return `${nf(q, q >= 10 ? 0 : 1)}× ${t('více', 'more')}`;
+    return `${nf(1 / q, 1 / q >= 10 ? 0 : 1)}× ${t('méně', 'less')}`;
+  }
+  function ukazSrovnani(a3: string, x: number, y: number) {
+    if (!srovnani) return;
+    const radky = ['pop', 'area', 'hdp', 'doziti'].map((id) => {
+      const v = hodnota(id, a3), cz = hodnota(id, 'CZE');
+      if (v === undefined || cz === undefined) return '';
+      const max = Math.max(v, cz);
+      const s = (n: number) => `${Math.max(2, (n / max) * 100).toFixed(1)}%`;
+      return `<div class="ss__radek"><div class="ss__nazev"><span>${nazevVrstvy(id)}</span><b>${rozdil(id, v, cz)}</b></div>
+        <div class="ss__pruh"><i style="width:${s(v)}"></i><span>${kratce(id, v)}</span></div>
+        <div class="ss__pruh ss__pruh--cz"><i style="width:${s(cz)}"></i><span>${kratce(id, cz)}</span></div></div>`;
+    }).join('');
+    const dil = data.epizody.indexOf(a3);
+    srovnani.innerHTML = `<button type="button" class="ss__zavrit" data-ss-zavrit aria-label="${t('Zavřít', 'Close')}">×</button>
+      <div class="ss__hlava"><img src="${vlajka(a3)}" alt="" width="40" height="30"><div><b>${jmeno(a3)}</b><small>${t('vedle Česka', 'next to Czechia')}</small></div></div>
+      <div class="ss__legenda"><span><i></i>${jmeno(a3)}</span><span><i class="cz"></i>${t('Česko', 'Czechia')}</span></div>
+      ${radky}
+      <div class="ss__akce"><a href="${odkaz(`/svet/#z=${a3}`)}">${t('Celé srovnání', 'Full comparison')} →</a>${dil >= 0 ? `<span>${t('Díl', 'Episode')} ${dil + 1} ${t('naší série', 'of our series')}</span>` : ''}</div>
+      <small class="ss__zdroj">${t('Zdroj: Světová banka (2023–2025)', 'Source: World Bank (2023–2025)')}</small>`;
+    srovnani.hidden = false;
+    const box = srovnani.parentElement!.getBoundingClientRect();
+    if (innerWidth >= 900) {
+      const w = srovnani.offsetWidth, h = srovnani.offsetHeight;
+      const left = Math.min(Math.max(8, x + 16), box.width - w - 8), top = Math.min(Math.max(8, y - h / 2), box.height - h - 8);
+      srovnani.style.left = `${left}px`; srovnani.style.top = `${top}px`;
+    } else { srovnani.style.left = ''; srovnani.style.top = ''; }
+    g.zamer(a3);
+    skryjTip();
+  }
+  function zavriSrovnani() { if (srovnani && !srovnani.hidden) { srovnani.hidden = true; g.zamer(null); } }
+  srovnani?.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-ss-zavrit]')) zavriSrovnani(); });
+  addEventListener('keydown', (e) => { if (e.key === 'Escape') zavriSrovnani(); });
 
   zmer();
   requestAnimationFrame(() => requestAnimationFrame(() => koren.classList.add('je-zivy')));

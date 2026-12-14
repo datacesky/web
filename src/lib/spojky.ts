@@ -20,6 +20,7 @@ import { spustUcet } from './ucet';
 import { dnes, doPulnoci, odpocet } from './vyzva';
 import { zvuk, jeTicho, nastavTicho } from './zvuky';
 import { zaznam } from './mereni';
+import { dlazdiceJa, maskotNaKonci, dalsiHry } from './hra-spolecne';
 
 export const CHYB = 4;
 export const BODY_SKUPINA = [100, 150, 200, 250];
@@ -206,14 +207,21 @@ export function spust(koren: HTMLElement) {
     const popis = [w, tip ? 'nápověda: patří do jedné ze skupin' : '', past ? 'chyták, sedí do víc skupin' : ''].filter(Boolean).join(', ');
     return `<button class="sp-dl ${sel ? 'sel' : ''} ${tip ? 'tipnute' : ''} ${past ? 'chytak' : ''}" data-w="${esc(w)}" aria-pressed="${sel}" aria-label="${esc(popis)}" style="--n:${[...w].length}${tip ? `;--tb:${BARVY[tip.g!]}` : ''}"><span>${esc(w)}</span>${past ? `<i class="sp-dl__past" aria-hidden="true">!</i>` : ''}${tip ? '<i class="sp-dl__tip" aria-hidden="true"></i>' : ''}</button>`;
   }
-  /** Slova na dlaždicích co největší, ale vždy celá na jednom řádku (dlouhá česká slova jako NOSOROŽEC) */
+  /** Všechna slova na desce stejně velkým písmem: velikost se řídí nejdelším slovem, ať se vejde celé na jeden řádek
+      (dlouhá česká slova jako NOSOROŽEC). Dřív měla každá dlaždice vlastní velikost a deska působila neklidně. */
   function prizpusobPismo() {
-    app.querySelectorAll<HTMLElement>('.sp-dl span').forEach((s) => {
-      const dl = s.parentElement!, sirka = dl.clientWidth - 10, max = Math.min(21, dl.clientHeight * 0.26);
+    const spany = [...app.querySelectorAll<HTMLElement>('.sp-dl span')];
+    if (!spany.length) return;
+    const dl = spany[0].parentElement!, max = Math.min(21, dl.clientHeight * 0.26);
+    let velikost = max;
+    spany.forEach((s) => {
+      const sirka = s.parentElement!.clientWidth - 10;
       s.style.fontSize = max + 'px';
       const w = s.scrollWidth;
-      if (w > sirka) s.style.fontSize = Math.max(9, (max * sirka) / w).toFixed(2) + 'px';
+      if (w > sirka) velikost = Math.min(velikost, (max * sirka) / w);
     });
+    const v = Math.max(9, velikost).toFixed(2) + 'px';
+    spany.forEach((s) => (s.style.fontSize = v));
   }
   const pozorovatel = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => prizpusobPismo()) : null;
   const ctverce = (p: string[]) => p.map((k) => `<span class="sp-pokus">${k.split('').map((g) => `<i style="background:${BARVY[+g]}"></i>`).join('')}</span>`).join('');
@@ -228,7 +236,7 @@ export function spust(koren: HTMLElement) {
     app.innerHTML = `<div class="sp-obr sp-obr--start">
       <div class="sp-karta sp-start__karta">${KARTA_VRST}${ilustrace()}<div class="sp-start__obsah"><h2>Spojky<span>.</span></h2><p>16 slov, 4 skupiny po čtyřech. Najdi, co je spojuje. Pozor, některá slova se hodí do víc skupin.</p></div></div>
       <div class="sp-start__tlacitka">${hlavni}${G.archiv ? '<button class="sp-btn sp-btn--obrys" data-a="dnesni">Zpět na dnešní hádanku</button>' : ''}<div class="sp-dvojice"><button class="sp-btn sp-btn--obrys" data-a="archiv">${ik('archiv', 19)}Archiv</button><button class="sp-btn sp-btn--obrys" data-a="statistiky">${ik('graf', 19)}Statistiky</button></div></div>
-      <div class="sp-cisla"><div><b>#${G.c}</b><span>${G.archiv ? 'z archivu' : 'dnešní hádanka'}</span></div><div><b>${ser}</b><span>${sklonuj(ser, 'den', 'dny', 'dní')} v řadě</span></div><div><b>${u.nazev}</b><span>úroveň ${u.cislo}</span></div></div>
+      <div class="sp-cisla"><div><b>#${G.c}</b><span>${G.archiv ? 'z archivu' : 'dnešní hádanka'}</span></div><div><b>${ser}</b><span>${sklonuj(ser, 'den', 'dny', 'dní')} v řadě</span></div>${dlazdiceJa()}</div>
       <div class="sp-legenda" aria-label="Barvy skupin podle obtížnosti">${BARVY.map((b, i) => `<span><i style="background:${b}"></i>${NAZVY_BAREV[i]}</span>`).join('')}</div>
       <p class="sp-jak">Vyber čtyři slova a odešli. Máš ${CHYB} chyby. Když se zasekneš, vezmi si nápovědu: obrázek, jedno slovo, chytáky nebo téma. Body se připíšou do celkového skóre všech her, nová hádanka je každý den o půlnoci.</p>
     </div>`;
@@ -482,7 +490,7 @@ export function spust(koren: HTMLElement) {
     app.innerHTML = `<div class="sp-obr sp-obr--konec"><div class="sp-lista">${tlZpet('Zpět do menu hry')}${stitek()}<div class="sp-lista__vpravo">${tlZvuk()}${tlCela()}</div></div>
       <div class="sp-stred">
       <div class="sp-karta sp-souhrn">${KARTA_VRST}<div class="sp-souhrn__obsah">
-        <div class="sp-souhrn__hlava"><div><h2>${titul}</h2><p>${popis}</p></div><div class="sp-skore"><span data-konec-skore>${RM ? cislo(b) : 0}</span><small>b.</small></div></div>
+        <div class="sp-souhrn__hlava"><span class="hry-konec-maskot" data-konec-maskot></span><div class="sp-souhrn__nadpis"><h2>${titul}</h2><p>${popis}</p></div><div class="sp-skore"><span data-konec-skore>${RM ? cislo(b) : 0}</span><small>b.</small></div></div>
         <p class="sp-rozpis">${rozpis}</p>
         <div class="sp-souhrn__pokusy" aria-label="Tvoje pokusy">${ctverce(G.p)}</div>
         <div class="sp-souhrn__uroven"><span><b>+${cislo(z)}</b> do skóre všech her${G.archiv ? ' · archiv má do žebříčku denní limit' : ''} · ${u.nazev}, úroveň ${u.cislo}</span><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></div>
@@ -491,8 +499,10 @@ export function spust(koren: HTMLElement) {
       <div class="sp-dvojice"><button class="sp-btn sp-btn--obrys" data-a="archiv">${ik('archiv', 19)}Archiv</button><button class="sp-btn sp-btn--obrys" data-a="statistiky">${ik('graf', 19)}Statistiky</button></div>
       ${G.archiv ? '<button class="sp-btn sp-btn--hlavni" data-a="dnesni">Dnešní hádanka</button>' : ''}
       <div class="sp-dole"><span>${ser ? `${ser} ${sklonuj(ser, 'den', 'dny', 'dní')} v řadě · ` : ''}nová hádanka za <b data-odpocet>${odpocet(doPulnoci())}</b></span></div>
+      ${dalsiHry('spojky')}
       </div></div>`;
     if (!RM) pocitej($('[data-konec-skore]'), 0, b, 1100);
+    maskotNaKonci(app.querySelector<HTMLElement>('[data-konec-maskot]'), !ok ? 0.1 : G.ch <= 1 ? 1 : 0.5);
   }
   setInterval(() => { const el = $('[data-odpocet]'); if (el) el.textContent = odpocet(doPulnoci()); }, 1000);
 

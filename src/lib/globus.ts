@@ -2,7 +2,7 @@
 // jak má státy obarvit a co zvýraznit. Pohyb je plynulý: pohled i barvy dojíždějí k cíli, glóbus jde
 // roztočit prstem nebo myší (se setrvačností) a v klidu na úvodu se pomalu otáčí sám.
 // Barvy jsou CSS proměnné z global.css, takže se glóbus sám přebarví v tmavém režimu.
-import { geoOrthographic, geoPath, geoGraticule10, geoDistance, geoCentroid, geoInterpolate, geoBounds, geoContains } from 'd3-geo';
+import { geoOrthographic, geoPath, geoGraticule10, geoDistance, geoCentroid, geoInterpolate, geoBounds, geoContains, geoCircle } from 'd3-geo';
 import { feature } from 'topojson-client';
 import svet from '../data/svet.json';
 import detail from '../data/globus-detail.json';
@@ -19,6 +19,17 @@ const ease = (t: number) => 1 - Math.pow(1 - t, 3);
 // úhel do −180…180
 const uhel = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
 
+/** Bod, nad kterým je Slunce právě v nadhlavníku [lon, lat] (přibližné rovnice NOAA, přesnost na desetiny stupně). */
+export function slunce(d = new Date()): [number, number] {
+  const zacatekRoku = Date.UTC(d.getUTCFullYear(), 0, 1);
+  const den = Math.floor((d.getTime() - zacatekRoku) / 864e5) + 1;
+  const g = ((2 * Math.PI) / 365) * (den - 1 + (d.getUTCHours() - 12) / 24);
+  const dekl = 0.006918 - 0.399912 * Math.cos(g) + 0.070257 * Math.sin(g) - 0.006758 * Math.cos(2 * g) + 0.000907 * Math.sin(2 * g) - 0.002697 * Math.cos(3 * g) + 0.00148 * Math.sin(3 * g);
+  const rovnice = 229.18 * (0.000075 + 0.001868 * Math.cos(g) - 0.032077 * Math.sin(g) - 0.014615 * Math.cos(2 * g) - 0.040849 * Math.sin(2 * g));
+  const minuty = d.getUTCHours() * 60 + d.getUTCMinutes() + d.getUTCSeconds() / 60;
+  return [uhel((720 - minuty - rovnice) / 4), (dekl * 180) / Math.PI];
+}
+
 function rgb(c: string): [number, number, number] {
   c = c.trim();
   if (c.startsWith('#')) {
@@ -31,7 +42,7 @@ function rgb(c: string): [number, number, number] {
 
 // zacatek: čas (performance.now), od kterého běží úvodní animace oblouků; 0 = od načtení stránky,
 // takže naváže na statický glóbus, který se kreslí stejně
-export function spustGlobus(platno: HTMLCanvasElement, volby: { oblouky?: string[]; priSnimku?: () => void; zacatek?: number } = {}) {
+export function spustGlobus(platno: HTMLCanvasElement, volby: { oblouky?: string[]; priSnimku?: () => void; zacatek?: number; noc?: boolean } = {}) {
   const ctx = platno.getContext('2d')!;
   const topo = svet.topo as any;
   // Světová mapa je hrubá (Natural Earth 110m). Česko a okolí mají podrobné obrysy (10m, src/data/globus-detail.json),
@@ -154,6 +165,15 @@ export function spustGlobus(platno: HTMLCanvasElement, volby: { oblouky?: string
   let id: number | null = null, pred = 0;
   let videt = true;
   let casKresleni = 0, vynechat = false;
+  // Noc: tmavá polokoule odvrácená od Slunce podle skutečného času, s měkkým soumrakem (přepočet jednou za minutu)
+  let nocVaha = volby.noc ? 1 : 0, nocCil = nocVaha;
+  let nocKruhy: { g: any; a: number }[] = [], nocSpocitano = 0;
+  const spocitejNoc = () => {
+    const [lon, lat] = slunce();
+    const proti: [number, number] = [uhel(lon + 180), -lat];
+    nocKruhy = [[97, 0.05], [94, 0.07], [91, 0.08], [88, 0.09], [84, 0.1]].map(([r, a]) => ({ g: geoCircle().center(proti).radius(r).precision(2)(), a }));
+    nocSpocitano = Date.now();
+  };
 
   function velikost() {
     const box = platno.getBoundingClientRect();
@@ -252,6 +272,18 @@ export function spustGlobus(platno: HTMLCanvasElement, volby: { oblouky?: string
     if (zamerP) { ctx.strokeStyle = B.orange; ctx.lineWidth = 2.2; ctx.stroke(zamerP); }
     if (ceskoP) { ctx.fillStyle = ceskoBarva; ctx.fill(ceskoP, 'evenodd'); ctx.strokeStyle = B.obrys; ctx.lineWidth = tl + 0.5; ctx.stroke(ceskoP); }
 
+    // noc a soumrak (při přiblížení zmizí)
+    if (nocVaha > 0.01 && zoom < 1) {
+      if (Date.now() - nocSpocitano > 60_000) spocitejNoc();
+      ctx.save();
+      for (const k of nocKruhy) {
+        ctx.beginPath(); cesta(k.g);
+        ctx.fillStyle = `rgba(10, 18, 40, ${k.a * nocVaha * (1 - zoom)})`;
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     // oblouky z Prahy (na začátku se vykreslí jeden po druhém)
     const s = (t - start) / 1000;
     if (obloukyTed > 0.01 && oblouky.length) {
@@ -347,6 +379,7 @@ export function spustGlobus(platno: HTMLCanvasElement, volby: { oblouky?: string
       if (Math.abs(d) > 0.5) { barvyTed[i] += d * ab; barvyHybe = true; } else barvyTed[i] = barvyCil[i];
     }
     if (Math.abs(obloukyCil - obloukyTed) > 0.005) { obloukyTed += (obloukyCil - obloukyTed) * ab; hybe = true; } else obloukyTed = obloukyCil;
+    if (Math.abs(nocCil - nocVaha) > 0.005) { nocVaha += (nocCil - nocVaha) * ab; hybe = true; } else nocVaha = nocCil;
     const uvod = (t - start) / 1000 < 9 && !okamzite;
 
     vynechat = !vynechat && casKresleni > 11;
@@ -438,6 +471,7 @@ export function spustGlobus(platno: HTMLCanvasElement, volby: { oblouky?: string
       posledniInterakce = performance.now(); pozadej();
     },
     samoOtaceni(ano: boolean) { unasenu = ano; pozadej(); },
+    noc(ano: boolean) { nocCil = ano ? 1 : 0; pozadej(); },
     zoomNaCesko,
     // Obdélník Česka v pixelech plátna při právě vykresleném pohledu
     obdelnikCeska() {
