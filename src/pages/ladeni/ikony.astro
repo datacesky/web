@@ -1,0 +1,30 @@
+---
+// Dílna ikon her: vykreslí 3D ikony (src/lib/ikony-her.ts) a ukáže je na barvách her.
+// Obrázky z window.ikony se ukládají do public/hry/ikony/{id}.webp. Na webu se nikde neodkazuje.
+import Base from '../../layouts/Base.astro';
+---
+
+<Base titul="Ikony her: dílna — data.cesky" jenCesky>
+  <section class="obal sekce--mala sloupec" style="gap: 1rem;">
+    <h1>Ikony her</h1>
+    <div data-ikony style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;"></div>
+  </section>
+</Base>
+
+<script>
+  import { vykresliIkonu, IKONY_HER } from '../../lib/ikony-her';
+  const BARVY: Record<string, string> = { spojky: '#E0664F', top5: '#1B2A4A', kdeakdy: '#D9771F', vlajky: '#1E8F84' };
+  const box = document.querySelector<HTMLElement>('[data-ikony]')!;
+  (async () => {
+    const vysledek: Record<string, string> = {};
+    for (const id of IKONY_HER) {
+      const url = await vykresliIkonu(id);
+      vysledek[id] = url;
+      const d = document.createElement('div');
+      d.style.cssText = `background:${BARVY[id]};border-radius:24px;aspect-ratio:1;display:grid;place-items:center;`;
+      const i = new Image(); i.src = url; i.style.width = '90%';
+      d.appendChild(i); box.appendChild(d);
+    }
+    (window as any).ikony = vysledek;
+  })();
+</script>

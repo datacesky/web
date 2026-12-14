@@ -7,7 +7,6 @@ import Base from '../../layouts/Base.astro';
 import { HRY } from '../../data/hry';
 import '../../styles/hry.css';
 import { t, odkaz } from '../../lib/jazyk';
-import { IC } from '../../lib/top5-ilustrace';
 import { web } from '../../data/web';
 import { ODZNAKY, ikonaOdznaku } from '../../lib/odznaky';
 import { VYBAVA, obrazekMaskota } from '../../lib/maskot-data';
@@ -24,10 +23,6 @@ const DLAZDICE: Record<string, { barva: string; kratce: [string, string] }> = {
 };
 const hry = PORADI.map((id) => HRY.find((h) => h.id === id)!).filter(Boolean);
 
-const VEJIR = ['cz', 'jp', 'br'];
-const VEJIR_KK = ['kv1907', 'ph1956', 'zl1949'];
-const VEJIR_SP = [['ROSA', '#E8B04B', '#1B2A4A'], ['KOSA', '#1B2A4A', '#F2EDE3'], ['BOSA', '#F2EDE3', '#C9452F']];
-const VEJIR_T5 = ['cow', 'beer', 'pin'].map((k) => `<svg viewBox="-6 -6 132 132" aria-hidden="true"><circle cx="60" cy="62" r="58" fill="url(#hry-t5-zare)"/>${IC[k]}</svg>`);
 const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14 M13 18l6-6 M13 6l6 6" /></svg>';
 ---
 
@@ -67,15 +62,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
             <a class={`hr-dl hr-dl--${h.id}`} href={odkaz(h.href)} style={`--hc:${d.barva}`} data-dl={h.id}>
               <span class="hr-dl__obr" aria-hidden="true">
                 <span class="hr-dl__stav" data-dl-stav></span>
-                <span class="hr-dl__vejir">
-                  {h.id === 'spojky'
-                    ? VEJIR_SP.map(([w, bg, c]) => <span class="hr-dl__slovo" style={`background:${bg};color:${c}`}>{w}</span>)
-                    : h.id === 'top5'
-                      ? VEJIR_T5.map((s) => <span class="hr-dl__ilu" set:html={s} />)
-                      : h.id === 'kdeakdy'
-                        ? VEJIR_KK.map((f) => <span class="hr-dl__foto"><img src={`/hry/kde-a-kdy/${f}-m.webp`} alt="" loading="lazy" /></span>)
-                        : VEJIR.map((v) => <span class="hr-dl__vlajka"><img src={`/vlajky/${v}.svg`} alt="" width="640" height="480" loading="lazy" /></span>)}
-                </span>
+                <img class="hr-dl__ikona" src={`/hry/ikony/${h.id}.webp`} alt="" width="512" height="512" loading="eager" decoding="async" />
               </span>
               <span class="hr-dl__text">
                 <b>{h.nazev.replace(/,.*$/, '').replace(/ \(in Czech\)$/, '')}</b>
@@ -175,8 +162,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   </section>
 
   <div class="hr-toast" data-toast role="status" aria-live="polite" hidden></div>
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><radialGradient id="hry-t5-zare"><stop offset="0" stop-color="#F08829" stop-opacity=".55" /><stop offset="1" stop-color="#F08829" stop-opacity="0" /></radialGradient></defs></svg>
-</Base>
+  </Base>
 
 <style>
   /* ---------- Horní část: maskot + mřížka her, vše na jednu obrazovku ---------- */
@@ -233,25 +219,8 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   .hr-dl__stav:empty { display: none; }
   .hr-dl__stav.hotovo { background: #1E9E91; color: #fff; }
   .hr-dl__stav i { width: 7px; height: 7px; border-radius: 50%; background: #F08829; }
-  .hr-dl__vejir { position: absolute; inset: 0; z-index: 2; }
-  .hr-dl__vejir > span {
-    position: absolute; left: 50%; top: 54%; width: clamp(64px, 24%, 104px); aspect-ratio: 0.84; translate: -50% -50%; border-radius: 13px; background: #fff;
-    box-shadow: 0 14px 26px -12px rgba(0, 0, 0, 0.5); display: grid; place-items: center; transform-origin: 50% 130%; transition: transform 0.45s var(--ease-out);
-  }
-  .hr-dl__vejir > span:nth-child(1) { transform: rotate(-16deg) translateX(-30%); }
-  .hr-dl__vejir > span:nth-child(2) { transform: translateY(-6%); z-index: 2; }
-  .hr-dl__vejir > span:nth-child(3) { transform: rotate(16deg) translateX(30%); }
-  @media (hover: hover) and (pointer: fine) {
-    .hr-dl:hover .hr-dl__vejir > span:nth-child(1) { transform: rotate(-23deg) translateX(-42%); }
-    .hr-dl:hover .hr-dl__vejir > span:nth-child(2) { transform: translateY(-12%) scale(1.04); }
-    .hr-dl:hover .hr-dl__vejir > span:nth-child(3) { transform: rotate(23deg) translateX(42%); }
-  }
-  .hr-dl__slovo { font-weight: 900; font-size: clamp(0.8rem, 1.3vw, 1.05rem); letter-spacing: 0.02em; }
-  .hr-dl__ilu { background: #26375C !important; box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.12), 0 14px 26px -12px rgba(0, 0, 0, 0.6) !important; }
-  .hr-dl__ilu :global(svg) { width: 88%; height: auto; }
-  .hr-dl__foto { overflow: hidden; padding: 0; background: #1B2A4A !important; border: 3px solid #fff; }
-  .hr-dl__foto img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); }
-  .hr-dl__vlajka img { width: 78%; height: auto; border-radius: 3px; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.12); }
+  .hr-dl__ikona { position: absolute; z-index: 2; left: 50%; top: 50%; height: 106%; width: auto; max-width: none; translate: -50% -47%; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.12)); transition: transform 0.5s var(--ease-out); pointer-events: none; }
+  @media (hover: hover) and (pointer: fine) { .hr-dl:hover .hr-dl__ikona { transform: translateY(-6px) rotate(-3deg) scale(1.04); } }
   .hr-dl__text { display: grid; gap: 0.15rem; padding: 0.8rem 1rem 0.9rem; padding-right: 6.2rem; min-width: 0; }
   .hr-dl__text > b { font-size: clamp(1.1rem, 1.8vw, 1.35rem); font-weight: 900; letter-spacing: -0.02em; line-height: 1.15; }
   .hr-dl__popis { font-size: 0.86rem; font-weight: 600; color: var(--text-2); line-height: 1.4; }
@@ -279,8 +248,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     .hr-dl__moje { font-size: 0.7rem; }
     .hr-dl__hrat { display: none; }
     .hr-dl__stav { top: 0.5rem; left: 0.5rem; font-size: 0.66rem; padding: 0.18rem 0.5rem; }
-    .hr-dl__vejir > span { width: 25%; border-radius: 9px; }
-    .hr-dl__slovo { font-size: 0.62rem; }
+    .hr-dl__ikona { height: 112%; }
   }
 
   /* ---------- Profil, žebříček ---------- */

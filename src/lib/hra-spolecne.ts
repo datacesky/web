@@ -31,12 +31,7 @@ export function maskotNaKonci(el: HTMLElement | null, uspech: number) {
   });
 }
 
-const IKONY: Record<string, string> = {
-  spojky: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>',
-  top5: '<circle cx="12" cy="12" r="8"/><path d="M14.5 8.5h-4l-.5 3.5c.6-.4 1.3-.6 2-.6a2.4 2.4 0 1 1-2.2 3.4"/>',
-  kdeakdy: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>',
-  vlajky: '<path d="M5 21V4M5 4h11l-2 4 2 4H5"/>',
-};
+// Ikony her jsou 3D obrázky z public/hry/ikony/ (vyrábí je dílna /ladeni/ikony/ ze src/lib/ikony-her.ts)
 const HRY = [
   { id: 'spojky', href: '/hry/spojky/', nazev: ['Spojky', 'Spojky'], popis: ['Denní slovní hádanka', 'Daily word puzzle'], barva: '#E0664F' },
   { id: 'top5', href: '/hry/petiboj/', nazev: ['Pětiboj', 'Pětiboj'], popis: ['5 otázek každý den', '5 questions every day'], barva: '#1B2A4A' },
@@ -48,6 +43,6 @@ const HRY = [
 export function dalsiHry(ted: string) {
   const en = jeEn() ? 1 : 0;
   return `<nav class="hry-dalsi" aria-label="${tt('Další hry', 'More games')}"><span class="hry-dalsi__nadpis">${tt('Zahraj si ještě', 'Play another')}</span><div class="hry-dalsi__rada">${HRY.filter((h) => h.id !== ted)
-    .map((h) => `<a href="${odkaz(h.href)}" style="--hc:${h.barva}"><i><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IKONY[h.id]}</svg></i><span><b>${h.nazev[en]}</b><small>${h.popis[en]}</small></span></a>`)
+    .map((h) => `<a href="${odkaz(h.href)}" style="--hc:${h.barva}"><i><img src="/hry/ikony/${h.id}.webp" alt="" width="64" height="64" loading="lazy"></i><span><b>${h.nazev[en]}</b><small>${h.popis[en]}</small></span></a>`)
     .join('')}</div></nav>`;
 }

@@ -200,7 +200,8 @@ a.hry-ja b { display: block; overflow: hidden; text-overflow: ellipsis; white-sp
 .hry-dalsi__rada a { display: flex; align-items: center; gap: 0.55rem; min-width: 0; padding: 0.55rem 0.65rem; border-radius: 16px; background: var(--paper); box-shadow: var(--stin-maly); color: var(--navy); text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
 .hry-dalsi__rada a:hover { color: var(--navy); }
 .hry-dalsi__rada a:active { transform: scale(0.97); }
-.hry-dalsi__rada i { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; background: var(--hc); color: #fff; }
+.hry-dalsi__rada i { flex: none; width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center; background: var(--hc); overflow: hidden; }
+.hry-dalsi__rada i img { width: 122%; height: 122%; max-width: none; object-fit: contain; translate: 0 3%; }
 .hry-dalsi__rada span { min-width: 0; display: grid; line-height: 1.2; }
 .hry-dalsi__rada b { font-size: 0.86rem; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hry-dalsi__rada small { font-size: 0.7rem; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -225,6 +226,8 @@ a.hry-ja b { display: block; overflow: hidden; text-overflow: ellipsis; white-sp
 .hry-vejir > span:nth-child(3) { right: 8px; transform: rotate(14deg); }
 .hry-vejir img.vlajka { width: 80%; height: auto; border-radius: 3px; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.12); }
 .hry-vejir img.foto { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); }
+.hry-obalka__ikona { position: absolute; right: -6px; top: -14px; width: 132px; height: 132px; pointer-events: none; filter: drop-shadow(0 10px 14px rgba(0, 0, 0, 0.25)); }
+.hry-obalka:has(.hry-obalka__ikona) .hry-obalka__ilu { height: 84px; }
 .hry-vejir > span:has(img.foto) { border: 3px solid #fff; background: #1B2A4A; }
 .t5-souhrn__nadpis, .sp-souhrn__nadpis { flex: 1; min-width: 0; }
 .t5-souhrn__hlava:has(.maskot--zivy, .maskot__obr), .sp-souhrn__hlava:has(.maskot--zivy, .maskot__obr) { align-items: center; }

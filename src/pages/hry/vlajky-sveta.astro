@@ -18,7 +18,7 @@ import { t, odkaz } from '../../lib/jazyk';
     <div class="hra__hlava sloupec">
       <a class="hry-zpet" href={odkaz('/hry/')}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg>{t('Všechny hry', 'All games')}</a>
       <div class="hry-obalka">
-        <div class="hry-obalka__ilu" aria-hidden="true"><span class="hry-vejir">{['cz', 'jp', 'br'].map((v) => <span><img class="vlajka" src={`/vlajky/${v}.svg`} alt="" width="640" height="480" /></span>)}</span></div>
+        <div class="hry-obalka__ilu" aria-hidden="true"><img class="hry-obalka__ikona" src="/hry/ikony/vlajky.webp" alt="" width="512" height="512" /></div>
         <h1>{t('Vlajky světa', 'World Flags')}<span>.</span></h1>
         <p>{t('Všech 197 států na kartičkách. Dej si minutovou bleskovku, denní výzvu na slepé mapě, nebo deskovou hru s kostkou pro celou partu u jednoho telefonu.', 'All 197 countries on cards. Take a one-minute blitz, the daily challenge on a blind map, or a board game with dice for the whole group on one phone.')}</p>
       </div>
@@ -37,7 +37,8 @@ import { t, odkaz } from '../../lib/jazyk';
   .hra__hlava .hry-obalka p { max-width: 44em; }
   @media (min-width: 761px) {
     .hra__hlava .hry-obalka { padding: 26px 28px 28px; }
-    .hra__hlava .hry-obalka__ilu { position: absolute; right: 28px; top: 50%; translate: 0 -50%; width: 200px; height: 100px; margin: 0; }
+    .hra__hlava .hry-obalka__ilu { position: absolute; right: 28px; top: 50%; translate: 0 -50%; width: 180px; height: 150px; margin: 0; }
+    .hra__hlava .hry-obalka__ikona { width: 170px; height: 170px; top: -10px; right: 0; }
     .hra__hlava .hry-obalka p { max-width: calc(100% - 240px); }
   }
   .hra-cisla { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }

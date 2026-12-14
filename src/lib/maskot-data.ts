@@ -17,7 +17,7 @@ export const VYBAVA: { od: number; cs: string; en: string }[] = [
   { od: 9, cs: 'Medaile', en: 'Medal' },
   { od: 10, cs: 'Odznáčky ze světa', en: 'Pins from around the world' },
   { od: 11, cs: 'Zlatý glóbus', en: 'Golden globe' },
-  { od: 12, cs: 'Zlatá hvězda a záře', en: 'Golden star and glow' },
+  { od: 12, cs: 'Zlatá koruna a záře', en: 'Golden crown and glow' },
 ];
 export const MAX_UROVEN = VYBAVA.length;
 

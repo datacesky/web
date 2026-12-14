@@ -58,7 +58,7 @@ export function spust(koren: HTMLElement) {
     app.innerHTML = `
       <div class="kk-start">
         <div class="hry-obalka">
-          <div class="hry-obalka__ilu" aria-hidden="true"><span class="hry-vejir">${['kv1907', 'ph1956', 'zl1949'].map((f) => `<span><img class="foto" src="/hry/kde-a-kdy/${f}-m.webp" alt=""></span>`).join('')}</span></div>
+          <div class="hry-obalka__ilu" aria-hidden="true"><img class="hry-obalka__ikona" src="/hry/ikony/kdeakdy.webp" alt="" width="512" height="512"></div>
           <h1>Kde a kdy<span>?</span></h1>
           <p>Stará fotka z Česka. Zapíchni špendlík do mapy, nastav rok a po každém kole uvidíš, jak to místo vypadá dnes, i čísla, která k němu patří.</p>
         </div>
