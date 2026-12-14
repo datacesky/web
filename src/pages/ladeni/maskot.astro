@@ -1,47 +1,32 @@
 ---
-// Dílna maskota: živý náhled se všemi akcemi a výroba obrázků do public/maskot/ (?snimky).
-// Na webu se nikde neodkazuje a není v mapě webu (ladeni/), slouží k ladění a k přegenerování obrázků po změně maskota:
-// otevři /ladeni/maskot/?snimky a obrázky z window.snimky ulož do public/maskot/ jako WebP.
+// Dílna maskota: živý lev se všemi akcemi a podobami. Na webu se nikde neodkazuje a není v mapě webu (ladeni/).
+// Obrázky podob vyrábí skripty/maskot_obrazky.py z Adamovy předlohy.
 import Base from '../../layouts/Base.astro';
+import { PROMENY } from '../../lib/maskot-data';
 ---
 
 <Base titul="Maskot: dílna — data.cesky" jenCesky>
   <section class="obal sekce--mala sloupec" style="gap: 1rem;">
     <h1>Maskot</h1>
     <div style="display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:1rem;align-items:start;">
-      <div data-scena style="height:min(70vh,620px);border-radius:24px;background:radial-gradient(circle at 50% 40%, #fffaf0, #efe7d8);"></div>
+      <div data-scena style="height:min(70vh,620px);border-radius:24px;background:#fffaf2;"></div>
       <div class="sloupec" style="gap:0.5rem;">
-        <label>Úroveň <input type="range" min="1" max="12" value="1" data-uroven /> <b data-cislo>1</b></label>
+        <label>Úroveň <input type="range" min="1" max={PROMENY[PROMENY.length - 1].od} value="1" data-uroven /> <b data-cislo>1</b></label>
         {['mavani', 'radost', 'smutek', 'levelup', 'kyvnuti'].map((a) => <button type="button" class="tlacitko tlacitko--male" data-akce={a}>{a}</button>)}
       </div>
     </div>
-    <div data-snimky style="display:flex;flex-wrap:wrap;gap:8px;"></div>
   </section>
 </Base>
 
 <script>
-  import { vytvorMaskota, snimek } from '../../lib/maskot';
+  import { vytvorMaskota } from '../../lib/maskot';
   const el = document.querySelector<HTMLElement>('[data-scena]')!;
   const q = new URLSearchParams(location.search);
-  const m = await vytvorMaskota(el, { uroven: Number(q.get('u') || 1), uvitani: false, pohled: (q.get('p') as any) || 'cely', natoceni: q.has('n') ? Number(q.get('n')) : undefined });
+  const m = await vytvorMaskota(el, { uroven: Number(q.get('u') || 1), pohled: (q.get('p') as any) || 'cely' });
   (window as any).maskot = m;
-  (window as any).snimek = snimek;
   const rozsah = document.querySelector<HTMLInputElement>('[data-uroven]')!;
   rozsah.value = q.get('u') || '1';
+  document.querySelector('[data-cislo]')!.textContent = rozsah.value;
   rozsah.addEventListener('input', () => { m.uroven(Number(rozsah.value), true); document.querySelector('[data-cislo]')!.textContent = rozsah.value; });
   document.querySelectorAll<HTMLElement>('[data-akce]').forEach((b) => b.addEventListener('click', () => m.akce(b.dataset.akce as any)));
-  if (q.has('snimky')) {
-    const box = document.querySelector('[data-snimky]')!;
-    const vysledek: Record<string, string> = {};
-    for (let u = 1; u <= 12; u++) {
-      for (const pohled of ['cely', 'portret'] as const) {
-        const url = await snimek(u, pohled === 'cely' ? { sirka: 480, vyska: 640, pohled } : { sirka: 256, vyska: 256, pohled });
-        vysledek[`${pohled === 'cely' ? 'postava' : 'portret'}-${u}`] = url;
-        const i = new Image(); i.src = url; i.style.width = pohled === 'cely' ? '120px' : '64px'; i.style.background = '#efe7d8';
-        box.appendChild(i);
-      }
-    }
-    (window as any).snimky = vysledek;
-    (window as any).snimkyHotovo = true;
-  }
 </script>

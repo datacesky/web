@@ -170,12 +170,11 @@ button.hry-profil:active { transform: scale(0.985); }
 .hry-zebricek__vyzva .tlacitko { width: auto; }
 @media (min-width: 700px) { .hry-zebricek__dalsi { align-self: center; width: auto !important; padding: 0 1.4rem; } }
 
-/* Maskot (src/lib/maskot-misto.ts): nejdřív obrázek, po načtení živá 3D postavička přes něj */
+/* Maskot (src/lib/maskot-misto.ts a src/lib/maskot.ts): kreslený lev, za ním plátno se září, jiskrami a ohňostrojem */
 .maskot { position: relative; display: block; }
-.maskot .maskot__obr { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transition: opacity 0.5s ease; pointer-events: none; user-select: none; }
-.maskot .maskot__platno { position: absolute !important; inset: 0; opacity: 0; transition: opacity 0.5s ease; }
-.maskot--zivy .maskot__platno { opacity: 1; }
-.maskot--zivy .maskot__obr { opacity: 0; }
+.maskot .maskot__obr { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; transform-origin: 50% 97%; pointer-events: none; user-select: none; -webkit-user-drag: none; }
+.maskot--zivy .maskot__obr { will-change: transform; }
+.maskot .maskot__efekt { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
 /* ---------- Společné pro všechny hry (src/lib/hra-spolecne.ts) ---------- */
 /* Tlačítko „Všechny hry“ vlevo nahoře na startu každé hry */

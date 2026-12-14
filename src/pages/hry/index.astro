@@ -28,7 +28,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
 
 <Base
   titul={t('Hry: zahraj si se státy a daty — data.cesky', 'Games: play with countries and data — data.cesky')}
-  popis={t('Hry na data.cesky: Spojky, Pětiboj, Kde a kdy? a Vlajky světa. Body ze všech her se sčítají, rosteš v úrovních a s tebou se zdobí lev Václav: od kamene až po zlatý medailon.', 'Games on data.cesky: Spojky, Pětiboj, Kde a kdy? and World Flags. Points from all games add up, you level up and Václav the lion grows grander with you, from stone to a golden medallion.')}
+  popis={t('Hry na data.cesky: Spojky, Pětiboj, Kde a kdy? a Vlajky světa. Body ze všech her se sčítají, rosteš v úrovních a s tebou dospívá lev Václav: od lvíčete po krále.', 'Games on data.cesky: Spojky, Pětiboj, Kde a kdy? and World Flags. Points from all games add up, you level up and Václav the lion grows up with you, from a cub to a king.')}
   obrazek="/og/hra.png"
 >
   <section class="obal hr" data-hr>
@@ -45,7 +45,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
         <small class="hr-postava__body" data-u-body>{t('0 bodů · další úroveň za 20', '0 points · next level in 20')}</small>
         <span class="hr-postava__dalsi" data-u-dalsi>
           <img src={obrazekMaskota(2, 'portret')} alt="" width="40" height="40" data-u-dalsi-obr />
-          <span><small>{t('Další proměna', 'Next stage')}</small><b data-u-dalsi-vec>{t('Bronzový lev', 'Bronze lion')}</b></span>
+          <span><small data-u-dalsi-kdy>{t('Další podoba · úroveň 2', 'Next look · level 2')}</small><b data-u-dalsi-vec>{t(PROMENY[1].cs, PROMENY[1].en)}</b></span>
         </span>
       </div>
       <a class="hr-postava__odkaz" href="#profil">{t('Odznaky a proměny', 'Badges and growth')} <span data-u-odznaky></span></a>
@@ -108,12 +108,12 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     </div>
 
     <div class="hr-panel" data-panel="vybava" role="tabpanel" hidden>
-      <p class="drobne hr-panel__uvod">{t(`Český lev ${JMENO} se s každou úrovní zdobí: z kamene je bronzový, pak stříbrný se zlatou korunou, dostane modrý medailon, věnec, drahokamy a nakonec královskou záři. Klepni na něj nahoře a zamává ti tlapou.`, `${JMENO}, the Czech lion, gets grander with every level: from stone to bronze, then silver with a golden crown, a blue medallion, a wreath, jewels and finally a royal glow. Tap him at the top and he waves his paw.`)}</p>
+      <p class="drobne hr-panel__uvod">{t(`Český lev ${JMENO} s tebou dospívá: od lvíčete s chrastítkem přes školáka a studenta až po krále se žezlem. Novou podobu dostane na úrovních ${PROMENY.slice(1).map((p) => p.od).join(', ')}. Klepni na něj nahoře a zamává ti.`, `${JMENO}, the Czech lion, grows up with you: from a cub with a rattle through school and university to a king with a sceptre. He gets a new look at levels ${PROMENY.slice(1).map((p) => p.od).join(', ')}. Tap him at the top and he waves at you.`)}</p>
       <ul class="hr-vybava" data-vybava>
-        {PROMENY.map((v, i) => (
-          <li class="hr-vec" data-vec={i + 1}>
-            <span class="hr-vec__obr"><img src={obrazekMaskota(i + 1)} alt="" width="480" height="640" loading="lazy" /></span>
-            <span class="hr-vec__u">{t('Úroveň', 'Level')} {i + 1}</span>
+        {PROMENY.map((v) => (
+          <li class="hr-vec" data-vec={v.od}>
+            <span class="hr-vec__obr"><img src={obrazekMaskota(v.od)} alt="" width="480" height="640" loading="lazy" /></span>
+            <span class="hr-vec__u">{t('Úroveň', 'Level')} {v.od}</span>
             <b>{t(v.cs, v.en)}</b>
           </li>
         ))}
@@ -388,7 +388,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   import { spustUcet, stavUctu, naZmenuUctu, nactiZebricek, type RadekZebricku } from '../../lib/ucet';
   import { vlozUcet, otevriPrihlaseni, otevriZebricek } from '../../lib/ucet-panel';
   import { stavOdznaku, noveOdznaky, ikonaOdznaku } from '../../lib/odznaky';
-  import { obrazekMaskota, promenaUrovne, MAX_UROVEN, JMENO } from '../../lib/maskot-data';
+  import { obrazekMaskota, promenaUrovne, dalsiPromena, novaPodoba, podoba, PROMENY, MAX_UROVEN, JMENO } from '../../lib/maskot-data';
   import { osadMaskota } from '../../lib/maskot-misto';
   import type { Maskot } from '../../lib/maskot';
 
@@ -401,7 +401,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   /* ---------- Maskot ---------- */
   let maskot: Maskot | null = null;
   const prvni = nactiProfil();
-  osadMaskota($('[data-maskot]'), { uroven: uMaskota(uroven(prvni.skore).cislo), uvitani: true, natoceni: 0.3 }).then((m) => {
+  osadMaskota($('[data-maskot]'), { uroven: uMaskota(uroven(prvni.skore).cislo), uvitani: true }).then((m) => {
     maskot = m;
     oslavy();
   });
@@ -426,7 +426,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     if (posledni && u.cislo > posledni) {
       setTimeout(() => {
         maskot?.akce('levelup');
-        toast(`<img src="${obrazekMaskota(uMaskota(u.cislo), 'portret')}" alt="">${t('Nová úroveň', 'New level')}: ${esc(u.nazev)}${u.cislo <= MAX_UROVEN ? ` · ${t(`${JMENO} má novou proměnu`, `${JMENO} got grander`)}: ${esc(promenaUrovne(u.cislo))}` : ''}`);
+        toast(`<img src="${obrazekMaskota(uMaskota(u.cislo), 'portret')}" alt="">${t('Nová úroveň', 'New level')}: ${esc(u.nazev)}${novaPodoba(u.cislo) ? ` · ${t(`${JMENO} má novou podobu`, `${JMENO} has a new look`)}: ${esc(promenaUrovne(u.cislo))}` : ''}`);
       }, 900);
     } else if (nove.length && posledni) {
       setTimeout(() => {
@@ -448,10 +448,12 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
       ? t('Zatím žádné body. Vyber si hru.', 'No points yet. Pick a game.')
       : `${bodu(p.skore)} · ${t('další úroveň za', 'next level in')} ${cislo(u.chybi)}`;
     const dalsi = $('[data-u-dalsi]');
-    dalsi.hidden = u.cislo >= MAX_UROVEN;
-    if (u.cislo < MAX_UROVEN) {
-      $<HTMLImageElement>('[data-u-dalsi-obr]').src = obrazekMaskota(u.cislo + 1, 'portret');
-      $('[data-u-dalsi-vec]').textContent = promenaUrovne(u.cislo + 1);
+    const pristi = dalsiPromena(u.cislo);
+    dalsi.hidden = !pristi;
+    if (pristi) {
+      $<HTMLImageElement>('[data-u-dalsi-obr]').src = pristi.obrazek;
+      $('[data-u-dalsi-kdy]').textContent = t(`Další podoba · úroveň ${pristi.od}`, `Next look · level ${pristi.od}`);
+      $('[data-u-dalsi-vec]').textContent = pristi.nazev;
     }
     maskot?.uroven(uMaskota(u.cislo));
 
@@ -519,9 +521,9 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     document.querySelectorAll<HTMLElement>('[data-vec]').forEach((el) => {
       const n = Number(el.dataset.vec);
       el.classList.toggle('zamceno', n > u.cislo);
-      el.classList.toggle('ted', n === Math.min(u.cislo, MAX_UROVEN));
+      el.classList.toggle('ted', n === PROMENY[podoba(u.cislo) - 1].od);
     });
-    $('[data-zal-pocet="vybava"]').textContent = `${Math.min(u.cislo, MAX_UROVEN)}/${MAX_UROVEN}`;
+    $('[data-zal-pocet="vybava"]').textContent = `${podoba(u.cislo)}/${PROMENY.length}`;
 
     // Sbírky
     const raz = (p.objev.top5 ?? []).length, mista = (p.objev.kdeakdy ?? []).length, sp = p.hry.spojky ?? {};

@@ -23,7 +23,7 @@ export function maskotNaKonci(el: HTMLElement | null, uspech: number) {
   aktivni = null;
   if (!el) return;
   const u = uroven(nactiProfil().skore);
-  osadMaskota(el, { uroven: uM(u.cislo), natoceni: 0.22 }).then((m) => {
+  osadMaskota(el, { uroven: uM(u.cislo) }).then((m) => {
     if (!m) return;
     if (!el.isConnected) { m.znic(); return; }
     aktivni = m;
