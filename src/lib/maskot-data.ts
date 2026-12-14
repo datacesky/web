@@ -1,31 +1,32 @@
-// Lehká data o maskotovi bez three.js: výbava podle úrovně a cesty k předem vyrenderovaným obrázkům.
+// Lehká data o maskotovi bez three.js: jak lev roste podle úrovně a cesty k předem vyrenderovaným obrázkům.
 // Živého maskota kreslí src/lib/maskot.ts (načítá se až když je potřeba, přes src/lib/maskot-misto.ts).
 import { jeEn } from './jazyk';
 
 export type Pohled = 'cely' | 'portret';
 
-// Maskot je český lev se dvěma ocasy a jmenuje se Václav
+// Maskot je sedící český lev se dvěma ocasy a jmenuje se Václav
 export const JMENO = 'Václav';
 
-// Od které úrovně má maskot kterou věc. Úrovně a jejich názvy jsou v src/lib/hry.ts (uroven).
-export const VYBAVA: { od: number; cs: string; en: string }[] = [
-  { od: 1, cs: 'Kšiltovka a mikina', en: 'Cap and hoodie' },
-  { od: 2, cs: 'Batoh', en: 'Backpack' },
-  { od: 3, cs: 'Pletená šála', en: 'Knitted scarf' },
-  { od: 4, cs: 'Dalekohled', en: 'Binoculars' },
-  { od: 5, cs: 'Cestovatelský klobouk', en: 'Explorer hat' },
-  { od: 6, cs: 'Mapa', en: 'Map' },
-  { od: 7, cs: 'Glóbus', en: 'Globe' },
-  { od: 8, cs: 'Cestovní pas', en: 'Passport' },
-  { od: 9, cs: 'Medaile', en: 'Medal' },
-  { od: 10, cs: 'Odznáčky ze světa', en: 'Pins from around the world' },
-  { od: 11, cs: 'Zlatý glóbus', en: 'Golden globe' },
-  { od: 12, cs: 'Zlatá koruna a záře', en: 'Golden crown and glow' },
+// Jak lev roste s úrovní hráče: od lvíčete přes mladého lva až po krále s korunou (vzhled kreslí RUST v src/lib/maskot.ts).
+// Úrovně hráče a jejich názvy jsou v src/lib/hry.ts (uroven).
+export const PROMENY: { od: number; cs: string; en: string }[] = [
+  { od: 1, cs: 'Lvíče', en: 'Cub' },
+  { od: 2, cs: 'Odrostlé lvíče', en: 'Older cub' },
+  { od: 3, cs: 'První hříva', en: 'First mane' },
+  { od: 4, cs: 'Mladý lev', en: 'Young lion' },
+  { od: 5, cs: 'Hustší hříva', en: 'Thicker mane' },
+  { od: 6, cs: 'Dospívající lev', en: 'Adolescent lion' },
+  { od: 7, cs: 'Dospělý lev', en: 'Adult lion' },
+  { od: 8, cs: 'Tmavnoucí hříva', en: 'Darkening mane' },
+  { od: 9, cs: 'Statný lev', en: 'Mighty lion' },
+  { od: 10, cs: 'Vůdce smečky', en: 'Pride leader' },
+  { od: 11, cs: 'Plná tmavá hříva', en: 'Full dark mane' },
+  { od: 12, cs: 'Král s korunou', en: 'Crowned king' },
 ];
-export const MAX_UROVEN = VYBAVA.length;
+export const MAX_UROVEN = PROMENY.length;
 
 const omez = (v: number) => Math.min(MAX_UROVEN, Math.max(1, Math.round(v) || 1));
 /** Cesta k obrázku maskota v public/maskot/ (vyrábí je stránka /ladeni/maskot/?snimky). */
 export const obrazekMaskota = (uroven: number, pohled: Pohled = 'cely') => `/maskot/${pohled === 'portret' ? 'portret' : 'postava'}-${omez(uroven)}.webp`;
-/** Název věci, kterou maskot dostane na dané úrovni. */
-export const vecUrovne = (uroven: number) => { const v = VYBAVA[omez(uroven) - 1]; return jeEn() ? v.en : v.cs; };
+/** Název podoby, do které lev na dané úrovni doroste. */
+export const promenaUrovne = (uroven: number) => { const v = PROMENY[omez(uroven) - 1]; return jeEn() ? v.en : v.cs; };

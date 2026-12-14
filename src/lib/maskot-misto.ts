@@ -1,5 +1,5 @@
-// Vloží maskota do prvku: hned obrázek (public/maskot/), a když to prohlížeč zvládne, po chvíli živou 3D postavičku
-// (three.js se stahuje až tady). Bez WebGL, při úspoře dat nebo když je zivy: false zůstane jen obrázek.
+// Vloží maskota do prvku: hned obrázek (public/maskot/), a když to prohlížeč zvládne, po chvíli živého 3D lva
+// (three.js a model lev.bin se stahují až tady). Bez WebGL, při úspoře dat nebo když je zivy: false zůstane jen obrázek.
 import { obrazekMaskota, type Pohled } from './maskot-data';
 import type { Maskot } from './maskot';
 
@@ -24,7 +24,7 @@ export async function osadMaskota(el: HTMLElement, o: { uroven: number; pohled?:
   await pockej();
   try {
     const { vytvorMaskota } = await import('./maskot');
-    const m = vytvorMaskota(el, { uroven: o.uroven, pohled: o.pohled, uvitani: o.uvitani, natoceni: o.natoceni, interaktivni: o.interaktivni });
+    const m = await vytvorMaskota(el, { uroven: o.uroven, pohled: o.pohled, uvitani: o.uvitani, natoceni: o.natoceni, interaktivni: o.interaktivni });
     requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('maskot--zivy')));
     return m;
   } catch {

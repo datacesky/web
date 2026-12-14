@@ -23,8 +23,9 @@ import Base from '../../layouts/Base.astro';
   import { vytvorMaskota, snimek } from '../../lib/maskot';
   const el = document.querySelector<HTMLElement>('[data-scena]')!;
   const q = new URLSearchParams(location.search);
-  const m = vytvorMaskota(el, { uroven: Number(q.get('u') || 1), uvitani: false, pohled: (q.get('p') as any) || 'cely', srst: (q.get('s') as any) || undefined, natoceni: q.has('n') ? Number(q.get('n')) : undefined });
+  const m = await vytvorMaskota(el, { uroven: Number(q.get('u') || 1), uvitani: false, pohled: (q.get('p') as any) || 'cely', natoceni: q.has('n') ? Number(q.get('n')) : undefined });
   (window as any).maskot = m;
+  (window as any).snimek = snimek;
   const rozsah = document.querySelector<HTMLInputElement>('[data-uroven]')!;
   rozsah.value = q.get('u') || '1';
   rozsah.addEventListener('input', () => { m.uroven(Number(rozsah.value), true); document.querySelector('[data-cislo]')!.textContent = rozsah.value; });
@@ -34,12 +35,13 @@ import Base from '../../layouts/Base.astro';
     const vysledek: Record<string, string> = {};
     for (let u = 1; u <= 12; u++) {
       for (const pohled of ['cely', 'portret'] as const) {
-        const url = snimek(u, pohled === 'cely' ? { sirka: 480, vyska: 640, pohled } : { sirka: 256, vyska: 256, pohled });
+        const url = await snimek(u, pohled === 'cely' ? { sirka: 480, vyska: 640, pohled } : { sirka: 256, vyska: 256, pohled });
         vysledek[`${pohled === 'cely' ? 'postava' : 'portret'}-${u}`] = url;
         const i = new Image(); i.src = url; i.style.width = pohled === 'cely' ? '120px' : '64px'; i.style.background = '#efe7d8';
         box.appendChild(i);
       }
     }
     (window as any).snimky = vysledek;
+    (window as any).snimkyHotovo = true;
   }
 </script>
