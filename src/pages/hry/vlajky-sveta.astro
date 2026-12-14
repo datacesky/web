@@ -83,6 +83,40 @@ import { t, odkaz } from '../../lib/jazyk';
     .hra-dl--hlavni { flex-direction: column; align-items: flex-start; padding-top: 9.2rem; }
     .hra-vejir { right: 50%; top: 1rem; transform: translateX(50%) scale(0.85); transform-origin: 50% 0; }
   }
+  /* Denní výzva nahoře */
+  .hra-vyzva-hl {
+    position: relative; overflow: hidden; width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1.2rem 2rem;
+    margin: 0 0 0.9rem; padding: 1.3rem 1.5rem; border: 0; border-radius: var(--radius); text-align: left; font-family: inherit; cursor: pointer;
+    background: linear-gradient(135deg, #F49A3F 0%, var(--orange) 45%, #E2741D 100%); color: #1B2A4A;
+    box-shadow: 0 16px 30px -20px rgba(226, 116, 29, 0.9); transition: transform var(--stisk) var(--ease-out), box-shadow 0.25s ease;
+  }
+  .hra-vyzva-hl::before { content: ''; position: absolute; inset: 0; background: url('/vrstevnice.svg') center / cover no-repeat; opacity: 0.16; pointer-events: none; }
+  @media (hover: hover) and (pointer: fine) { .hra-vyzva-hl:hover { transform: translateY(-2px); box-shadow: 0 20px 34px -18px rgba(226, 116, 29, 0.95); } }
+  .hra-vyzva-hl:active { transform: scale(0.985); }
+  .hra-vyzva-hl__text { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0.25rem; min-width: 0; }
+  .hra-vyzva-hl__nad { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 0.35rem; font-size: 0.78rem; font-weight: 900; letter-spacing: 0.06em; text-transform: uppercase; }
+  .hra-vyzva-hl__serie { display: inline-flex; align-items: center; gap: 2px; margin-left: 0.3rem; padding: 2px 8px 2px 6px; border-radius: 99px; background: rgba(255, 255, 255, 0.35); letter-spacing: 0.02em; text-transform: none; }
+  .hra-vyzva-hl b { font-size: clamp(1.45rem, 3.2vw, 2rem); font-weight: 900; letter-spacing: -0.02em; line-height: 1.1; }
+  .hra-vyzva-hl small { font-size: 0.95rem; font-weight: 700; line-height: 1.45; color: rgba(27, 42, 74, 0.82); max-width: 40ch; }
+  .hra-vyzva-hl__cta { display: inline-flex; align-items: center; gap: 0.4rem; margin-top: 0.55rem; min-height: 44px; padding: 0 1.15rem; border-radius: 999px; background: #1B2A4A; color: #fff; font-weight: 800; font-size: 0.98rem; }
+  .hra-vyzva-hl__pole { position: relative; display: grid; grid-template-columns: repeat(5, 34px); gap: 7px; flex: none; }
+  .hra-vyzva-hl__pole i { aspect-ratio: 1; border-radius: 9px; background: rgba(255, 255, 255, 0.28); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.55); }
+  .hra-vyzva-hl__pole i.hotove { background: rgba(255, 255, 255, 0.85); }
+  .hra-vyzva-hl__pole i.ted { background: #fff; box-shadow: 0 0 0 3px rgba(27, 42, 74, 0.25); animation: hra-vyzva-ted 1.6s ease-in-out infinite; }
+  @keyframes hra-vyzva-ted { 50% { transform: scale(0.86); } }
+  @media (prefers-reduced-motion: reduce) { .hra-vyzva-hl__pole i.ted { animation: none; } }
+  .hra-vyzva-hl.hotovo { background: var(--paper); color: var(--navy); border: 1px solid var(--line); box-shadow: var(--stin-maly); }
+  .hra-vyzva-hl.hotovo::before { opacity: 0.06; }
+  .hra-vyzva-hl.hotovo small { color: var(--muted); }
+  .hra-vyzva-hl.hotovo .hra-vyzva-hl__serie { background: var(--oranzova-svetla); color: var(--orange-text); }
+  .hra-vyzva-hl.hotovo .hra-vyzva-hl__cta { background: var(--orange); color: var(--na-oranzove); }
+  .hra-vyzva-hl.hotovo .hra-vyzva-hl__pole i { box-shadow: none; }
+  @media (max-width: 620px) {
+    .hra-vyzva-hl { flex-direction: column-reverse; align-items: stretch; padding: 1.1rem 1.15rem 1.2rem; gap: 0.9rem; }
+    .hra-vyzva-hl__pole { grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 5px; }
+    .hra-vyzva-hl__pole i { border-radius: 7px; }
+    .hra-vyzva-hl__cta { align-self: stretch; justify-content: center; }
+  }
   .hra-pata { margin-top: 1.25rem; display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; justify-content: space-between; align-items: center; }
 
   /* Horní lišta hry */
@@ -966,14 +1000,13 @@ import { t, odkaz } from '../../lib/jazyk';
     const p = nactiProfil();
     const rekord = p.hry.vlajky?.rekord ?? 0;
     const objeveno = (p.objev.vlajky ?? []).length;
-    obrazovka(`<div class="hra-menu-lista"><div class="hra-cisla"><div><b>${objeveno}<small>/${ZEME.length}</small></b><span>${t('objevených států', 'countries discovered')}</span></div><div><b>${rekord || '–'}</b><span>${t('rekord bleskovky', 'blitz record')}</span></div>${dlazdiceJa()}</div><div class="hra-menu-lista__tl">${tlCela()}${tlZvuk()}</div></div>
+    obrazovka(`${vyzvaHlavni()}<div class="hra-menu-lista"><div class="hra-cisla"><div><b>${objeveno}<small>/${ZEME.length}</small></b><span>${t('objevených států', 'countries discovered')}</span></div><div><b>${rekord || '–'}</b><span>${t('rekord bleskovky', 'blitz record')}</span></div>${dlazdiceJa()}</div><div class="hra-menu-lista__tl">${tlCela()}${tlZvuk()}</div></div>
     <div class="hra-menu">
       <button class="hra-dl hra-dl--hlavni" data-a="nastaveni">
         <span class="hra-dl__text"><span class="hra-dl__ikona" style="margin-bottom:.9rem">${ik('dice', 28)}</span><b>${t('Desková hra s kostkou', 'Board game with dice')}</b><small>${t('Kostka určí, co o státu musíš říct. Pro 1 až 6 hráčů u jednoho telefonu.', 'The dice decide what you have to say about the country. For 1 to 6 players on one phone.')}</small><span class="hra-dl__cta">${t('Rozdat karty', 'Deal the cards')} ${ik('next', 18)}</span></span>
         <span class="hra-vejir" aria-hidden="true">${vejir.map((z) => `<span>${vlajka(z)}</span>`).join('')}</span>
       </button>
       <button class="hra-dl" data-a="bleskovkaUvod" style="--ic:#3F7FBF"><span class="hra-dl__ikona">${ik('bolt', 26)}</span><span><b>${t('Bleskovka', 'Blitz')}</b><small>${t('60 sekund, co nejvíc správně', '60 seconds, as many right as you can')}${rekord ? ` · ${t('tvůj rekord', 'your record')} ${rekord}` : ''}</small></span></button>
-      ${vyzvaDlazdice()}
       <button class="hra-dl" data-a="slepaUvod" style="--ic:#D8473B"><span class="hra-dl__ikona">${ik('cil', 26)}</span><span><b>${t('Slepá mapa', 'Blind map')} <span class="hra-dl__nove">${t('Nové', 'New')}</span></b><small>${t('Najdi stát na mapě bez popisků. Kontinent po kontinentu.', 'Find the country on a map without labels. Continent by continent.')}</small></span></button>
       <button class="hra-dl" data-a="studovnaUvod" style="--ic:var(--teal)"><span class="hra-dl__ikona">${ik('books', 26)}</span><span><b>${t('Studovna', 'Study room')}</b><small>${t('Kartičky na procvičení. Co neumíš, vrátí se.', 'Flashcards to practise. What you do not know comes back.')}</small></span></button>
       <button class="hra-dl" data-a="atlas" style="--ic:#8E6CC9"><span class="hra-dl__ikona">${ik('map', 26)}</span><span><b>${t('Atlas karet', 'Card atlas')}</b><small>${t(`Prohlédni si a hledej všech ${ZEME.length} karet.`, `Browse and search all ${ZEME.length} cards.`)}</small></span></button>
@@ -1847,6 +1880,27 @@ import { t, odkaz } from '../../lib/jazyk';
   /* ============ DENNÍ VÝZVA ============
      10 států na mapě světa, každý den jiných a pro všechny stejných. Výběr, ukládání a statistiky jsou v src/lib/vyzva.ts. */
   const VSECHNY_KONT = Object.keys(KONT);
+  // Denní výzva jako první věc na stránce: číslo, stav dneška, 10 políček (po dohrání barvy výsledku) a velké tlačítko
+  function vyzvaHlavni() {
+    const d = dnes(), c = cisloVyzvy(d), v = vysledekDne(d), r = rozehrana(d), st = statistikyVyzev();
+    const hodiny = Math.ceil(doPulnoci() / 3600);
+    const stav = v
+      ? t(`Máš ${v.b} z ${MAX_BODU} bodů. Další výzva za ${hodiny}&nbsp;h.`, `You scored ${v.b} of ${MAX_BODU}. Next challenge in ${hodiny}&nbsp;h.`)
+      : r ? t(`Rozehráno: ${Math.min(r.pos + 1, 10)}. stát z 10. Dohraj do půlnoci.`, `In progress: country ${Math.min(r.pos + 1, 10)} of 10. Finish by midnight.`)
+      : t('10 států na slepé mapě světa, pro všechny stejných. Hraje se jednou denně.', '10 countries on a blind world map, the same for everyone. Once a day.');
+    const cta = v ? t('Výsledek a sdílení', 'Result and sharing') : r ? t('Dohrát výzvu', 'Finish the challenge') : t('Hrát výzvu', 'Play the challenge');
+    const pole = Array.from({ length: 10 }, (_, i) => v ? `<i style="background:var(--sm-${v.v[i] ?? 4})"></i>` : `<i class="${r && i < r.pos ? 'hotove' : i === (r?.pos ?? 0) ? 'ted' : ''}"></i>`).join('');
+    const serie = st.serie > 1 ? `<span class="hra-vyzva-hl__serie">${ik('flame', 14)} ${st.serie} ${sklonuj(st.serie, 'den', 'dny', 'dní', 'day', 'days')} ${t('v řadě', 'in a row')}</span>` : '';
+    return `<button class="hra-vyzva-hl${v ? ' hotovo' : ''}" data-a="vyzva">
+      <span class="hra-vyzva-hl__text">
+        <span class="hra-vyzva-hl__nad">${ik('kalendar', 16)} ${t('Dnes', 'Today')} ${hezkeDatum(d)}${serie}</span>
+        <b>${t('Denní výzva', 'Daily challenge')} #${c}</b>
+        <small>${stav}</small>
+        <span class="hra-vyzva-hl__cta">${cta} ${ik('next', 18)}</span>
+      </span>
+      <span class="hra-vyzva-hl__pole" aria-hidden="true">${pole}</span>
+    </button>`;
+  }
   function vyzvaDlazdice() {
     const d = dnes(), c = cisloVyzvy(d), v = vysledekDne(d), r = rozehrana(d), st = statistikyVyzev();
     const stav = v
