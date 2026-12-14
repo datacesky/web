@@ -9,7 +9,7 @@ import '../../styles/hry.css';
 import { t, odkaz } from '../../lib/jazyk';
 import { web } from '../../data/web';
 import { ODZNAKY, ikonaOdznaku } from '../../lib/odznaky';
-import { VYBAVA, obrazekMaskota } from '../../lib/maskot-data';
+import { VYBAVA, obrazekMaskota, JMENO } from '../../lib/maskot-data';
 
 const sUctem = !!(web.ucet.url && web.ucet.klic);
 
@@ -28,7 +28,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
 
 <Base
   titul={t('Hry: zahraj si se státy a daty — data.cesky', 'Games: play with countries and data — data.cesky')}
-  popis={t('Hry na data.cesky: Spojky, Pětiboj, Kde a kdy? a Vlajky světa. Body ze všech her se sčítají, rosteš v úrovních a tvůj průvodce dostává novou výbavu.', 'Games on data.cesky: Spojky, Pětiboj, Kde a kdy? and World Flags. Points from all games add up, you level up and your guide gets new gear.')}
+  popis={t('Hry na data.cesky: Spojky, Pětiboj, Kde a kdy? a Vlajky světa. Body ze všech her se sčítají, rosteš v úrovních a lev Václav dostává novou výbavu.', 'Games on data.cesky: Spojky, Pětiboj, Kde a kdy? and World Flags. Points from all games add up, you level up and Václav the lion gets new gear.')}
   obrazek="/og/hra.png"
 >
   <section class="obal hr" data-hr>
@@ -38,6 +38,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
         <span class="hr-postava__maskot" data-maskot><img class="maskot__obr" src={obrazekMaskota(1)} alt="" width="480" height="640" /></span>
       </div>
       <div class="hr-postava__info" data-postava-info>
+        <span class="hr-postava__jmeno">{t(`Lev ${JMENO}`, `${JMENO} the lion`)}</span>
         <span class="hr-postava__uroven"><b data-u-cislo>1</b> {t('úroveň', 'level')}</span>
         <strong class="hr-postava__titul" data-u-nazev>{t('Turista', 'Tourist')}</strong>
         <span class="hr-pruh" aria-hidden="true"><i data-u-pruh style="width:0%"></i></span>
@@ -107,7 +108,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     </div>
 
     <div class="hr-panel" data-panel="vybava" role="tabpanel" hidden>
-      <p class="drobne hr-panel__uvod">{t('S každou úrovní dostane tvůj průvodce novou věc. Klepni na postavičku a zamává ti.', 'Your guide gets a new item with every level. Tap the figure and it waves at you.')}</p>
+      <p class="drobne hr-panel__uvod">{t(`S každou úrovní dostane lev ${JMENO} novou věc. Klepni na něj nahoře a zamává ti.`, `${JMENO} the lion gets a new item with every level. Tap him at the top and he waves at you.`)}</p>
       <ul class="hr-vybava" data-vybava>
         {VYBAVA.map((v, i) => (
           <li class="hr-vec" data-vec={i + 1}>
@@ -187,6 +188,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   .hr-postava__podlaha { position: absolute; left: 12%; right: 12%; bottom: 7%; height: 16%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--orange) 22%, transparent), transparent); }
   .hr-postava__maskot { position: absolute; inset: 0; }
   .hr-postava__info { display: grid; gap: 0.2rem; text-align: center; justify-items: center; }
+  .hr-postava__jmeno { font-size: 0.72rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
   .hr-postava__uroven { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.6rem 0.15rem 0.2rem; border-radius: 999px; background: var(--oranzova-svetla); color: var(--orange-text); font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.05em; }
   .hr-postava__uroven b { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; border-radius: 999px; background: var(--orange); color: var(--na-oranzove); font-size: 0.82rem; letter-spacing: 0; }
   .hr-postava__titul { font-size: 1.6rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.1; }
@@ -386,7 +388,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   import { spustUcet, stavUctu, naZmenuUctu, nactiZebricek, type RadekZebricku } from '../../lib/ucet';
   import { vlozUcet, otevriPrihlaseni, otevriZebricek } from '../../lib/ucet-panel';
   import { stavOdznaku, noveOdznaky, ikonaOdznaku } from '../../lib/odznaky';
-  import { obrazekMaskota, vecUrovne, MAX_UROVEN } from '../../lib/maskot-data';
+  import { obrazekMaskota, vecUrovne, MAX_UROVEN, JMENO } from '../../lib/maskot-data';
   import { osadMaskota } from '../../lib/maskot-misto';
   import type { Maskot } from '../../lib/maskot';
 
@@ -424,7 +426,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     if (posledni && u.cislo > posledni) {
       setTimeout(() => {
         maskot?.akce('levelup');
-        toast(`<img src="${obrazekMaskota(uMaskota(u.cislo), 'portret')}" alt="">${t('Nová úroveň', 'New level')}: ${esc(u.nazev)}${u.cislo <= MAX_UROVEN ? ` · ${t('nová výbava', 'new gear')}: ${esc(vecUrovne(u.cislo))}` : ''}`);
+        toast(`<img src="${obrazekMaskota(uMaskota(u.cislo), 'portret')}" alt="">${t('Nová úroveň', 'New level')}: ${esc(u.nazev)}${u.cislo <= MAX_UROVEN ? ` · ${t(`${JMENO} má novou výbavu`, `${JMENO} has new gear`)}: ${esc(vecUrovne(u.cislo))}` : ''}`);
       }, 900);
     } else if (nove.length && posledni) {
       setTimeout(() => {

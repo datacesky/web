@@ -1,4 +1,4 @@
-// Maskot data.cesky: 3D postavička, která provází hrami (three.js).
+// Maskot data.cesky: lev Václav, 3D postavička českého lva se dvěma ocasy, která provází hrami (three.js).
 // S každou úrovní hráče dostane novou věc do výbavy (VYBAVA). Umí mrkat, dýchat, otáčet hlavu za myší
 // a zahrát pár reakcí: mávání, radost, smutek, nová úroveň (akce()).
 // Velké plochy (rozcestník her, konec hry) mají živou scénu (vytvorMaskota), malé obrázky (žebříček, výbava,
@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { MAX_UROVEN, type Pohled } from './maskot-data';
+import { MAX_UROVEN, JMENO, type Pohled } from './maskot-data';
 export { VYBAVA, MAX_UROVEN, obrazekMaskota } from './maskot-data';
 
 export type Akce = 'mavani' | 'radost' | 'smutek' | 'levelup' | 'kyvnuti';
@@ -25,8 +25,8 @@ const BARVY = {
 // Srst lva: stříbrný jako ve znaku, nebo s medovou hřívou
 export type Srst = 'stribrny' | 'zlaty';
 const PALETY: Record<Srst, { srst: number; hriva: number; hrivaLesk: number; cumak: number }> = {
-  stribrny: { srst: 0xf4eee4, hriva: 0xe4d9c8, hrivaLesk: 0xffffff, cumak: 0xfffaf2 },
-  zlaty: { srst: 0xf6e7cf, hriva: 0xdfa553, hrivaLesk: 0xffd99a, cumak: 0xfff6e6 },
+  stribrny: { srst: 0xeee7dc, hriva: 0xd9cdbb, hrivaLesk: 0xffffff, cumak: 0xfffaf2 },
+  zlaty: { srst: 0xe6b46f, hriva: 0xa8692c, hrivaLesk: 0xf3b56a, cumak: 0xfbecd6 },
 };
 let srstVychozi: Srst = 'zlaty';
 
@@ -183,10 +183,14 @@ function materialy(srst: Srst = srstVychozi) {
   const fyz = (o: THREE.MeshPhysicalMaterialParameters) => new THREE.MeshPhysicalMaterial(o);
   return {
     kuze: fyz({ color: P.srst, roughness: 0.82, sheen: 0.9, sheenColor: new THREE.Color(0xffffff), sheenRoughness: 0.5, normalMap: chlup, normalScale: new THREE.Vector2(0.12, 0.12) }),
-    hrivaTmava: fyz({ color: new THREE.Color(P.hriva).multiplyScalar(0.86), roughness: 0.85, sheen: 1, sheenColor: new THREE.Color(P.hrivaLesk), sheenRoughness: 0.45, normalMap: chlup, normalScale: new THREE.Vector2(0.35, 0.35) }),
+    hrivaTmava: fyz({ color: new THREE.Color(P.hriva).multiplyScalar(0.82), roughness: 0.85, sheen: 1, sheenColor: new THREE.Color(P.hrivaLesk), sheenRoughness: 0.45, normalMap: chlup, normalScale: new THREE.Vector2(0.35, 0.35) }),
     hriva: fyz({ color: P.hriva, roughness: 0.85, sheen: 1, sheenColor: new THREE.Color(P.hrivaLesk), sheenRoughness: 0.45, normalMap: chlup, normalScale: new THREE.Vector2(0.35, 0.35) }),
     cumak: fyz({ color: P.cumak, roughness: 0.8, sheen: 0.8, sheenColor: new THREE.Color(0xffffff), normalMap: chlup, normalScale: new THREE.Vector2(0.1, 0.1) }),
-    cenich: fyz({ color: 0x5a3832, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.2 }),
+    cenich: fyz({ color: 0x6b3b33, roughness: 0.32, clearcoat: 0.8, clearcoatRoughness: 0.2 }),
+    duhovka: fyz({ color: 0xd8922a, roughness: 0.2, clearcoat: 1, clearcoatRoughness: 0.05 }),
+    zornice: fyz({ color: 0x120c08, roughness: 0.15, clearcoat: 1 }),
+    strapecOcasu: fyz({ color: 0x6e3c1c, roughness: 0.85, sheen: 1, sheenColor: new THREE.Color(0xc98a4a), normalMap: chlup, normalScale: new THREE.Vector2(0.4, 0.4) }),
+    uchoZad: fyz({ color: new THREE.Color(P.srst).multiplyScalar(0.62), roughness: 0.8, sheen: 0.6, sheenColor: new THREE.Color(0xffd9a0) }),
     polstar: fyz({ color: 0xe9a99a, roughness: 0.6 }),
     vousky: fyz({ color: 0x8a6a5a, roughness: 0.6 }),
     vlasy: fyz({ color: BARVY.vlasy, roughness: 0.55, sheen: 0.6, sheenColor: new THREE.Color(0x9a6a4a), clearcoat: 0.2, clearcoatRoughness: 0.4 }),
@@ -338,7 +342,7 @@ function postav(M: Materialy) {
   // Hříva: dva prstence chomáčů kolem obličeje a výplň vzadu (pod čepicí a kloboukem je vidět jen po stranách a dole)
   const hriva = new THREE.Group();
   const vypln = mesh(new THREE.SphereGeometry(1, 36, 24), M.hriva);
-  vypln.scale.set(0.66, 0.64, 0.5); vypln.position.z = -0.16;
+  vypln.scale.set(0.72, 0.7, 0.55); vypln.position.z = -0.2;
   hriva.add(vypln);
   // chomáče jsou protáhlé ven od obličeje, s malou náhodou ve velikosti a natočení, ať hříva nepůsobí jako kytička
   let semeno = 7;
@@ -354,20 +358,23 @@ function postav(M: Materialy) {
       hriva.add(ch);
     }
   };
-  prstenec(24, 0.64, -0.21, 0.15, 0, M.hrivaTmava);
-  prstenec(22, 0.585, -0.1, 0.135, 0.5, M.hriva);
-  prstenec(18, 0.54, 0.0, 0.11, 0.25, M.hriva);
+  prstenec(28, 0.71, -0.3, 0.18, 0, M.hrivaTmava);
+  prstenec(26, 0.645, -0.18, 0.16, 0.5, M.hrivaTmava);
+  prstenec(22, 0.6, -0.07, 0.14, 0.25, M.hriva);
+  prstenec(18, 0.55, 0.03, 0.11, 0.75, M.hriva);
   hlava.add(hriva);
-  // Uši vykukují z hřívy (a z čepice)
+  // Velké kulaté uši nahoře, prostrčené čepicí i kloboukem (vzadu tmavší jako u lva)
   for (const s of [-1, 1]) {
     const ucho = new THREE.Group();
-    ucho.position.set(0.47 * s, 0.38, -0.02);
-    ucho.rotation.z = -0.55 * s;
-    const vnejsi = mesh(new THREE.SphereGeometry(0.13, 18, 12), M.kuze);
-    vnejsi.scale.set(1, 0.95, 0.5);
-    const vnitrni = mesh(new THREE.SphereGeometry(0.075, 14, 10), M.polstar, false);
-    vnitrni.scale.set(1, 0.95, 0.35); vnitrni.position.z = 0.04;
-    ucho.add(vnejsi, vnitrni);
+    ucho.position.set(0.44 * s, 0.5, 0.0);
+    ucho.rotation.z = -0.5 * s;
+    const vnejsi = mesh(new THREE.SphereGeometry(0.165, 20, 14), M.kuze);
+    vnejsi.scale.set(1, 0.92, 0.5);
+    const zad = mesh(new THREE.SphereGeometry(0.165, 20, 14), M.uchoZad);
+    zad.scale.set(1.03, 0.95, 0.42); zad.position.z = -0.02;
+    const vnitrni = mesh(new THREE.SphereGeometry(0.1, 16, 12), M.polstar, false);
+    vnitrni.scale.set(1, 0.92, 0.32); vnitrni.position.set(0, -0.01, 0.055);
+    ucho.add(zad, vnejsi, vnitrni);
     hlava.add(ucho);
   }
 
@@ -375,14 +382,21 @@ function postav(M: Materialy) {
   const oci = new THREE.Group();
   const oko = (s: number) => {
     const g = new THREE.Group();
-    naHlave(g, 0.19 * s, 0.015, 0);
-    const k = mesh(new THREE.SphereGeometry(0.082, 28, 20), M.oci, false);
-    k.scale.set(0.82, 1.12, 0.42);
+    naHlave(g, 0.2 * s, 0.03, 0);
+    // tmavý okraj, jantarová duhovka a velká zornice jako u kočkovitých šelem
+    const k = mesh(new THREE.SphereGeometry(0.085, 28, 20), M.oci, false);
+    k.scale.set(0.86, 1.1, 0.42);
     g.add(k);
-    const l1 = new THREE.Mesh(new THREE.SphereGeometry(0.024, 12, 10), M.lesk);
-    l1.position.set(-0.022, 0.035, 0.03);
-    const l2 = new THREE.Mesh(new THREE.SphereGeometry(0.011, 10, 8), M.lesk);
-    l2.position.set(0.024, -0.03, 0.03);
+    const duh = mesh(new THREE.SphereGeometry(0.066, 28, 20), M.duhovka, false);
+    duh.scale.set(0.86, 1.06, 0.3); duh.position.z = 0.02;
+    g.add(duh);
+    const zor = mesh(new THREE.SphereGeometry(0.046, 24, 16), M.zornice, false);
+    zor.scale.set(0.84, 1.08, 0.3); zor.position.set(0, -0.004, 0.03);
+    g.add(zor);
+    const l1 = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 10), M.lesk);
+    l1.position.set(-0.02, 0.032, 0.045);
+    const l2 = new THREE.Mesh(new THREE.SphereGeometry(0.01, 10, 8), M.lesk);
+    l2.position.set(0.022, -0.03, 0.045);
     g.add(l1, l2);
     oci.add(g);
     return g;
@@ -393,7 +407,7 @@ function postav(M: Materialy) {
   const stastne = new THREE.Group();
   for (const s of [-1, 1]) {
     const g = new THREE.Group();
-    naHlave(g, 0.19 * s, 0.025, 0.005);
+    naHlave(g, 0.2 * s, 0.04, 0.005);
     const o = mesh(new THREE.TorusGeometry(0.058, 0.017, 10, 24, Math.PI), M.oci, false);
     g.add(o);
     stastne.add(g);
@@ -403,35 +417,43 @@ function postav(M: Materialy) {
   const obocí: THREE.Group[] = [];
   for (const s of [-1, 1]) {
     const g = new THREE.Group();
-    naHlave(g, 0.2 * s, 0.14, 0.004);
-    const b = mesh(new THREE.CapsuleGeometry(0.017, 0.075, 6, 10), M.hriva, false);
+    naHlave(g, 0.21 * s, 0.155, 0.004);
+    const b = mesh(new THREE.CapsuleGeometry(0.02, 0.07, 6, 10), M.cumak, false);
     b.rotation.z = Math.PI / 2;
     g.add(b);
     hlava.add(g);
     obocí.push(g);
   }
-  // Čumák: dvě bílé tvářičky, bradička, čenich a tečky vousků
+  // Čumák: dvě velké světlé tvářičky s tečkami vousků, bradička, trojúhelníkový čenich a rýha pod ním
   const cumak = new THREE.Group();
-  naHlave(cumak, 0, -0.17, -0.02);
+  naHlave(cumak, 0, -0.165, -0.02);
   for (const s of [-1, 1]) {
-    const tv = mesh(new THREE.SphereGeometry(0.105, 22, 16), M.cumak, false);
-    tv.position.set(0.075 * s, 0, 0.02); tv.scale.set(1, 0.86, 0.78);
+    const tv = mesh(new THREE.SphereGeometry(0.122, 24, 18), M.cumak, false);
+    tv.position.set(0.085 * s, -0.005, 0.02); tv.scale.set(1, 0.84, 0.8);
     cumak.add(tv);
-    for (const [x, y] of [[0.06, 0.02], [0.095, -0.01], [0.075, -0.04]]) {
-      const v = mesh(new THREE.SphereGeometry(0.009, 8, 6), M.vousky, false);
-      v.position.set(x * s + 0.01 * s, y, 0.1);
+    for (const [x, y] of [[0.07, 0.025], [0.11, 0.0], [0.085, -0.03], [0.125, -0.035]]) {
+      const v = mesh(new THREE.SphereGeometry(0.0085, 8, 6), M.vousky, false);
+      v.position.set(x * s + 0.008 * s, y, 0.112);
       cumak.add(v);
     }
   }
-  const brada = mesh(new THREE.SphereGeometry(0.06, 16, 12), M.cumak, false);
-  brada.position.set(0, -0.085, 0.0); brada.scale.set(1.1, 0.8, 0.8);
+  const brada = mesh(new THREE.SphereGeometry(0.065, 16, 12), M.cumak, false);
+  brada.position.set(0, -0.095, 0.0); brada.scale.set(1.1, 0.8, 0.8);
   cumak.add(brada);
-  const cenich = mesh(new THREE.SphereGeometry(0.055, 20, 14), M.cenich, false);
-  cenich.position.set(0, 0.072, 0.075); cenich.scale.set(1.25, 0.78, 0.75);
+  const tvarNosu = new THREE.Shape();
+  tvarNosu.moveTo(-0.07, 0.03); tvarNosu.quadraticCurveTo(0, 0.05, 0.07, 0.03);
+  tvarNosu.quadraticCurveTo(0.075, 0.015, 0.05, -0.005); tvarNosu.lineTo(0.012, -0.04);
+  tvarNosu.quadraticCurveTo(0, -0.05, -0.012, -0.04); tvarNosu.lineTo(-0.05, -0.005);
+  tvarNosu.quadraticCurveTo(-0.075, 0.015, -0.07, 0.03);
+  const cenich = mesh(new THREE.ExtrudeGeometry(tvarNosu, { depth: 0.03, bevelEnabled: true, bevelSize: 0.014, bevelThickness: 0.02, bevelSegments: 5, curveSegments: 12 }), M.cenich, false);
+  cenich.position.set(0, 0.07, 0.085); cenich.rotation.x = -0.3;
   cumak.add(cenich);
-  const nosLesk = new THREE.Mesh(new THREE.SphereGeometry(0.012, 8, 6), M.lesk);
-  nosLesk.position.set(-0.02, 0.09, 0.115);
+  const nosLesk = new THREE.Mesh(new THREE.SphereGeometry(0.013, 8, 6), M.lesk);
+  nosLesk.position.set(-0.025, 0.1, 0.14);
   cumak.add(nosLesk);
+  const ryha = mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.05, 8), M.pusa, false);
+  ryha.position.set(0, 0.01, 0.118);
+  cumak.add(ryha);
   hlava.add(cumak);
   for (const s of [-1, 1]) {
     const tv = new THREE.Mesh(new THREE.CircleGeometry(0.085, 24), M.tvare);
@@ -479,7 +501,7 @@ function postav(M: Materialy) {
       new THREE.Vector3(0.58 * s, 0.6, -0.68), new THREE.Vector3(0.74 * s, 0.98, -0.52), new THREE.Vector3(0.7 * s, 1.18, -0.42),
     ]);
     const ocas = mesh(new THREE.TubeGeometry(krivka, 32, 0.034, 10, false), M.kuze);
-    const strapec = mesh(new THREE.SphereGeometry(0.085, 16, 12), M.hriva);
+    const strapec = mesh(new THREE.SphereGeometry(0.09, 16, 12), M.strapecOcasu);
     strapec.position.copy(krivka.getPoint(1)); strapec.scale.set(0.9, 1.3, 0.9); strapec.rotation.z = -0.4 * s;
     const g = new THREE.Group();
     g.add(ocas, strapec);
@@ -919,6 +941,8 @@ export function vytvorMaskota(el: HTMLElement, volby: { uroven: number; pohled?:
   const pohled = volby.pohled ?? 'cely';
   const cv = document.createElement('canvas');
   cv.className = 'maskot__platno';
+  cv.setAttribute('role', 'img');
+  cv.setAttribute('aria-label', `Lev ${JMENO}`);
   cv.style.cssText = 'display:block;width:100%;height:100%;touch-action:manipulation;';
   el.appendChild(cv);
   const r = renderer(cv);

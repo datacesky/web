@@ -4,6 +4,9 @@ import { jeEn } from './jazyk';
 
 export type Pohled = 'cely' | 'portret';
 
+// Maskot je český lev se dvěma ocasy a jmenuje se Václav
+export const JMENO = 'Václav';
+
 // Od které úrovně má maskot kterou věc. Úrovně a jejich názvy jsou v src/lib/hry.ts (uroven).
 export const VYBAVA: { od: number; cs: string; en: string }[] = [
   { od: 1, cs: 'Kšiltovka a mikina', en: 'Cap and hoodie' },
