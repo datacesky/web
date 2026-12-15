@@ -460,7 +460,7 @@ export function spust(koren: HTMLElement, data: any) {
       <div class="t5-karta t5-souhrn">${KARTA_VRST}<div class="t5-souhrn__obsah">
         <div class="t5-souhrn__hlava"><span class="hry-konec-maskot" data-konec-maskot></span><div class="t5-souhrn__nadpis"><h2>${titul}</h2><p>${G.trenink ? 'Trénink · do skóre se nepočítá' : `#${CISLO} · ${spravne} z ${KOLA} správně`}</p></div><div class="t5-skore"><span data-konec-skore>${RM ? cislo(sc) : 0}</span><small>b.</small></div></div>
         <div class="t5-souhrn__radek"><span class="t5-ctverce" aria-label="${spravne} z ${KOLA} správně">${ctverce()}</span>${ziskane.length ? `<span class="t5-souhrn__raz" title="Nová razítka do pasu">${ziskane.slice(0, 5).map((it, i) => razitko(it, false, i % 2 ? 7 : -7)).join('')}<small>+${ziskane.length} ${sklonuj(ziskane.length, 'razítko', 'razítka', 'razítek')}</small></span>` : ''}</div>
-        ${G.trenink ? '' : `<div class="t5-souhrn__uroven"><span><b>+${cislo(z)}</b> do skóre všech her · ${u.nazev}, úroveň ${u.cislo}</span><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></div>`}
+        ${G.trenink ? '' : `<div class="t5-souhrn__uroven"><span><b>+${cislo(z)}</b> do skóre všech her · úroveň ${u.cislo}</span><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></div>`}
       </div></div>
       <div class="t5-recap"><p class="t5-recap__nadpis">Otázky · klepni a projdi si všechny možnosti</p>${radky}</div>
       <div class="t5-tlacitka"><button class="t5-btn t5-btn--hlavni" data-a="sdilej">${ik('sdilet', 19)}Sdílet výsledek</button><button class="t5-btn t5-btn--obrys" data-a="trenink">${G.trenink ? 'Další trénink' : 'Trénink'}</button></div>

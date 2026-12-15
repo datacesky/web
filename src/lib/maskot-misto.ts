@@ -1,9 +1,12 @@
-// Vloží maskota do prvku: hned obrázek lva (public/maskot/) a po chvíli ho rozpohybuje (src/lib/maskot.ts se stahuje až tady).
-// S volbou zivy: false zůstane jen obrázek.
+// Vloží maskota do prvku: hned obrázek lva (public/maskot/) a když to prohlížeč zvládne, po chvíli živého
+// 3D lva přes něj (three.js se stahuje až tady). S volbou zivy: false zůstane jen obrázek.
 import { obrazekMaskota, type Pohled } from './maskot-data';
 import type { Maskot } from './maskot';
 
-const pockej = () => new Promise<void>((ok) => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(() => ok(), { timeout: 800 }) : setTimeout(ok, 200)));
+function umiWebgl() {
+  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch { return false; }
+}
+const pockej = () => new Promise<void>((ok) => ('requestIdleCallback' in window ? (window as any).requestIdleCallback(() => ok(), { timeout: 1200 }) : setTimeout(ok, 300)));
 
 export async function osadMaskota(el: HTMLElement, o: { uroven: number; pohled?: Pohled; zivy?: boolean; uvitani?: boolean; natoceni?: number; interaktivni?: boolean }): Promise<Maskot | null> {
   el.classList.add('maskot');
@@ -16,7 +19,7 @@ export async function osadMaskota(el: HTMLElement, o: { uroven: number; pohled?:
     el.appendChild(img);
   }
   img.src = obrazekMaskota(o.uroven, o.pohled);
-  if (o.zivy === false) return null;
+  if (o.zivy === false || !umiWebgl() || (navigator as any).connection?.saveData) return null;
   await pockej();
   try {
     const { vytvorMaskota } = await import('./maskot');

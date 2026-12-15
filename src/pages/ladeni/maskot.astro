@@ -1,6 +1,7 @@
 ---
-// Dílna maskota: živý lev se všemi akcemi a podobami. Na webu se nikde neodkazuje a není v mapě webu (ladeni/).
-// Obrázky podob vyrábí skripty/maskot_obrazky.py z Adamovy předlohy.
+// Dílna maskota: živý 3D lev se všemi akcemi a podobami a výroba obrázků do public/maskot/ (?snimky).
+// Na webu se nikde neodkazuje a není v mapě webu (ladeni/). Po změně vzhledu lva
+// otevři /ladeni/maskot/?snimky a obrázky z window.snimky ulož do public/maskot/ jako WebP.
 import Base from '../../layouts/Base.astro';
 import { PROMENY } from '../../lib/maskot-data';
 ---
@@ -15,18 +16,34 @@ import { PROMENY } from '../../lib/maskot-data';
         {['mavani', 'radost', 'smutek', 'levelup', 'kyvnuti'].map((a) => <button type="button" class="tlacitko tlacitko--male" data-akce={a}>{a}</button>)}
       </div>
     </div>
+    <div data-snimky style="display:flex;flex-wrap:wrap;gap:8px;"></div>
   </section>
 </Base>
 
 <script>
-  import { vytvorMaskota } from '../../lib/maskot';
+  import { vytvorMaskota, snimek } from '../../lib/maskot';
+  import { PROMENY } from '../../lib/maskot-data';
   const el = document.querySelector<HTMLElement>('[data-scena]')!;
   const q = new URLSearchParams(location.search);
   const m = await vytvorMaskota(el, { uroven: Number(q.get('u') || 1), pohled: (q.get('p') as any) || 'cely' });
   (window as any).maskot = m;
+  (window as any).snimek = snimek;
   const rozsah = document.querySelector<HTMLInputElement>('[data-uroven]')!;
   rozsah.value = q.get('u') || '1';
   document.querySelector('[data-cislo]')!.textContent = rozsah.value;
   rozsah.addEventListener('input', () => { m.uroven(Number(rozsah.value), true); document.querySelector('[data-cislo]')!.textContent = rozsah.value; });
   document.querySelectorAll<HTMLElement>('[data-akce]').forEach((b) => b.addEventListener('click', () => m.akce(b.dataset.akce as any)));
+  if (q.has('snimky')) {
+    const box = document.querySelector('[data-snimky]')!;
+    const vysledek: Record<string, string> = {};
+    for (const [i, p] of PROMENY.entries()) {
+      for (const pohled of ['cely', 'portret'] as const) {
+        const url = await snimek(p.od, pohled === 'cely' ? { sirka: 480, vyska: 640, pohled } : { sirka: 256, vyska: 256, pohled });
+        vysledek[`${pohled === 'cely' ? 'postava' : 'portret'}-${i + 1}`] = url;
+        const img = new Image(); img.src = url; img.style.cssText = 'width:120px;background:#eee;border-radius:8px;'; box.appendChild(img);
+      }
+    }
+    (window as any).snimky = vysledek;
+    (window as any).snimkyHotovo = true;
+  }
 </script>

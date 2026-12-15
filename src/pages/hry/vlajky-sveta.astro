@@ -922,7 +922,7 @@ import { t, odkaz } from '../../lib/jazyk';
     const u = uroven(p.skore), n = objeveno(p).size, tag = tlacitko ? 'button' : 'div';
     return `<${tag} class="hry-profil"${tlacitko ? ` data-a="statistiky" aria-label="${t('Tvoje skóre a statistiky', 'Your score and statistics')}"` : ''}>
       <span class="hry-uroven" style="--p:${u.podil.toFixed(3)}"><b>${u.cislo}</b></span>
-      <span class="hry-profil__text"><b>${esc(u.nazev)}</b><small>${cislo(p.skore)} ${sklonuj(p.skore, 'bod', 'body', 'bodů', 'point', 'points')} · ${t('další úroveň za', 'next level in')} ${cislo(u.chybi)}</small><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></span>
+      <span class="hry-profil__text"><b>${t('Úroveň', 'Level')} ${u.cislo}</b><small>${cislo(p.skore)} ${sklonuj(p.skore, 'bod', 'body', 'bodů', 'point', 'points')} · ${t('další úroveň za', 'next level in')} ${cislo(u.chybi)}</small><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></span>
       <span class="hry-profil__cislo"><b>${n}</b><small>${t(`z ${ZEME.length} států`, `of ${ZEME.length} countries`)}</small></span></${tag}>`;
   }
   // Výsledek do celkového skóre + případná nová úroveň (pro okna s výsledkem).

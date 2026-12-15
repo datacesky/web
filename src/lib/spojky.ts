@@ -493,7 +493,7 @@ export function spust(koren: HTMLElement) {
         <div class="sp-souhrn__hlava"><span class="hry-konec-maskot" data-konec-maskot></span><div class="sp-souhrn__nadpis"><h2>${titul}</h2><p>${popis}</p></div><div class="sp-skore"><span data-konec-skore>${RM ? cislo(b) : 0}</span><small>b.</small></div></div>
         <p class="sp-rozpis">${rozpis}</p>
         <div class="sp-souhrn__pokusy" aria-label="Tvoje pokusy">${ctverce(G.p)}</div>
-        <div class="sp-souhrn__uroven"><span><b>+${cislo(z)}</b> do skóre všech her${G.archiv ? ' · archiv má do žebříčku denní limit' : ''} · ${u.nazev}, úroveň ${u.cislo}</span><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></div>
+        <div class="sp-souhrn__uroven"><span><b>+${cislo(z)}</b> do skóre všech her${G.archiv ? ' · archiv má do žebříčku denní limit' : ''} · úroveň ${u.cislo}</span><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></div>
       </div></div>
       <div class="sp-recap"><p class="sp-recap__nadpis">Řešení</p>${poradiSkupin.map((g) => pruhSkupiny(g, true, G.nal.includes(g) ? '' : 'nenalezena')).join('')}</div>
       <div class="sp-dvojice"><button class="sp-btn sp-btn--obrys" data-a="archiv">${ik('archiv', 19)}Archiv</button><button class="sp-btn sp-btn--obrys" data-a="statistiky">${ik('graf', 19)}Statistiky</button></div>

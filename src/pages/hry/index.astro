@@ -28,7 +28,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
 
 <Base
   titul={t('Hry: zahraj si se státy a daty — data.cesky', 'Games: play with countries and data — data.cesky')}
-  popis={t('Hry na data.cesky: Spojky, Pětiboj, Kde a kdy? a Vlajky světa. Body ze všech her se sčítají, rosteš v úrovních a s tebou dospívá lev Václav: od lvíčete po krále.', 'Games on data.cesky: Spojky, Pětiboj, Kde a kdy? and World Flags. Points from all games add up, you level up and Václav the lion grows up with you, from a cub to a king.')}
+  popis={t('Hry na data.cesky: Spojky, Pětiboj, Kde a kdy? a Vlajky světa. Body ze všech her se sčítají, rosteš v úrovních a s tebou dospívá lev Václav.', 'Games on data.cesky: Spojky, Pětiboj, Kde a kdy? and World Flags. Points from all games add up, you level up and Václav the lion grows up with you.')}
   obrazek="/og/hra.png"
 >
   <section class="obal hr" data-hr>
@@ -39,13 +39,12 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
       </div>
       <div class="hr-postava__info" data-postava-info>
         <span class="hr-postava__jmeno">{t(`Lev ${JMENO}`, `${JMENO} the lion`)}</span>
-        <span class="hr-postava__uroven"><b data-u-cislo>1</b> {t('úroveň', 'level')}</span>
-        <strong class="hr-postava__titul" data-u-nazev>{t('Turista', 'Tourist')}</strong>
+        <strong class="hr-postava__titul">{t('Úroveň', 'Level')} <span data-u-cislo>1</span></strong>
         <span class="hr-pruh" aria-hidden="true"><i data-u-pruh style="width:0%"></i></span>
         <small class="hr-postava__body" data-u-body>{t('0 bodů · další úroveň za 20', '0 points · next level in 20')}</small>
         <span class="hr-postava__dalsi" data-u-dalsi>
           <img src={obrazekMaskota(2, 'portret')} alt="" width="40" height="40" data-u-dalsi-obr />
-          <span><small data-u-dalsi-kdy>{t('Další podoba · úroveň 2', 'Next look · level 2')}</small><b data-u-dalsi-vec>{t(PROMENY[1].cs, PROMENY[1].en)}</b></span>
+          <span><small>{t('Další podoba', 'Next look')}</small><b data-u-dalsi-kdy>{t('na úrovni 2', 'at level 2')}</b></span>
         </span>
       </div>
       <a class="hr-postava__odkaz" href="#profil">{t('Odznaky a proměny', 'Badges and growth')} <span data-u-odznaky></span></a>
@@ -108,13 +107,12 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     </div>
 
     <div class="hr-panel" data-panel="vybava" role="tabpanel" hidden>
-      <p class="drobne hr-panel__uvod">{t(`Český lev ${JMENO} s tebou dospívá: od lvíčete s chrastítkem přes školáka a studenta až po krále se žezlem. Novou podobu dostane na úrovních ${PROMENY.slice(1).map((p) => p.od).join(', ')}. Klepni na něj nahoře a zamává ti.`, `${JMENO}, the Czech lion, grows up with you: from a cub with a rattle through school and university to a king with a sceptre. He gets a new look at levels ${PROMENY.slice(1).map((p) => p.od).join(', ')}. Tap him at the top and he waves at you.`)}</p>
+      <p class="drobne hr-panel__uvod">{t(`Lev ${JMENO} s tebou dospívá a s vyšší úrovní dostane novou podobu, a to na úrovních ${PROMENY.slice(1).map((p) => p.od).join(', ')}. Klepni na něj nahoře a zamává ti.`, `${JMENO} the lion grows up with you and gets a new look at levels ${PROMENY.slice(1).map((p) => p.od).join(', ')}. Tap him at the top and he waves at you.`)}</p>
       <ul class="hr-vybava" data-vybava>
         {PROMENY.map((v) => (
           <li class="hr-vec" data-vec={v.od}>
             <span class="hr-vec__obr"><img src={obrazekMaskota(v.od)} alt="" width="480" height="640" loading="lazy" /></span>
             <span class="hr-vec__u">{t('Úroveň', 'Level')} {v.od}</span>
-            <b>{t(v.cs, v.en)}</b>
           </li>
         ))}
       </ul>
@@ -181,8 +179,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   /* Maskot a úroveň */
   .hr-postava {
     position: relative; display: flex; flex-direction: column; gap: 0.6rem; padding: 1rem 1.1rem 1.1rem; border-radius: 28px;
-    background: radial-gradient(120% 70% at 50% 28%, color-mix(in srgb, var(--paper) 85%, #FFE8C8), var(--paper) 70%);
-    box-shadow: var(--stin); align-self: stretch;
+    align-self: stretch;
   }
   .hr-postava__scena { position: relative; display: block; flex: 1; min-height: 240px; max-height: 390px; border-radius: 22px; overflow: hidden; }
   .hr-postava__podlaha { position: absolute; left: 12%; right: 12%; bottom: 7%; height: 16%; border-radius: 50%; background: radial-gradient(closest-side, color-mix(in srgb, var(--orange) 22%, transparent), transparent); }
@@ -292,23 +289,21 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     .hr-odznak.ziskan::after { top: 0.4rem; right: 0.4rem; width: 17px; height: 17px; font-size: 0.6rem; }
     .hr-zalozky button { padding: 0 0.8rem; font-size: 0.84rem; }
     .hr-vybava { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-    .hr-vec b { font-size: 0.74rem; }
   }
   .hr-odznak.nove { animation: hr-nove 1s 0.3s var(--ease-out) both; }
   @keyframes hr-nove { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); } 100% { transform: none; opacity: 1; } }
   .hr-odznak:not(.ziskan) small[data-prog] { color: var(--orange-text); }
 
   .hr-vybava { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); gap: 0.7rem; }
-  .hr-vec { position: relative; display: grid; justify-items: center; gap: 0.1rem; padding: 0.5rem 0.5rem 0.8rem; border-radius: 20px; background: var(--paper); box-shadow: var(--stin-maly); text-align: center; }
-  .hr-vec__obr { width: 100%; aspect-ratio: 3 / 4; border-radius: 14px; background: radial-gradient(circle at 50% 45%, color-mix(in srgb, var(--paper) 70%, #FFE8C8), var(--plocha-2)); overflow: hidden; }
+  .hr-vec { position: relative; display: grid; justify-items: center; gap: 0.1rem; padding: 0 0 0.4rem; text-align: center; }
+  .hr-vec__obr { position: relative; width: 100%; aspect-ratio: 3 / 4; }
+  .hr-vec__obr::before { content: ''; position: absolute; left: 14%; right: 14%; bottom: 1%; height: 9%; border-radius: 50%; background: radial-gradient(closest-side, rgba(27, 42, 74, 0.16), transparent); }
+  .hr-vec__obr img { position: relative; }
   .hr-vec__obr img { width: 100%; height: 100%; object-fit: contain; }
   .hr-vec__u { margin-top: 0.4rem; font-size: 0.68rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
-  .hr-vec b { font-size: 0.86rem; font-weight: 800; line-height: 1.2; }
   .hr-vec.zamceno .hr-vec__obr img { filter: brightness(0) opacity(0.14); }
-  .hr-vec.zamceno b { color: var(--muted); }
-  .hr-vec.zamceno::after { content: ''; position: absolute; top: 0.9rem; right: 0.9rem; width: 26px; height: 26px; border-radius: 50%; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237A8296' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / 15px no-repeat; box-shadow: var(--stin-maly); }
-  .hr-vec.ted { box-shadow: 0 0 0 2.5px var(--orange), var(--stin); }
-  .hr-vec.ted .hr-vec__u { color: var(--orange-text); }
+    .hr-vec.zamceno::after { content: ''; position: absolute; top: 0.3rem; right: 0.6rem; width: 26px; height: 26px; border-radius: 50%; background: var(--paper) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%237A8296' stroke-width='2.2' stroke-linecap='round'%3E%3Crect x='5' y='11' width='14' height='10' rx='2'/%3E%3Cpath d='M8 11V8a4 4 0 0 1 8 0v3'/%3E%3C/svg%3E") center / 15px no-repeat; box-shadow: var(--stin-maly); }
+  .hr-vec.ted .hr-vec__u { color: var(--na-oranzove); background: var(--orange); padding: 0.1rem 0.55rem; border-radius: 999px; }
 
   .hr-sbirky { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 0.8rem; }
   .hr-sbirky :global(.hr-sb) { display: grid; gap: 0.45rem; padding: 1rem 1.1rem 1.1rem; border-radius: 20px; background: var(--paper); box-shadow: var(--stin-maly); color: var(--navy); text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
@@ -372,7 +367,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   }
   @media (max-width: 560px) {
     .hr-vybava { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-    .hr-vec { padding: 0.35rem 0.35rem 0.6rem; border-radius: 16px; }
+    .hr-vec { padding: 0 0 0.3rem; }
     .hr-vec__u { font-size: 0.6rem; }
     .hr-vec.zamceno::after { top: 0.6rem; right: 0.6rem; width: 22px; height: 22px; background-size: 12px; }
   }
@@ -388,7 +383,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   import { spustUcet, stavUctu, naZmenuUctu, nactiZebricek, type RadekZebricku } from '../../lib/ucet';
   import { vlozUcet, otevriPrihlaseni, otevriZebricek } from '../../lib/ucet-panel';
   import { stavOdznaku, noveOdznaky, ikonaOdznaku } from '../../lib/odznaky';
-  import { obrazekMaskota, promenaUrovne, dalsiPromena, novaPodoba, podoba, PROMENY, MAX_UROVEN, JMENO } from '../../lib/maskot-data';
+  import { obrazekMaskota, dalsiPromena, novaPodoba, podoba, PROMENY, MAX_UROVEN, JMENO } from '../../lib/maskot-data';
   import { osadMaskota } from '../../lib/maskot-misto';
   import type { Maskot } from '../../lib/maskot';
 
@@ -426,7 +421,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     if (posledni && u.cislo > posledni) {
       setTimeout(() => {
         maskot?.akce('levelup');
-        toast(`<img src="${obrazekMaskota(uMaskota(u.cislo), 'portret')}" alt="">${t('Nová úroveň', 'New level')}: ${esc(u.nazev)}${novaPodoba(u.cislo) ? ` · ${t(`${JMENO} má novou podobu`, `${JMENO} has a new look`)}: ${esc(promenaUrovne(u.cislo))}` : ''}`);
+        toast(`<img src="${obrazekMaskota(uMaskota(u.cislo), 'portret')}" alt="">${t('Nová úroveň', 'New level')} ${u.cislo}${novaPodoba(u.cislo) ? ` · ${t(`${JMENO} má novou podobu`, `${JMENO} has a new look`)}` : ''}`);
       }, 900);
     } else if (nove.length && posledni) {
       setTimeout(() => {
@@ -442,7 +437,6 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     const p = nactiProfil(), u = uroven(p.skore);
     const prazdny = p.skore === 0 && p.her === 0;
     $('[data-u-cislo]').textContent = String(u.cislo);
-    $('[data-u-nazev]').textContent = u.nazev;
     $('[data-u-pruh]').style.width = (u.podil * 100).toFixed(1) + '%';
     $('[data-u-body]').textContent = prazdny
       ? t('Zatím žádné body. Vyber si hru.', 'No points yet. Pick a game.')
@@ -452,8 +446,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     dalsi.hidden = !pristi;
     if (pristi) {
       $<HTMLImageElement>('[data-u-dalsi-obr]').src = pristi.obrazek;
-      $('[data-u-dalsi-kdy]').textContent = t(`Další podoba · úroveň ${pristi.od}`, `Next look · level ${pristi.od}`);
-      $('[data-u-dalsi-vec]').textContent = pristi.nazev;
+      $('[data-u-dalsi-kdy]').textContent = t(`na úrovni ${pristi.od}`, `at level ${pristi.od}`);
     }
     maskot?.uroven(uMaskota(u.cislo));
 
@@ -598,7 +591,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
 
     const radek = (r: RadekZebricku) => {
       const u = uroven(r.body);
-      return `<tr class="${r.ja ? 'ja' : ''}"><td><span class="hr-t__misto">${r.poradi}</span></td><td><span class="hr-t__hrac"><img src="${obrazekMaskota(uMaskota(u.cislo), 'portret')}" alt="" loading="lazy" width="38" height="38"><span>${esc(r.prezdivka)}</span>${r.ja ? `<span class="hr-t__ty">${t('ty', 'you')}</span>` : ''}</span></td><td><span class="hr-t__uroven"><b>${u.cislo}</b>${esc(u.nazev)}</span></td><td><span class="hr-t__body">${cislo(r.body)}</span></td></tr>`;
+      return `<tr class="${r.ja ? 'ja' : ''}"><td><span class="hr-t__misto">${r.poradi}</span></td><td><span class="hr-t__hrac"><img src="${obrazekMaskota(uMaskota(u.cislo), 'portret')}" alt="" loading="lazy" width="38" height="38"><span>${esc(r.prezdivka)}</span>${r.ja ? `<span class="hr-t__ty">${t('ty', 'you')}</span>` : ''}</span></td><td><span class="hr-t__uroven"><b>${u.cislo}</b></span></td><td><span class="hr-t__body">${cislo(r.body)}</span></td></tr>`;
     };
     const stupen = (r: RadekZebricku, i: number) => {
       const u = uroven(r.body);

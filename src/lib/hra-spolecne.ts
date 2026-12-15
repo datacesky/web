@@ -13,7 +13,7 @@ const tt = (cs: string, en: string) => (jeEn() ? en : cs);
 /** Dlaždice s maskotem, názvem a číslem úrovně. Vede na profil na rozcestníku her. */
 export function dlazdiceJa(trida = '') {
   const u = uroven(nactiProfil().skore);
-  return `<a class="hry-ja ${trida}" href="${odkaz('/hry/#profil')}" aria-label="${tt('Tvůj profil', 'Your profile')}: ${u.nazev}"><img src="${obrazekMaskota(uM(u.cislo), 'portret')}" alt="" width="44" height="44"><span><b>${u.nazev}</b><span>${tt('úroveň', 'level')} ${u.cislo}</span></span></a>`;
+  return `<a class="hry-ja ${trida}" href="${odkaz('/hry/#profil')}" aria-label="${tt('Tvůj profil', 'Your profile')}: ${tt('úroveň', 'level')} ${u.cislo}"><img src="${obrazekMaskota(uM(u.cislo), 'portret')}" alt="" width="44" height="44"><span><b>${tt('Úroveň', 'Level')} ${u.cislo}</b><span>${tt('tvůj profil', 'your profile')}</span></span></a>`;
 }
 
 let aktivni: Maskot | null = null;
