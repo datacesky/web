@@ -3,6 +3,9 @@ name: Deploy to GitHub Pages
 on:
   push:
     branches: [ main ]
+  # Každé ráno znovu sestavit web, ať okénko se zajímavostmi na úvodu ukazuje čerstvé zprávy ČSÚ a kurz ČNB
+  schedule:
+    - cron: '23 5 * * *'
   workflow_dispatch:
 
 permissions:

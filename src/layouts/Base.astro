@@ -10,6 +10,7 @@ import { web } from '../data/web';
 import { hlasovaniZapnute } from '../data/hlasovani';
 import Hledani from '../components/Hledani.astro';
 import HorniMenu from '../components/HorniMenu.astro';
+import BocniPanel from '../components/BocniPanel.astro';
 import { t, odkaz, protejsek, maPreklad, bezJazyka } from '../lib/jazyk';
 
 interface Props {
@@ -184,6 +185,9 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
             <span class="hlavicka__hledat-text">{t('Hledat', 'Search')}</span>
             <kbd class="hlavicka__zkratka" data-zkratka>⌘K</kbd>
           </button>
+          <button type="button" class="hlavicka__menu" data-panel-otevri aria-controls="bocni-panel" aria-expanded="false" aria-label={t('Přehled celého webu', 'Site overview')}>
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h16 M4 12h16 M4 17h10" /></svg>
+          </button>
         </div>
       </div>
       {ukazatelPostupu && <div class="postup" aria-hidden="true"><span data-postup></span></div>}
@@ -279,6 +283,7 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
     </nav>
 
     <Hledani />
+    <BocniPanel />
 
     {preklad && (
       <aside class="jazyk-nabidka" data-jazyk-nabidka hidden lang={en ? 'cs' : 'en'}>

@@ -1,0 +1,291 @@
+---
+// Boční panel s přehledem celého webu na telefonu (do 760 px): otevře ho tlačítko s třemi čárkami v hlavičce.
+// Vyjede zprava přes stránku: nahoře hledání, pod tím všechny hry jako dlaždice, Historické okénko
+// s rychlými skoky na roky a pak sekce webu s podstránkami (stejný obsah jako horní menu, src/lib/menu.ts).
+// Zavře se křížkem, klepnutím vedle, Esc, tažením doprava nebo výběrem odkazu.
+import { polozkyMenu, hryMenu, IKONY, SUPERMARKETY } from '../lib/menu';
+import { KLICOVE_ROKY } from '../data/historie-cas';
+import { t, odkaz, jeEn, bezJazyka } from '../lib/jazyk';
+
+const en = jeEn();
+const cesta = bezJazyka(Astro.url.pathname);
+const polozky = (await polozkyMenu(Astro.url.pathname)).filter((p) => p.id !== 'hry' && p.id !== 'historie');
+const hry = hryMenu();
+const naHistorii = cesta.startsWith('/historie');
+const naHrach = cesta.startsWith('/hry');
+const SIPKA = 'M9 6l6 6-6 6';
+const ROKY = KLICOVE_ROKY.slice(0, 8);
+---
+
+<dialog class="bp" id="bocni-panel" data-bocni-panel aria-label={t('Přehled webu', 'Site overview')}>
+  <div class="bp__plocha" data-bp-plocha>
+    <div class="bp__hlava">
+      <a class="logo" href={odkaz('/')}>data<span class="logo__cesky">.cesky</span></a>
+      <button type="button" class="bp__zavrit" data-bp-zavrit aria-label={t('Zavřít přehled', 'Close')}>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12 M18 6L6 18" /></svg>
+      </button>
+    </div>
+
+    <div class="bp__obsah">
+      <button type="button" class="bp__hledat" data-hledat data-bp-odkaz>
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6" /></svg>
+        {t('Hledat zemi, kraj, hru…', 'Search countries, regions, games…')}
+      </button>
+
+      <a class="bp__radek bp__radek--uvod" href={odkaz('/')} aria-current={cesta === '/' ? 'page' : undefined} data-bp-odkaz>
+        <span class="bp__ikona"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={IKONY.dum} /></svg></span>
+        <b>{t('Úvod', 'Home')}</b>
+      </a>
+
+      <!-- Hry: všechny jako dlaždice -->
+      <section class="bp__sekce" aria-labelledby="bp-hry">
+        <div class="bp__nadpis">
+          <h2 id="bp-hry">{t('Hry', 'Games')}</h2>
+          <a href={odkaz('/hry/')} aria-current={naHrach ? 'page' : undefined} data-bp-odkaz>{t('Všechny hry a profil', 'All games')}</a>
+        </div>
+        <ul class="bp__hry" role="list">
+          {hry.map((h) => (
+            <li>
+              <a class="bp__hra" href={h.href} style={`--hc: ${h.barva}`} aria-current={cesta === bezJazyka(h.href) ? 'page' : undefined} data-bp-odkaz>
+                <img src={h.obr} alt="" width="120" height="80" loading="lazy" decoding="async" />
+                <b>{h.nazev}</b>
+                {h.popis && <small>{h.popis}</small>}
+              </a>
+            </li>
+          ))}
+        </ul>
+        <a class="bp__radek bp__radek--male" href={odkaz('/hry/#zebricek')} data-bp-odkaz>
+          <span class="bp__ikona"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={IKONY.pohar} /></svg></span>
+          <b>{t('Žebříček hráčů a tvůj profil', 'Leaderboard and your profile')}</b>
+          <svg class="bp__sipka" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d={SIPKA} /></svg>
+        </a>
+      </section>
+
+      <!-- Historické okénko (jen česky) -->
+      {!en && (
+        <section class="bp__sekce" aria-labelledby="bp-historie">
+          <a class="bp__historie" href="/historie/" aria-current={naHistorii ? 'page' : undefined} data-bp-odkaz>
+            <span class="bp__historie-text">
+              <small>Historické okénko</small>
+              <b id="bp-historie">Česko na mapě v čase</b>
+              <span>Území, panovníci, války a mor rok po roku</span>
+            </span>
+            <svg class="bp__historie-mapa" viewBox="0 0 120 72" aria-hidden="true">
+              <path d="M10 40c6-14 22-24 40-22 10 1 16-6 28-4 14 2 22 12 30 18-4 10-14 14-26 14-10 0-16 8-30 8-18 0-34-4-42-14z" />
+              <circle cx="46" cy="34" r="4" />
+            </svg>
+          </a>
+          <ul class="bp__roky" role="list">
+            {ROKY.map((k) => <li><a href={`/historie/#rok=${k.rok}`} data-bp-odkaz><b>{k.rok}</b>{k.nazev}</a></li>)}
+          </ul>
+        </section>
+      )}
+
+      <!-- Ostatní sekce webu -->
+      <section class="bp__sekce" aria-label={t('Sekce webu', 'Sections')}>
+        {polozky.map((p) => p.odkazy ? (
+          <details class="bp__skupina" open={p.aktivni}>
+            <summary>
+              <span class:list={['bp__skupina-nazev', { 'je-aktivni': p.aktivni }]}>{p.nazev}</span>
+              <svg class="bp__chevron" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6" /></svg>
+            </summary>
+            <ul class="bp__odkazy" role="list">
+              <li>
+                <a class="bp__radek bp__radek--male" href={p.href} data-bp-odkaz>
+                  <span class="bp__ikona bp__ikona--oranzova"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14 M13 6l6 6-6 6" /></svg></span>
+                  <b>{p.vse}</b>
+                </a>
+              </li>
+              {p.odkazy.map((o) => (
+                <li>
+                  <a class="bp__radek bp__radek--male" href={o.href} lang={o.cz ? 'cs' : undefined} aria-current={cesta === bezJazyka(o.href) ? 'page' : undefined} data-bp-odkaz>
+                    <span class="bp__ikona"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d={o.d ?? IKONY.graf} /></svg></span>
+                    <span class="bp__text"><b>{o.nazev}</b>{o.popis && <small>{o.popis}</small>}</span>
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </details>
+        ) : (
+          <a class="bp__radek" href={p.href} aria-current={p.aktivni ? 'page' : undefined} lang={p.cz ? 'cs' : undefined} data-bp-odkaz>
+            <span class="bp__ikona"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={IKONY.blesk} /></svg></span>
+            <b>{p.nazev}</b>
+          </a>
+        ))}
+        <a class="bp__radek" href={SUPERMARKETY} aria-current={cesta.startsWith(SUPERMARKETY) ? 'page' : undefined} lang={en ? 'cs' : undefined} data-bp-odkaz>
+          <span class="bp__ikona bp__ikona--oranzova"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={IKONY.kosik} /></svg></span>
+          <b>{t('Mapa supermarketů', 'Supermarket map')}</b>
+        </a>
+      </section>
+
+      <div class="bp__pata">
+        <a href={odkaz('/metodika/')} data-bp-odkaz>{t('Metodika a zdroje', 'Methodology')}</a>
+        <a href="mailto:data.cesky@gmail.com">{t('Kontakt', 'Contact')}</a>
+        <a href="https://www.instagram.com/data.cesky/">Instagram</a>
+        <a href="https://www.tiktok.com/@data.cesky">TikTok</a>
+      </div>
+    </div>
+  </div>
+</dialog>
+
+<script>
+  // Otevření a zavření panelu. <dialog> se otevře modálně (fokus zůstane uvnitř, Esc zavře),
+  // stránka pod ním se nescrolluje. Tažení prstem doprava panel zavře.
+  const panel = document.querySelector<HTMLDialogElement>('[data-bocni-panel]');
+  const tlacitka = document.querySelectorAll<HTMLButtonElement>('[data-panel-otevri]');
+  if (panel && tlacitka.length) {
+    const plocha = panel.querySelector<HTMLElement>('[data-bp-plocha]')!;
+    const klid = matchMedia('(prefers-reduced-motion: reduce)');
+    const otevri = () => {
+      if (panel.open) return;
+      panel.showModal();
+      document.documentElement.classList.add('bp-otevreny');
+      tlacitka.forEach((b) => b.setAttribute('aria-expanded', 'true'));
+      requestAnimationFrame(() => panel.classList.add('je-otevreny'));
+    };
+    const zavri = (hned = false) => {
+      if (!panel.open) return;
+      panel.classList.remove('je-otevreny');
+      plocha.style.transform = '';
+      tlacitka.forEach((b) => b.setAttribute('aria-expanded', 'false'));
+      document.documentElement.classList.remove('bp-otevreny');
+      if (hned || klid.matches) panel.close();
+      else setTimeout(() => panel.close(), 260);
+    };
+    tlacitka.forEach((b) => b.addEventListener('click', otevri));
+    panel.querySelector('[data-bp-zavrit]')?.addEventListener('click', () => zavri());
+    panel.addEventListener('cancel', (e) => { e.preventDefault(); zavri(); });
+    // klepnutí vedle panelu (na ztmavené pozadí)
+    panel.addEventListener('click', (e) => { if (e.target === panel) zavri(); });
+    // odkaz: zavřít hned (u kotvy na stejné stránce) nebo nechat odejít na jinou stránku
+    panel.addEventListener('click', (e) => {
+      const a = (e.target as HTMLElement).closest<HTMLElement>('[data-bp-odkaz]');
+      if (!a) return;
+      if (a.matches('[data-hledat]')) { zavri(true); return; }
+      const href = a.getAttribute('href') || '';
+      if (href.split('#')[0] === location.pathname) setTimeout(() => zavri(), 60);
+    });
+    addEventListener('pagehide', () => zavri(true));
+    addEventListener('resize', () => { if (innerWidth > 760 && panel.open) zavri(true); });
+
+    // tažení doprava
+    let x0 = 0, y0 = 0, dx = 0, tah = false, smer: 'x' | 'y' | null = null;
+    plocha.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; tah = true; smer = null; }, { passive: true });
+    plocha.addEventListener('touchmove', (e) => {
+      if (!tah) return;
+      const mx = e.touches[0].clientX - x0, my = e.touches[0].clientY - y0;
+      if (!smer && (Math.abs(mx) > 8 || Math.abs(my) > 8)) smer = Math.abs(mx) > Math.abs(my) ? 'x' : 'y';
+      if (smer !== 'x') return;
+      dx = Math.max(0, mx);
+      plocha.style.transition = 'none';
+      plocha.style.transform = `translateX(${dx}px)`;
+    }, { passive: true });
+    plocha.addEventListener('touchend', () => {
+      if (!tah) return;
+      tah = false;
+      plocha.style.transition = '';
+      if (smer === 'x' && dx > 90) zavri();
+      else plocha.style.transform = '';
+    });
+  }
+</script>
+
+<style>
+  .bp {
+    position: fixed; inset: 0; width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0; border: 0;
+    background: transparent; color: var(--navy); overflow: hidden;
+  }
+  .bp::backdrop { background: rgba(14, 22, 40, 0); transition: background-color 0.26s ease; }
+  .bp.je-otevreny::backdrop { background: rgba(14, 22, 40, 0.42); }
+  .bp__plocha {
+    position: absolute; top: 0; right: 0; bottom: 0; display: flex; flex-direction: column; width: min(88vw, 400px);
+    background: var(--cream); box-shadow: -18px 0 40px -18px rgba(var(--stin-barva), 0.55);
+    border-radius: 24px 0 0 24px; transform: translateX(104%); transition: transform 0.32s cubic-bezier(0.32, 0.72, 0, 1);
+  }
+  .bp.je-otevreny .bp__plocha { transform: none; }
+  @media (prefers-reduced-motion: reduce) { .bp__plocha, .bp::backdrop { transition: none; } }
+  :global(html.bp-otevreny) { overflow: hidden; }
+
+  .bp__hlava { display: flex; align-items: center; justify-content: space-between; padding: calc(0.7rem + env(safe-area-inset-top)) 0.75rem 0.4rem 1.15rem; }
+  .bp__hlava .logo { font-size: 1.4rem; }
+  .bp__zavrit { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--plocha-2); color: var(--navy); cursor: pointer; }
+  .bp__zavrit:active { transform: scale(0.94); }
+  .bp__obsah { flex: 1; overflow-y: auto; overscroll-behavior: contain; display: flex; flex-direction: column; gap: 1.1rem; padding: 0.4rem 1rem calc(1.5rem + env(safe-area-inset-bottom)); }
+
+  .bp__hledat {
+    display: flex; align-items: center; gap: 0.6rem; min-height: 48px; padding: 0 1rem; border: 1px solid var(--line); border-radius: 999px;
+    background: var(--paper); color: var(--muted); font: inherit; font-size: 0.95rem; font-weight: 600; text-align: left; cursor: pointer;
+  }
+  .bp__hledat svg { color: var(--navy); flex: none; }
+
+  .bp__sekce { display: flex; flex-direction: column; gap: 0.55rem; }
+  .bp__nadpis { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; padding-inline: 0.2rem; }
+  .bp__nadpis h2 { font-size: 0.78rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .bp__nadpis a { font-size: 0.82rem; font-weight: 800; color: var(--orange-text); text-decoration: none; }
+
+  .bp__hry { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; list-style: none; margin: 0; padding: 0; }
+  .bp__hra {
+    position: relative; display: flex; flex-direction: column; gap: 0.15rem; height: 100%; padding: 0.5rem 0.6rem 0.65rem; border-radius: 18px;
+    background: var(--paper); box-shadow: var(--stin-maly); color: var(--navy); text-decoration: none; overflow: hidden;
+    transition: transform var(--stisk) var(--ease-out);
+  }
+  .bp__hra::before { content: ''; position: absolute; inset: 0 0 auto; height: 4px; background: var(--hc); }
+  .bp__hra:active { transform: scale(0.97); }
+  .bp__hra img { width: 100%; height: 64px; object-fit: cover; border-radius: 12px; margin-bottom: 0.3rem; background: var(--plocha-2); }
+  .bp__hra b { font-size: 0.92rem; font-weight: 800; line-height: 1.2; }
+  .bp__hra small { font-size: 0.72rem; font-weight: 600; color: var(--muted); line-height: 1.3; }
+  .bp__hra[aria-current='page'] { box-shadow: 0 0 0 2px var(--orange), var(--stin-maly); }
+
+  .bp__historie {
+    position: relative; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding: 0.95rem 1rem; border-radius: 20px;
+    background: var(--panel); color: var(--na-panelu); text-decoration: none; overflow: hidden;
+  }
+  .bp__historie:active { transform: scale(0.98); }
+  .bp__historie-text { position: relative; display: flex; flex-direction: column; gap: 0.15rem; }
+  .bp__historie small { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--na-panelu-akcent); }
+  .bp__historie b { font-size: 1.15rem; font-weight: 900; letter-spacing: -0.01em; }
+  .bp__historie span span, .bp__historie-text > span { font-size: 0.8rem; font-weight: 600; color: var(--na-panelu-2); }
+  .bp__historie-mapa { flex: none; width: 92px; height: 56px; }
+  .bp__historie-mapa path { fill: color-mix(in srgb, var(--na-panelu) 22%, transparent); stroke: var(--na-panelu-akcent); stroke-width: 1.5; stroke-dasharray: 3 3; }
+  .bp__historie-mapa circle { fill: var(--orange); }
+  .bp__historie[aria-current='page'] { box-shadow: 0 0 0 2px var(--orange); }
+  .bp__roky { display: flex; gap: 0.4rem; overflow-x: auto; list-style: none; margin: 0 -1rem; padding: 0.1rem 1rem 0.2rem; scrollbar-width: none; }
+  .bp__roky::-webkit-scrollbar { display: none; }
+  .bp__roky a {
+    display: inline-flex; align-items: center; gap: 0.35rem; min-height: 36px; padding: 0 0.75rem; border-radius: 999px; white-space: nowrap;
+    background: var(--paper); box-shadow: 0 0 0 1px var(--line); color: var(--navy); font-size: 0.8rem; font-weight: 700; text-decoration: none;
+  }
+  .bp__roky b { color: var(--orange-text); font-weight: 900; }
+
+  .bp__radek {
+    display: flex; align-items: center; gap: 0.75rem; min-height: 52px; padding: 0.35rem 0.6rem; border-radius: 16px;
+    color: var(--navy); text-decoration: none; transition: background-color 0.2s ease;
+  }
+  .bp__radek:active { background: var(--hover); }
+  .bp__radek b { font-size: 1rem; font-weight: 800; }
+  .bp__radek[aria-current='page'] { background: var(--paper); box-shadow: 0 0 0 1px var(--line); }
+  .bp__radek--male { min-height: 46px; }
+  .bp__radek--male b { font-size: 0.92rem; font-weight: 700; }
+  .bp__radek--uvod { background: var(--paper); box-shadow: 0 0 0 1px var(--line); }
+  .bp__ikona { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 12px; background: var(--plocha-2); color: var(--navy); }
+  .bp__ikona--oranzova { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange-text); }
+  .bp__text { display: flex; flex-direction: column; min-width: 0; }
+  .bp__text small { font-size: 0.74rem; font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bp__sipka { margin-left: auto; color: var(--muted); }
+
+  .bp__skupina { border-radius: 18px; }
+  .bp__skupina summary {
+    display: flex; align-items: center; justify-content: space-between; min-height: 52px; padding: 0 0.6rem; border-radius: 16px;
+    list-style: none; cursor: pointer; font-size: 1.05rem; font-weight: 800;
+  }
+  .bp__skupina summary::-webkit-details-marker { display: none; }
+  .bp__skupina summary:active { background: var(--hover); }
+  .bp__skupina-nazev.je-aktivni { color: var(--orange-text); }
+  .bp__chevron { color: var(--muted); transition: transform 0.25s var(--ease-out); }
+  .bp__skupina[open] .bp__chevron { transform: rotate(180deg); }
+  .bp__skupina[open] { background: color-mix(in srgb, var(--paper) 60%, transparent); }
+  .bp__odkazy { list-style: none; margin: 0; padding: 0 0.2rem 0.5rem; }
+
+  .bp__pata { display: flex; flex-wrap: wrap; gap: 0.4rem 1rem; padding: 0.75rem 0.6rem 0; border-top: 1px solid var(--line); }
+  .bp__pata a { font-size: 0.84rem; font-weight: 700; color: var(--muted); text-decoration: none; }
+</style>

@@ -498,6 +498,13 @@ html:active-view-transition-type(prechod)::view-transition-new(root) { animation
   .hlavicka .navigace { display: none; }
   .hlavicka__hledat { width: 40px; min-height: 40px; background: var(--paper); }
 }
+/* Tlačítko bočního panelu s přehledem webu (jen telefon, BocniPanel.astro) */
+.hlavicka__menu {
+  display: none; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--navy); color: var(--cream); cursor: pointer; transition: transform var(--stisk) var(--ease-out);
+}
+.hlavicka__menu:active { transform: scale(0.94); }
+@media (max-width: 760px) { .hlavicka__menu { display: grid; } }
 
 /* Spodní lišta (jen telefon) */
 .dok { display: none; }

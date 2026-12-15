@@ -1,0 +1,163 @@
+---
+// Okénko se zajímavostmi na úvodu: střídá čerstvé zprávy ČSÚ, kurz ČNB, ověřené zajímavosti o Česku
+// a kulatá výročí z Historického okénka (obsah: src/lib/zajimavosti.ts). Při každém otevření začne
+// jinou položkou, každých pár sekund přejde na další; najetí myší nebo dotyk střídání pozastaví.
+import { nactiZajimavosti } from '../../lib/zajimavosti';
+import { t, jeEn } from '../../lib/jazyk';
+
+const polozky = await nactiZajimavosti(jeEn());
+const ext = (u?: string) => !!u && /^https?:/.test(u);
+---
+
+{polozky.length > 0 && (
+  <section class="zaj" data-zaj aria-roledescription="carousel" aria-label={t('Zajímavosti z Česka', 'Facts about Czechia')}>
+    <div class="zaj__hlava">
+      <span class="zaj__titul"><i class="zaj__tecka" aria-hidden="true"></i>{t('Zajímavosti z Česka', 'Czechia in facts')}</span>
+      <div class="zaj__ovladani">
+        <button type="button" class="zaj__sipka" data-zaj-zpet aria-label={t('Předchozí', 'Previous')}><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg></button>
+        <button type="button" class="zaj__sipka" data-zaj-dal aria-label={t('Další', 'Next')}><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg></button>
+      </div>
+    </div>
+    <div class="zaj__plocha" aria-live="polite">
+      {polozky.map((z, i) => (
+        <a class:list={['zaj__polozka', `zaj__polozka--${z.druh}`, { 'je-videt': i === 0 }]} href={z.odkaz} data-zaj-polozka data-druh={z.druh}
+          rel={ext(z.odkaz) ? 'noopener' : undefined} aria-hidden={i === 0 ? undefined : 'true'} tabindex={i === 0 ? undefined : -1}>
+          <span class="zaj__stitek">{z.stitek}</span>
+          <span class="zaj__obsah">
+            {z.velke && <b class="zaj__velke">{z.velke}</b>}
+            <span class="zaj__text">{z.text}</span>
+          </span>
+          <span class="zaj__zdroj">{t('Zdroj', 'Source')}: {z.zdroj}<svg viewBox="0 0 24 24" width="12" height="12" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7 M8 7h9v9" /></svg></span>
+        </a>
+      ))}
+    </div>
+    <div class="zaj__postup" aria-hidden="true"><i data-zaj-postup></i></div>
+  </section>
+)}
+
+<script is:inline>
+  // Začít náhodnou položkou ještě před vykreslením, ať úvod pokaždé ukáže něco jiného bez probliknutí
+  (function () {
+    var z = document.querySelector('[data-zaj]');
+    if (!z) return;
+    var p = z.querySelectorAll('[data-zaj-polozka]');
+    var i = Math.floor(Math.random() * p.length);
+    for (var k = 0; k < p.length; k++) {
+      p[k].classList.toggle('je-videt', k === i);
+      if (k === i) { p[k].removeAttribute('aria-hidden'); p[k].removeAttribute('tabindex'); }
+      else { p[k].setAttribute('aria-hidden', 'true'); p[k].setAttribute('tabindex', '-1'); }
+    }
+    z.dataset.start = String(i);
+  })();
+</script>
+
+<script>
+  const box = document.querySelector<HTMLElement>('[data-zaj]');
+  if (box) {
+    const polozky = Array.from(box.querySelectorAll<HTMLAnchorElement>('[data-zaj-polozka]'));
+    const postup = box.querySelector<HTMLElement>('[data-zaj-postup]')!;
+    const klid = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const DOBA = 7000;
+    // pořadí: zamíchané, ale aby po sobě nešly dvě položky stejného druhu, když to jde
+    const poradi = (() => {
+      const start = Number(box.dataset.start || 0);
+      const zbytek = polozky.map((_, i) => i).filter((i) => i !== start).sort(() => Math.random() - 0.5);
+      const out = [start];
+      while (zbytek.length) {
+        const posledni = polozky[out[out.length - 1]].dataset.druh;
+        const j = zbytek.findIndex((i) => polozky[i].dataset.druh !== posledni);
+        out.push(zbytek.splice(j >= 0 ? j : 0, 1)[0]);
+      }
+      return out;
+    })();
+    let krok = 0, casovac = 0, zacatek = 0, zbyva = DOBA, pauza = false, anim = 0;
+
+    const ukaz = (n: number, smer = 1) => {
+      krok = (n + poradi.length) % poradi.length;
+      const cil = poradi[krok];
+      polozky.forEach((p, i) => {
+        const ano = i === cil;
+        p.classList.toggle('je-videt', ano);
+        p.style.setProperty('--smer', String(smer));
+        if (ano) { p.removeAttribute('aria-hidden'); p.removeAttribute('tabindex'); }
+        else { p.setAttribute('aria-hidden', 'true'); p.setAttribute('tabindex', '-1'); }
+      });
+      spust(DOBA);
+    };
+    const kresli = () => {
+      const k = pauza ? 1 - zbyva / DOBA : Math.min(1, 1 - (zbyva - (performance.now() - zacatek)) / DOBA);
+      postup.style.transform = `scaleX(${Math.max(0, k).toFixed(4)})`;
+      if (!pauza && k < 1) anim = requestAnimationFrame(kresli);
+    };
+    const spust = (ms: number) => {
+      clearTimeout(casovac); cancelAnimationFrame(anim);
+      zbyva = ms; zacatek = performance.now();
+      if (klid || pauza || polozky.length < 2) { kresli(); return; }
+      casovac = window.setTimeout(() => ukaz(krok + 1), ms);
+      anim = requestAnimationFrame(kresli);
+    };
+    const zastav = () => {
+      if (pauza) return;
+      pauza = true; clearTimeout(casovac); cancelAnimationFrame(anim);
+      zbyva = Math.max(600, zbyva - (performance.now() - zacatek));
+      kresli();
+    };
+    const pokracuj = () => { if (!pauza) return; pauza = false; spust(zbyva); };
+
+    box.querySelector('[data-zaj-dal]')?.addEventListener('click', () => ukaz(krok + 1, 1));
+    box.querySelector('[data-zaj-zpet]')?.addEventListener('click', () => ukaz(krok - 1, -1));
+    box.addEventListener('mouseenter', zastav);
+    box.addEventListener('mouseleave', pokracuj);
+    box.addEventListener('focusin', zastav);
+    box.addEventListener('focusout', (e) => { if (!box.contains(e.relatedTarget as Node)) pokracuj(); });
+    document.addEventListener('visibilitychange', () => (document.hidden ? zastav() : pokracuj()));
+    // tažení prstem do strany přepíná
+    let x0 = 0, y0 = 0;
+    box.addEventListener('touchstart', (e) => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
+    box.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
+      if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) ukaz(krok + (dx < 0 ? 1 : -1), dx < 0 ? 1 : -1);
+    }, { passive: true });
+    if (!klid) spust(DOBA); else kresli();
+  }
+</script>
+
+<style>
+  .zaj {
+    position: relative; display: grid; gap: 0.35rem; width: min(100%, 440px); padding: 0.7rem 0.9rem 0.8rem; border-radius: 18px; overflow: hidden;
+    background: color-mix(in srgb, var(--paper) 82%, transparent); box-shadow: var(--stin-maly); backdrop-filter: blur(6px);
+  }
+  .zaj__hlava { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+  .zaj__titul { display: flex; align-items: center; gap: 0.45rem; font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--navy); }
+  .zaj__tecka { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 0 color-mix(in srgb, var(--orange) 60%, transparent); animation: zaj-pulz 2.2s ease-out infinite; }
+  @keyframes zaj-pulz { 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+  .zaj__ovladani { display: flex; gap: 0.25rem; }
+  .zaj__sipka { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: var(--plocha-2); color: var(--navy); cursor: pointer; transition: background-color 0.2s ease, transform var(--stisk) var(--ease-out); }
+  .zaj__sipka:active { transform: scale(0.92); }
+  @media (hover: hover) and (pointer: fine) { .zaj__sipka:hover { background: var(--hover); } }
+
+  /* všechny položky v jedné buňce mřížky: okénko má výšku nejdelší z nich a při střídání neskáče */
+  .zaj__plocha { display: grid; }
+  .zaj__polozka {
+    grid-area: 1 / 1; display: flex; flex-direction: column; gap: 0.25rem; min-width: 0; color: var(--navy); text-decoration: none;
+    opacity: 0; transform: translateX(calc(var(--smer, 1) * 14px)); visibility: hidden;
+    transition: opacity 0.45s ease, transform 0.55s var(--ease-out), visibility 0s linear 0.55s;
+  }
+  .zaj__polozka.je-videt { opacity: 1; transform: none; visibility: visible; transition: opacity 0.45s ease 0.08s, transform 0.55s var(--ease-out) 0.08s, visibility 0s; }
+  .zaj__stitek { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em; color: var(--orange-text); }
+  .zaj__obsah { display: block; line-height: 1.38; font-size: 0.93rem; font-weight: 600; }
+  .zaj__velke { margin-right: 0.35rem; font-size: 1.18rem; font-weight: 900; letter-spacing: -0.02em; color: var(--navy); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .zaj__polozka--fakt .zaj__velke, .zaj__polozka--cnb .zaj__velke { color: var(--orange-text); }
+  .zaj__text { text-wrap: pretty; }
+  .zaj__zdroj { display: inline-flex; align-items: center; gap: 0.25rem; margin-top: auto; padding-top: 0.15rem; font-size: 0.66rem; font-weight: 600; color: var(--muted); }
+  .zaj__zdroj svg { flex: none; opacity: 0.7; }
+  @media (hover: hover) and (pointer: fine) { .zaj__polozka:hover .zaj__text { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--navy) 30%, transparent); text-underline-offset: 3px; } }
+  .zaj__postup { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in srgb, var(--navy) 6%, transparent); }
+  .zaj__postup i { display: block; height: 100%; background: var(--orange); transform: scaleX(0); transform-origin: 0 50%; }
+  @media (prefers-reduced-motion: reduce) { .zaj__polozka, .zaj__polozka.je-videt { transition: none; transform: none; } .zaj__tecka { animation: none; } }
+  @media (max-width: 760px) {
+    .zaj { padding: 0.55rem 0.75rem 0.65rem; gap: 0.25rem; text-align: left; }
+    .zaj__obsah { font-size: 0.86rem; }
+    .zaj__velke { font-size: 1.05rem; }
+  }
+</style>

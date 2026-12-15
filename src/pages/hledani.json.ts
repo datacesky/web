@@ -12,7 +12,7 @@ import { t, jeEn, odkaz } from '../lib/jazyk';
 import { geo as krajeData } from '../lib/kraje';
 import { TEMA_EN } from '../lib/grafy';
 import mestaData from '../data/mesta.json';
-import { OBDOBI, PRIBEHY } from '../data/historie';
+import { STAVY, VLADCI, OSOBY, UDALOSTI } from '../data/historie-cas';
 
 type Radek = [string, string, string, string, string?, string?];
 
@@ -54,7 +54,7 @@ export async function GET() {
     ['stranka', 'Pětiboj', t('Denní hra: 5 otázek, vždy 1 z 5 možností, razítka do Datového pasu', 'Daily game in Czech: 5 questions, pick 1 of 5, stamps for your Data passport'), '/hry/petiboj/', 'kostka', t('pětiboj petiboj top 5 dne denní hra kvíz otázky obrysy států hlavní města značky firmy kraje razítka pas', 'top 5 daily game quiz questions country shapes capitals brands companies regions stamps passport')],
     ['stranka', t('Slepá mapa', 'Blank map'), t('Najdi státy na mapě bez popisků, kontinent po kontinentu', 'Find countries on a map without labels, continent by continent'), o('/hry/vlajky-sveta/#slepa-mapa'), 'kostka', t('slepá mapa zeměpis státy světa kde leží poloha evropa afrika asie procvičení', 'blank map geography countries where location europe africa asia practice')],
     ...(en ? [] : [['stranka', 'Videa', 'Všechna videa a série', '/videa/', 'serie', 'serie dily reely instagram tiktok'] as Radek]),
-    ...(en ? [] : [['stranka', 'Historické okénko', 'Česko na mapě v čase od Velké Moravy po dnešek', '/historie/', 'kniha', 'historie dějiny mapa v čase území panovníci králové rody postavy příběhy'] as Radek]),
+    ...(en ? [] : [['stranka', 'Historické okénko', 'Česko na mapě rok po roku od Sámovy říše po dnešek', '/historie/', 'kniha', 'historie dějiny mapa v čase území panovníci králové prezidenti rody osobnosti války mor'] as Radek]),
     ['stranka', t('Metodika a zdroje', 'Methodology and sources'), t('Odkud jsou data a jak s nimi pracujeme', 'Where the data come from and how we work with them'), o('/metodika/'), 'kniha', t('opravy chyby licence cc by', 'corrections errors licence cc by')],
     ['stranka', t('Soukromí a cookies', 'Privacy and cookies'), t('Co web ukládá', 'What the site stores'), o('/metodika/#soukromi'), 'stit', 'gdpr'],
     ['mapa', t('Vlaky za 24 hodin', 'Trains in 24 hours'), t('Mapa Česka · všech 9 143 vlaků jednoho dne', 'Map of Czechia · all 9,143 trains of one day'), o('/mapa/#v=vlaky'), 'vlak', t('železnice jízdní řád doprava', 'railway timetable transport')],
@@ -64,8 +64,15 @@ export async function GET() {
   );
   // Historické okénko: každé období a postavy (jen česky)
   if (!en) {
-    for (const ob of OBDOBI) radky.push(['stranka', `${ob.titul} (${ob.roky})`, 'Historické okénko · na mapě v čase', `/historie/#${ob.id}`, 'kniha', [...ob.postavy.map((p) => p.jmeno), 'historie dějiny'].join(' ')]);
-    for (const p of PRIBEHY) radky.push(['stranka', p.jmeno, `Historické okénko · ${p.roky}`, `/historie/#${p.obdobi}`, 'osoba', 'historie postava příběh']);
+    for (const s of STAVY) radky.push(['stranka', `${s.titul} (${s.od})`, 'Historické okénko · území na mapě', `/historie/#rok=${s.od}`, 'kniha', 'historie dějiny území mapa']);
+    const videno = new Set<string>();
+    for (const v of VLADCI) {
+      if (videno.has(v.jmeno) || v.id === 'bezvladi') continue;
+      videno.add(v.jmeno);
+      radky.push(['stranka', v.jmeno, `Historické okénko · ${v.titul}, ${v.od}–${v.do > 2050 ? 'dosud' : v.do}`, `/historie/#rok=${v.od}`, 'osoba', 'historie panovník král kníže prezident']);
+    }
+    for (const p of OSOBY) radky.push(['stranka', p.jmeno, `Historické okénko · ${p.zil}`, `/historie/#rok=${p.od}`, 'osoba', 'historie osobnost']);
+    for (const u of UDALOSTI) radky.push(['stranka', u.nazev, `Historické okénko · ${u.od}${u.do ? '–' + u.do : ''}`, `/historie/#rok=${u.od}`, 'kniha', 'historie událost']);
   }
   if (hlasovaniZapnute) radky.push(['stranka', t('Hlasuj o dalším dílu', 'Vote for the next episode'), t('Vyber zemi pro Česko vs. svět', 'Pick a country for Czechia vs. the World'), o('/hlasovani/'), 'hlas', t('hlasování anketa', 'vote poll')]);
 
