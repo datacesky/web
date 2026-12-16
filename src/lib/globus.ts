@@ -175,13 +175,22 @@ export function spustGlobus(platno: HTMLCanvasElement, volby: { oblouky?: string
     nocSpocitano = Date.now();
   };
 
+  let pripraveno = false;
   function velikost() {
     const box = platno.getBoundingClientRect();
     // na telefonu stačí jemnost 1,5 násobku (ostrost skoro stejná, kreslení o polovinu rychlejší)
     dpr = Math.min(matchMedia('(pointer: coarse)').matches ? 1.5 : 2, window.devicePixelRatio || 1);
     w = Math.max(1, box.width); h = Math.max(1, box.height);
-    platno.width = Math.round(w * dpr); platno.height = Math.round(h * dpr);
+    // Každé přiřazení šířky nebo výšky plátno smaže. Hlavička se při návratu na začátek stránky o pár pixelů zvětší (a při odjetí zmenší),
+    // glóbus se proto několik snímků po sobě přeměřuje, a kdyby se smazané plátno kreslilo až v dalším snímku, jeden snímek by ukázal
+    // prázdno (živý glóbus je přitom nad statickým) a glóbus by problikl. Proto se rozměr přepíše jen když se opravdu změnil
+    // a plátno se hned vykreslí znovu, ještě než ho prohlížeč zobrazí.
+    const sirka = Math.round(w * dpr), vyska = Math.round(h * dpr);
+    if (platno.width !== sirka) platno.width = sirka;
+    if (platno.height !== vyska) platno.height = vyska;
     r0 = Math.min(w, h) * 0.42;
+    if (pripraveno) kresli(performance.now());
+    pripraveno = true;
     pozadej();
   }
 

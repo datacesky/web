@@ -182,9 +182,11 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
         <div class="hlavicka__akce">
           <button type="button" class="hlavicka__hledat" data-hledat aria-label={t('Hledat na webu', 'Search the site')} aria-keyshortcuts="Control+K Meta+K">
             <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d={LUPA} /></svg>
-            <span class="hlavicka__hledat-text">{t('Hledat', 'Search')}</span>
-            <kbd class="hlavicka__zkratka" data-zkratka>⌘K</kbd>
           </button>
+          <a class="hlavicka__jazyk" href={en ? druha.cs : druha.en} hreflang={en ? 'cs' : 'en'} lang={en ? 'cs' : 'en'} data-jazyk={en ? 'cs' : 'en'} aria-label={en ? 'Přepnout do češtiny' : 'Switch to English'} title={!en && !preklad ? 'This page is only in Czech. Go to the English homepage' : undefined}>
+            <img src={en ? '/vlajky/cz.svg' : '/vlajky/gb.svg'} alt="" width="22" height="16" decoding="async" />
+            <span>{en ? 'CZ' : 'EN'}</span>
+          </a>
           <button type="button" class="hlavicka__menu" data-panel-otevri aria-controls="bocni-panel" aria-expanded="false" aria-label={t('Přehled celého webu', 'Site overview')}>
             <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h16 M4 12h16 M4 17h10" /></svg>
           </button>
@@ -252,14 +254,6 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
           </p>
           <div class="rada">
             <div class="patka__vzhled">
-              <svg class="patka__ikona" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={GLOBUS} /></svg>
-              <span class="drobne" id="jazyk-nadpis">{t('Jazyk', 'Language')}</span>
-              <nav class="segment segment--male patka__jazyky" aria-labelledby="jazyk-nadpis" data-jazyky>
-                <a href={druha.cs} hreflang="cs" lang="cs" data-jazyk="cs" aria-current={en ? undefined : 'true'}>Česky</a>
-                <a href={druha.en} hreflang="en" lang="en" data-jazyk="en" aria-current={en ? 'true' : undefined} title={preklad ? undefined : 'This page is only in Czech. Go to the English homepage'}>English</a>
-              </nav>
-            </div>
-            <div class="patka__vzhled">
               <svg class="patka__ikona" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={POLOSTIN} /></svg>
               <span class="drobne" id="vzhled-nadpis">{t('Vzhled', 'Theme')}</span>
               <div class="segment segment--male" role="group" aria-labelledby="vzhled-nadpis" data-vzhled-volba>
@@ -324,7 +318,7 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
         system.addEventListener('change', () => { if ((koren.dataset.temaVolba || 'auto') === 'auto') nastav('auto', false); });
       }
 
-      // Přepínač jazyka v patičce: volba se zapamatuje a stránka se otevře v druhém jazyce
+      // Přepínač jazyka v horní liště: volba se zapamatuje a stránka se otevře v druhém jazyce
       // i se stejnou kotvou (#…). Lidem s prohlížečem v jiném jazyce nabídne jednou dole druhou verzi stránky.
       {
         const klid = matchMedia('(prefers-reduced-motion: reduce)').matches;

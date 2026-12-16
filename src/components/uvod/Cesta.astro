@@ -589,7 +589,9 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
   .krok__nove strong { font-size: 0.92rem; color: var(--navy); }
 
   /* 2. žebříčky */
-  .zeb { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem 0.75rem; width: min(100% + 0.75rem, 572px); margin-left: -0.75rem; }
+  /* Dlaždice jsou zarovnané s levým okrajem sloupce. Dřív visely 0,75 rem doleva z textového sloupce, jenže .cesta ořezává přetékající obsah
+     (global.css: overflow-x: clip), takže vybraná dlaždice byla zleva uříznutá. */
+  .zeb { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem 0.75rem; width: min(100%, 572px); }
   .zeb__radek {
     display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.7rem; min-height: 54px; padding: 0.4rem 0.75rem;
     border: 0; border-radius: 12px; background: none; color: var(--navy); font-family: inherit; text-align: left; cursor: pointer;
@@ -599,7 +601,11 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
   .zeb__radek[aria-pressed='true'] { background: color-mix(in srgb, var(--orange) 13%, transparent); }
   @media (hover: hover) and (pointer: fine) { .zeb__radek:hover { background: var(--hover); } }
   .zeb__nazev { font-size: 0.9rem; font-weight: 800; line-height: 1.25; }
-  .zeb__misto { display: flex; align-items: baseline; gap: 0.3rem; white-space: nowrap; }
+  /* Pořadí a „ze 147“ sedí ve dvou pevných sloupcích: tečky za pořadím leží na jedné svislici a popisek začíná pokaždé na stejném místě,
+     takže všechny skupiny čísel vypadají stejně, ať je popisek „z 54“ nebo „ze 147“. */
+  .zeb__misto { display: grid; grid-template-columns: 2.7rem 3.4rem; align-items: baseline; column-gap: 0.3rem; justify-content: center; white-space: nowrap; }
+  .zeb__misto strong { display: flex; justify-content: flex-end; }
+  .zeb__misto small { text-align: left; }
   .zeb__misto strong { font-size: 1.5rem; font-weight: 900; letter-spacing: -0.03em; color: var(--orange-text); font-variant-numeric: tabular-nums; }
   .zeb__misto small { font-size: 0.72rem; font-weight: 700; color: var(--muted); }
   .zeb__radek[aria-pressed='false'] .zeb__misto strong { color: var(--navy); }

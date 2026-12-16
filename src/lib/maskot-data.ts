@@ -11,6 +11,12 @@ export const PROMENY: { od: number }[] = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12].map((o
 /** Úroveň hráče, od které má lev poslední podobu. */
 export const MAX_UROVEN = PROMENY[PROMENY.length - 1].od;
 
+/**
+ * Všech 12 úrovní pro přehled v profilu. Obrázky jsou jen pro podoby v PROMENY (úrovně 1–8, 10 a 12), úrovně bez vlastní
+ * podoby (9 a 11) proto ukazují předchozí podobu. Až přibudou postava-9 a postava-11, stačí je doplnit do PROMENY.
+ */
+export const UROVNE: { u: number; nova: boolean }[] = Array.from({ length: MAX_UROVEN }, (_, i) => ({ u: i + 1, nova: PROMENY.some((p) => p.od === i + 1) }));
+
 /** Pořadí podoby (1 až počet podob) pro úroveň hráče. */
 export function podoba(uroven: number) {
   const u = Math.round(uroven) || 1;

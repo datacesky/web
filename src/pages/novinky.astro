@@ -32,7 +32,6 @@ const novinek = (n: number) => `${n} ${n === 1 ? 'novinka' : n >= 2 && n <= 4 ? 
     <div class="sloupec" style="max-width: 64ch; gap: 0.85rem;">
       <span class="nadhlavi nadhlavi--zive">Novinky z dat{posledni && ` · ${datum(posledni.data.datum)}`}</span>
       <h1>Co nového ukázala data</h1>
-      <p class="perex">Jednou měsíčně nejzajímavější čísla z Česka, Evropy i světa od ČSÚ, Eurostatu a Světové banky. Souhrn lidskou řečí, pod ním každá novinka s grafem a zdrojem.</p>
     </div>
 
     {!posledni && <p class="drobne">První vydání chystám.</p>}

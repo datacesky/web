@@ -1,27 +1,31 @@
 ---
 // Hledání napříč webem: země, kraje, města, vrstvy mapy, žebříčky, grafy, novinky a díly sérií.
-// Otevře se tlačítkem v hlavičce, zkratkou ⌘K / Ctrl+K nebo klávesou „/“.
-// Rejstřík (/hledani.json, anglicky /en/hledani.json) se stáhne až při prvním otevření.
+// Otevře se na celou obrazovku lupou v hlavičce, zkratkou ⌘K / Ctrl+K nebo klávesou „/“; zavře se křížkem, klávesou Esc
+// nebo stejnou zkratkou. Rejstřík se stáhne až při prvním otevření.
+// Rejstřík: /hledani.json, anglicky /en/hledani.json.
 import { t } from '../lib/jazyk';
 ---
 
 <dialog class="hl" aria-label={t('Hledat na webu', 'Search the site')} data-hledani-okno>
   <div class="hl__panel">
     <div class="hl__pole">
-      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6" /></svg>
+      <svg class="hl__lupa" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6" /></svg>
       <input type="search" enterkeyhint="go" autocomplete="off" spellcheck="false" placeholder={t('Země, kraj, město, žebříček…', 'Country, region, city, ranking…')} aria-label={t('Hledat', 'Search')} aria-controls="hl-vysledky" aria-autocomplete="list" role="combobox" aria-expanded="true" />
-      <button type="button" class="hl__zavrit" data-hledani-zavrit aria-label={t('Zavřít hledání', 'Close search')}><span class="hl__esc">Esc</span><span class="hl__x" aria-hidden="true">{t('Zavřít', 'Close')}</span></button>
+      <button type="button" class="hl__zavrit" data-hledani-zavrit aria-label={t('Zavřít hledání', 'Close search')}>
+        <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12 M18 6L6 18" /></svg>
+        <span class="hl__esc" aria-hidden="true">Esc</span>
+      </button>
     </div>
     <div class="hl__telo">
       <p class="hl__nadpis" data-hledani-nadpis>{t('Kam dál', 'Where next')}</p>
       <ul class="hl__seznam" id="hl-vysledky" role="listbox" aria-label={t('Výsledky hledání', 'Search results')}></ul>
       <p class="hl__nic" data-hledani-nic hidden></p>
     </div>
-    <div class="hl__napoveda" aria-hidden="true">
+    <p class="hl__napoveda" aria-hidden="true">
       <span><kbd>↑</kbd><kbd>↓</kbd> {t('výběr', 'select')}</span>
       <span><kbd>Enter</kbd> {t('otevřít', 'open')}</span>
       <span><kbd>Esc</kbd> {t('zavřít', 'close')}</span>
-    </div>
+    </p>
   </div>
 </dialog>
 
@@ -175,6 +179,8 @@ import { t } from '../lib/jazyk';
       if (e.key === 'ArrowDown') { e.preventDefault(); vyber(vybrany + 1); }
       else if (e.key === 'ArrowUp') { e.preventDefault(); vyber(vybrany - 1); }
       else if (e.key === 'Enter' && odkazy[vybrany]) { e.preventDefault(); odkazy[vybrany].click(); }
+      // v poli typu search Esc jinak nejdřív smaže napsané a okno nezavře
+      else if (e.key === 'Escape') { e.preventDefault(); zavri(); }
     });
     seznam.addEventListener('mousemove', (e) => {
       const a = (e.target as HTMLElement).closest('a');
@@ -182,8 +188,6 @@ import { t } from '../lib/jazyk';
       if (i >= 0 && i !== vybrany) vyber(i, false);
     });
 
-    // Klik vedle panelu zavře
-    okno.addEventListener('click', (e) => { if (e.target === okno) zavri(); });
     okno.querySelector('[data-hledani-zavrit]')!.addEventListener('click', zavri);
 
     for (const b of document.querySelectorAll('[data-hledat]')) {
@@ -197,80 +201,73 @@ import { t } from '../lib/jazyk';
       if ((e.key === 'k' || e.key === 'K') && (e.metaKey || e.ctrlKey)) { e.preventDefault(); okno.open ? zavri() : otevri(); }
       else if (e.key === '/' && !piseSe && !okno.open) { e.preventDefault(); otevri(); }
     });
-
-    // Na Macu ukážeme ⌘K, jinde Ctrl K
-    if (!/Mac|iPhone|iPad/.test(navigator.platform)) {
-      for (const k of document.querySelectorAll('[data-zkratka]')) k.textContent = 'Ctrl K';
-    }
   }
 </script>
 
 <style>
+  /* Na celou obrazovku: krémové pozadí s hloubkou jako zbytek webu, uprostřed sloupec s polem a výsledky. Bez karet a čar. */
   .hl {
-    width: min(640px, calc(100% - 2rem)); max-width: none; max-height: none; margin: 10vh auto auto; padding: 0;
-    border: 0; background: transparent; color: var(--navy); overflow: visible;
+    position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0;
+    border: 0; background: var(--cream); color: var(--navy); overflow: hidden;
   }
-  .hl::backdrop { background: rgba(27, 42, 74, 0.38); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
-  :global([data-tema='tmavy']) .hl::backdrop { background: rgba(4, 8, 18, 0.62); }
-  .hl[open] { animation: hl-vjezd 0.26s var(--ease-out); }
-  .hl[open]::backdrop { animation: hl-zatmeni 0.26s ease; }
-  @keyframes hl-vjezd { from { opacity: 0; transform: translateY(-8px) scale(0.98); } }
-  @keyframes hl-zatmeni { from { opacity: 0; } }
-  @media (prefers-reduced-motion: reduce) { .hl[open], .hl[open]::backdrop { animation: none; } }
+  .hl::before { content: ''; position: absolute; inset: 0; background: var(--hloubka); pointer-events: none; }
+  .hl::backdrop { background: transparent; }
+  .hl[open] { display: block; animation: hl-vjezd 0.24s var(--ease-out); }
+  @keyframes hl-vjezd { from { opacity: 0; transform: translateY(-10px); } }
+  @media (prefers-reduced-motion: reduce) { .hl[open] { animation: none; } }
   .hl__panel {
-    display: flex; flex-direction: column; max-height: min(620px, 78vh); overflow: hidden;
-    background: var(--paper); border: 1px solid var(--line); border-radius: 22px;
-    box-shadow: 0 2px 4px rgba(var(--stin-barva), 0.06), 0 30px 70px -20px rgba(var(--stin-barva), 0.5);
+    position: relative; display: flex; flex-direction: column; width: min(780px, 100%); height: 100%; margin-inline: auto;
+    padding: calc(0.7rem + env(safe-area-inset-top)) 1.1rem env(safe-area-inset-bottom);
   }
-  .hl__pole { display: flex; align-items: center; gap: 0.75rem; padding: 0.55rem 0.75rem 0.55rem 1.15rem; border-bottom: 1px solid var(--line); }
-  .hl__pole svg { color: var(--orange); flex-shrink: 0; }
+  .hl__pole { display: flex; align-items: center; gap: 0.7rem; flex-shrink: 0; min-height: 60px; }
+  .hl__lupa { flex-shrink: 0; color: var(--orange); }
   .hl__pole input {
-    flex: 1 1 auto; min-width: 0; min-height: 48px; padding: 0; border: 0; background: transparent; outline: none;
-    font-family: inherit; font-size: 1.1rem; font-weight: 700; color: var(--navy);
+    flex: 1 1 auto; min-width: 0; min-height: 56px; padding: 0; border: 0; border-radius: 0; background: transparent; outline: none;
+    font-family: inherit; font-size: 1.05rem; font-weight: 800; letter-spacing: -0.01em; color: var(--navy);
   }
   .hl__pole input::placeholder { color: var(--placeholder); font-weight: 600; }
   .hl__pole input::-webkit-search-cancel-button { display: none; }
   .hl__zavrit {
-    flex-shrink: 0; min-height: 32px; padding: 0 0.6rem; border: 1px solid var(--line); border-radius: 9px; background: var(--plocha-2);
-    color: var(--muted); font-family: inherit; font-size: 0.75rem; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 0.5rem; flex-shrink: 0; min-width: 44px; height: 44px; padding: 0; justify-content: center;
+    border: 0; border-radius: 999px; background: var(--hover); color: var(--navy); cursor: pointer;
+    transition: background-color 0.2s ease, transform var(--stisk) var(--ease-out);
   }
-  .hl__x { display: none; }
-  .hl__telo { overflow-y: auto; overscroll-behavior: contain; padding: 0.5rem 0.5rem 0.6rem; }
-  .hl__nadpis { padding: 0.45rem 0.75rem 0.35rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .hl__zavrit:active { transform: scale(0.93); }
+  @media (hover: hover) and (pointer: fine) { .hl__zavrit:hover { background: color-mix(in srgb, var(--navy) 12%, transparent); } }
+  .hl__esc { display: none; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.04em; color: var(--muted); }
+  .hl__telo { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; margin-inline: -0.4rem; padding: 0.6rem 0.4rem 1.2rem; }
+  .hl__nadpis { padding: 0.3rem 0.7rem 0.5rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
   .hl__nadpis:empty { display: none; }
   .hl__seznam { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .hl__nic { padding: 1.4rem 0.9rem; font-size: 0.92rem; font-weight: 600; color: var(--muted); text-align: center; }
+  .hl__nic { padding: 1.6rem 0.7rem; font-size: 1rem; font-weight: 600; color: var(--muted); }
   :global(.hl__radek) {
-    display: grid; grid-template-columns: 38px minmax(0, 1fr) auto; align-items: center; gap: 0.8rem;
-    padding: 0.5rem 0.7rem; border-radius: 13px; color: var(--navy); text-decoration: none; scroll-margin: 0.5rem;
+    display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 0.9rem;
+    min-height: 56px; padding: 0.55rem 0.7rem; border-radius: 14px; color: var(--navy); text-decoration: none; scroll-margin: 0.5rem;
   }
-  :global(.hl__radek[aria-selected='true']) { background: var(--plocha-2); box-shadow: inset 0 0 0 1px var(--line); }
+  :global(.hl__radek[aria-selected='true']) { background: var(--hover); }
   :global(.hl__radek:hover) { color: var(--navy); }
   :global(.hl__radek:active) { background: var(--draha); }
-  :global(.hl__znak) { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 11px; background: var(--oranzova-svetla); color: var(--orange-text); }
-  :global(.hl__vlajka) { width: 26px; height: 19.5px; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 1px rgba(var(--stin-barva), 0.14); }
+  :global(.hl__znak) { display: grid; place-items: center; width: 30px; height: 30px; color: var(--orange-text); }
+  :global(.hl__vlajka) { width: 28px; height: 21px; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 1px rgba(var(--stin-barva), 0.14); }
   :global(.hl__text) { display: flex; flex-direction: column; min-width: 0; line-height: 1.35; }
-  :global(.hl__text strong) { font-size: 0.97rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  :global(.hl__text small) { font-size: 0.78rem; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.hl__text strong) { font-size: 1.02rem; font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  :global(.hl__text small) { font-size: 0.8rem; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   :global(.hl__text mark) { background: rgba(240, 136, 41, 0.22); color: inherit; border-radius: 3px; padding: 0 1px; }
   :global(.hl__druh) { font-size: 0.72rem; font-weight: 800; color: var(--slate); white-space: nowrap; }
-  .hl__napoveda { display: flex; gap: 1.1rem; padding: 0.6rem 1.15rem; border-top: 1px solid var(--line); background: var(--plocha-2); font-size: 0.75rem; font-weight: 700; color: var(--muted); }
-  .hl__napoveda span { display: inline-flex; align-items: center; gap: 0.3rem; }
-  kbd {
-    display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 0.3rem; border: 1px solid var(--line-2); border-bottom-width: 2px;
-    border-radius: 5px; background: var(--paper); font-family: inherit; font-size: 0.68rem; font-weight: 800; color: var(--navy);
-  }
-  /* Telefon: panel přes celou šířku nahoře, výsledky až k dolnímu okraji */
-  @media (max-width: 700px) {
-    .hl { width: calc(100% - 1rem); margin: 0.5rem auto auto; }
-    .hl__panel { max-height: calc(100dvh - 1rem); border-radius: 20px; }
-    .hl__pole { padding-left: 0.95rem; }
-    .hl__pole input { font-size: 16px; }
-    .hl__esc { display: none; }
-    .hl__x { display: inline; }
-    .hl__zavrit { min-height: 36px; padding: 0 0.75rem; font-size: 0.82rem; color: var(--navy); }
-    .hl__napoveda { display: none; }
-    :global(.hl__radek) { padding: 0.6rem 0.6rem; }
+  .hl__napoveda { display: none; flex-shrink: 0; gap: 1.4rem; margin: 0; padding: 0.8rem 0 1.1rem; font-size: 0.78rem; font-weight: 700; color: var(--muted); }
+  .hl__napoveda span { display: inline-flex; align-items: center; gap: 0.35rem; }
+  kbd { font-family: inherit; font-size: 0.78rem; font-weight: 800; color: var(--navy); }
+  /* Počítač: větší pole, výsledky se nelepí na okraj okna */
+  @media (min-width: 761px) {
+    .hl__panel { padding: clamp(2rem, 9vh, 5rem) 1.5rem 0; }
+    .hl__pole { gap: 1rem; min-height: 76px; }
+    .hl__pole input { min-height: 72px; font-size: 2rem; }
+    .hl__lupa { width: 30px; height: 30px; }
+    .hl__zavrit { min-width: 52px; height: 52px; padding: 0 0.85rem; }
+    .hl__esc { display: inline; }
+    .hl__telo { padding-top: 1rem; }
+    :global(.hl__radek) { padding: 0.65rem 0.9rem; }
+    .hl__napoveda { display: flex; }
   }
   :global(html.hl-otevreno) { overflow: hidden; }
 </style>

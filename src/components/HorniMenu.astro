@@ -1,7 +1,7 @@
 ---
-// Horní menu: zůstává nahoře v hlavičce. Sekce s podstránkami mají šipku a po najetí myší (nebo kliknutí,
-// na dotykové obrazovce klepnutí) se pod hlavičkou shora rozjede panel se záložkami, podobně jako na webu ČSÚ.
-// Panel: vlevo název sekce s krátkým popisem a odkazem na celou sekci, vpravo podstránky s ikonou, popiskem a šipkou.
+// Horní menu: zůstává nahoře v hlavičce. Název sekce je obyčejný odkaz (klik otevře stránku rovnou), vedle něj je šipka.
+// Panel s podstránkami (ikona + název, u Historie klíčová léta, u Map tip) se pod hlavičkou shora rozjede po najetí
+// myší na název nebo šipku; na dotykové obrazovce ho otevře klepnutí na šipku.
 // Na telefonu (do 760 px) se menu neukazuje: je tam spodní lišta a boční panel s přehledem (BocniPanel.astro).
 // Obsah menu je v src/lib/menu.ts, společný pro obě.
 import { polozkyMenu, SUPERMARKETY, IKONY as I } from '../lib/menu';
@@ -18,10 +18,12 @@ const CHEVRON = 'M6 9l6 6 6-6';
 
 <nav class="navigace" aria-label={t('Hlavní navigace', 'Main navigation')} data-menu>
   {POLOZKY.map((p) => p.odkazy ? (
-    <button type="button" class:list={['navigace__polozka', { 'je-aktivni': p.aktivni }]} aria-expanded="false" aria-controls={`menu-${p.id}`} data-menu-tlacitko={p.id}>
-      {p.nazev}
-      <svg class="navigace__sipka" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d={CHEVRON} /></svg>
-    </button>
+    <div class:list={['navigace__skupina', { 'je-aktivni': p.aktivni }]} data-menu-skupina={p.id}>
+      <a class="navigace__odkaz" href={p.href} aria-current={p.aktivni ? 'true' : undefined}>{p.nazev}</a>
+      <button type="button" class="navigace__otevrit" aria-expanded="false" aria-controls={`menu-${p.id}`} aria-label={t(`Podstránky: ${p.nazev}`, `Subpages: ${p.nazev}`)} data-menu-tlacitko={p.id}>
+        <svg class="navigace__sipka" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d={CHEVRON} /></svg>
+      </button>
+    </div>
   ) : (
     <a href={p.href} aria-current={p.aktivni ? 'page' : undefined} lang={p.cz ? 'cs' : undefined}>{p.nazev}{p.cz && <small class="navigace__cz" title="Only in Czech">CZ</small>}</a>
   ))}
@@ -33,13 +35,8 @@ const CHEVRON = 'M6 9l6 6 6-6';
   {POLOZKY.filter((p) => p.odkazy).map((p) => (
     <div class="menu-panel" id={`menu-${p.id}`} data-menu-panel={p.id} hidden>
       <div class:list={['obal', 'menu-panel__obsah', { 'ma-tip': p.tip }]}>
-        <div class="menu-panel__uvod">
-          <p class="menu-panel__nadpis">{p.nazev}</p>
-          <p class="menu-panel__perex">{p.perex}</p>
-          <a class="odkaz-dal" href={p.href}>{p.vse}</a>
-        </div>
         <div class="menu-panel__vyber">
-          <ul class:list={['menu-panel__odkazy', { 'menu-panel__odkazy--dva': p.odkazy!.length > 1 }]} role="list">
+          <ul class="menu-panel__odkazy" role="list">
             {p.odkazy!.map((o) => (
               <li>
                 <a class="menu-odkaz" href={o.href} data-menu-odkaz lang={o.cz ? 'cs' : undefined}>
@@ -48,11 +45,7 @@ const CHEVRON = 'M6 9l6 6 6-6';
                       ? <img src={o.obr} alt="" width="44" height="44" loading="lazy" decoding="async" />
                       : <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d={o.d} /></svg>}
                   </span>
-                  <span class="menu-odkaz__text">
-                    <b>{o.nazev}{o.cz && <small class="navigace__cz">CZ</small>}</b>
-                    {o.popis && <small>{o.popis}</small>}
-                  </span>
-                  <span class="menu-odkaz__sipka" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14 M13 6l6 6-6 6" /></svg></span>
+                  <span class="menu-odkaz__text"><b>{o.nazev}{o.cz && <small class="navigace__cz">CZ</small>}</b></span>
                 </a>
               </li>
             ))}
@@ -128,21 +121,23 @@ const CHEVRON = 'M6 9l6 6 6-6';
 
     for (const b of tlacitka) {
       const id = b.dataset.menuTlacitko!;
+      const skupina = b.closest<HTMLElement>('.navigace__skupina')!;
       b.addEventListener('click', () => {
         // otevřené najetím myši: první klik ho nechá otevřené (člověk klikl, protože chtěl menu), až další zavře
         if (otevreny === id && !otevrenoMysi) zavri();
         else if (otevreny === id) otevrenoMysi = false;
         else otevri(id, 'klik');
       });
-      b.addEventListener('keydown', (e) => {
+      skupina.addEventListener('keydown', (e) => {
         if (e.key === 'ArrowDown') { e.preventDefault(); otevri(id, 'klavesnice'); panel(id).querySelector<HTMLElement>('a')?.focus(); }
       });
-      b.addEventListener('pointerenter', (e) => {
+      // název i šipka otevírají panel najetím; klik na název ale vede rovnou na stránku sekce
+      skupina.addEventListener('pointerenter', (e) => {
         if (e.pointerType !== 'mouse' || !mys.matches) return;
         clearTimeout(casZavri); clearTimeout(casOtevri);
         casOtevri = window.setTimeout(() => otevri(id, 'mys'), otevreny ? 0 : 110);
       });
-      b.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') clearTimeout(casOtevri); });
+      skupina.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') clearTimeout(casOtevri); });
     }
     // odchod myší z hlavičky i panelu: zavřít s prodlevou (cesta myši do panelu šikmo přes jiné položky)
     const hlavicka = menu.closest<HTMLElement>('.hlavicka') ?? menu;
@@ -162,7 +157,7 @@ const CHEVRON = 'M6 9l6 6 6-6';
     menu.addEventListener('focusout', (e) => { if (otevreny && !menu.contains(e.relatedTarget as Node | null) && e.relatedTarget) zavri(); });
     clona?.addEventListener('click', () => zavri());
     // klik na odkaz v panelu na stejné stránce (kotva): panel zavřít
-    menu.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-menu-odkaz], .odkaz-dal, .menu-panel__tip')) zavri(); });
+    menu.addEventListener('click', (e) => { if ((e.target as HTMLElement).closest('[data-menu-odkaz], .navigace__odkaz, .menu-panel__tip')) zavri(); });
     addEventListener('pagehide', () => zavri());
 
     // zvýrazní podstránku, na které jsi (adresa včetně kotvy)

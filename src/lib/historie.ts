@@ -82,7 +82,8 @@ export function milniky(): number[] {
   return [...m].filter((r) => r >= ROK_OD && r <= ROK_DO).sort((a, b) => a - b);
 }
 
-export const wikiUrl = (titul: string) => `https://cs.wikipedia.org/w/index.php?title=Speci%C3%A1ln%C3%AD:Hledat&go=Go&search=${encodeURIComponent(titul)}`;
+// Přímý odkaz na článek na české Wikipedii: mezery jako podtržítka, zbytek zakódovaný (závorky a tečky zůstávají čitelné)
+export const wikiUrl = (titul: string) => `https://cs.wikipedia.org/wiki/${encodeURIComponent(titul.trim().replace(/ +/g, '_')).replace(/%2F/g, '/').replace(/%3A/g, ':')}`;
 
 export const inicialy = (jmeno: string) => {
   const slova = jmeno.replace(/^sv\.\s*/, '').replace(/\./g, '. ').split(/\s+/)

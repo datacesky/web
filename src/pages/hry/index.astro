@@ -9,7 +9,7 @@ import '../../styles/hry.css';
 import { t, odkaz } from '../../lib/jazyk';
 import { web } from '../../data/web';
 import { ODZNAKY, ikonaOdznaku } from '../../lib/odznaky';
-import { PROMENY, obrazekMaskota, JMENO } from '../../lib/maskot-data';
+import { PROMENY, UROVNE, obrazekMaskota, JMENO } from '../../lib/maskot-data';
 
 const sUctem = !!(web.ucet.url && web.ucet.klic);
 
@@ -54,6 +54,10 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
       <div class="hr-hlava">
         <span class="nadhlavi">{t('Hry', 'Games')}</span>
         <h1>{t('Zahraj si', 'Play')}</h1>
+        <button type="button" class="hr-ikona-profil" data-profil-otevri aria-haspopup="dialog" aria-label={t('Tvůj profil', 'Your profile')}>
+          <img src={obrazekMaskota(1, 'portret')} alt="" width="56" height="56" data-hlavicka-obr />
+          <b data-hlavicka-uroven>1</b>
+        </button>
       </div>
       <div class="hr-mrizka">
         {hry.map((h) => {
@@ -77,6 +81,12 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     </div>
   </section>
 
+  <dialog class="hr-profil" data-profil aria-label={t('Tvůj profil', 'Your profile')}>
+  <div class="obal hr-profil__lista">
+    <button type="button" class="hr-profil__zavrit" data-profil-zavrit aria-label={t('Zavřít profil', 'Close profile')}>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12 M18 6L6 18" /></svg>
+    </button>
+  </div>
   <section class="obal hr-sekce" id="profil">
     <div class="hr-sekce__hlava">
       <div>
@@ -109,10 +119,10 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     <div class="hr-panel" data-panel="vybava" role="tabpanel" hidden>
       <p class="drobne hr-panel__uvod">{t(`Lev ${JMENO} s tebou dospívá a s vyšší úrovní dostane novou podobu, a to na úrovních ${PROMENY.slice(1).map((p) => p.od).join(', ')}. Klepni na něj nahoře a zamává ti.`, `${JMENO} the lion grows up with you and gets a new look at levels ${PROMENY.slice(1).map((p) => p.od).join(', ')}. Tap him at the top and he waves at you.`)}</p>
       <ul class="hr-vybava" data-vybava>
-        {PROMENY.map((v) => (
-          <li class="hr-vec" data-vec={v.od}>
-            <span class="hr-vec__obr"><img src={obrazekMaskota(v.od)} alt="" width="480" height="640" loading="lazy" /></span>
-            <span class="hr-vec__u">{t('Úroveň', 'Level')} {v.od}</span>
+        {UROVNE.map((v) => (
+          <li class="hr-vec" data-vec={v.u}>
+            <span class="hr-vec__obr"><img src={obrazekMaskota(v.u)} alt="" width="480" height="640" loading="lazy" /></span>
+            <span class="hr-vec__u">{t('Úroveň', 'Level')} {v.u}</span>
           </li>
         ))}
       </ul>
@@ -122,6 +132,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
       <div class="hr-sbirky" data-sbirky></div>
     </div>
   </section>
+  </dialog>
 
   {sUctem && (
     <section class="obal hr-sekce" id="zebricek" data-zebricek>
@@ -174,6 +185,33 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   .hr-hry { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
   .hr-hlava { display: flex; align-items: baseline; gap: 0.9rem; }
   .hr-hlava h1 { font-size: clamp(1.7rem, 3vw, 2.3rem); line-height: 1.05; }
+  /* ikona profilu v hlavičce: portrét lva a číslo úrovně, po kliknutí se otevře profil */
+  .hr-ikona-profil {
+    position: relative; flex: none; align-self: center; margin-left: auto; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%;
+    background: radial-gradient(circle at 50% 40%, #FFF6E6, var(--plocha-2)); box-shadow: 0 0 0 2px var(--cream), 0 8px 18px -10px rgba(var(--stin-barva), 0.55);
+    cursor: pointer; transition: transform var(--stisk) var(--ease-out);
+  }
+  .hr-ikona-profil img { display: block; width: 100%; height: 100%; border-radius: 50%; object-fit: cover; }
+  .hr-ikona-profil b { position: absolute; right: -5px; bottom: -3px; display: grid; place-items: center; min-width: 25px; height: 25px; padding: 0 6px; border-radius: 999px; background: var(--orange); color: var(--na-oranzove); font-size: 0.8rem; font-weight: 900; line-height: 1; box-shadow: 0 0 0 2px var(--cream); font-variant-numeric: tabular-nums; }
+  @media (hover: hover) and (pointer: fine) { .hr-ikona-profil:hover { transform: scale(1.06); } }
+  .hr-ikona-profil:active { transform: scale(0.95); }
+  .hr-ikona-profil:focus-visible { outline: 3px solid var(--orange); outline-offset: 3px; }
+
+  /* Profil v okně přes celou obrazovku (schovaný, dokud ho neotevřeš) */
+  .hr-profil {
+    position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0 0 3.5rem; border: 0;
+    overflow-y: auto; overscroll-behavior: contain; color: var(--navy); background-color: var(--cream); background-image: var(--hloubka); background-attachment: fixed;
+  }
+  .hr-profil::backdrop { background: transparent; }
+  .hr-profil[open] { animation: hr-profil-vyjed 0.32s var(--ease-out); }
+  @keyframes hr-profil-vyjed { from { opacity: 0; transform: translateY(18px); } }
+  @media (prefers-reduced-motion: reduce) { .hr-profil[open] { animation: none; } }
+  :global(html:has(.hr-profil[open])) { overflow: hidden; }
+  .hr-profil__lista { position: sticky; top: 0; z-index: 3; display: flex; justify-content: flex-end; padding-top: max(0.9rem, env(safe-area-inset-top)); height: 0; overflow: visible; pointer-events: none; }
+  .hr-profil__zavrit { pointer-events: auto; display: grid; place-items: center; width: 46px; height: 46px; padding: 0; border: 0; border-radius: 50%; background: var(--plocha-2); color: var(--navy); box-shadow: inset 0 0 0 1px var(--line), 0 8px 18px -12px rgba(var(--stin-barva), 0.6); cursor: pointer; transition: transform var(--stisk) var(--ease-out); }
+  .hr-profil__zavrit:active { transform: scale(0.93); }
+  .hr-profil__zavrit:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+  .hr-profil .hr-sekce__hlava { padding-right: 4rem; }
   .hr-mrizka { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
 
   /* Maskot a úroveň */
@@ -231,7 +269,10 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   @media (max-width: 860px) {
     .hr { grid-template-columns: minmax(0, 1fr); align-content: start; min-height: 0; gap: 0.8rem; padding-top: 0.6rem; }
     .hr-hry { order: 2; gap: 0.6rem; }
-    .hr-hlava { display: none; }
+    .hr-hlava { align-items: center; gap: 0.6rem; }
+    .hr-hlava .nadhlavi { display: none; }
+    .hr-hlava h1 { font-size: 1.45rem; }
+    .hr-ikona-profil { width: 46px; height: 46px; }
     .hr-postava { display: grid; grid-template-columns: 92px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 0.85rem; row-gap: 0.5rem; padding: 0.5rem 0.9rem 0.75rem 0.5rem; border-radius: 22px; align-items: center; }
     .hr-postava__scena { grid-row: 1 / 3; min-height: 0; height: 128px; max-height: none; border-radius: 16px; overflow: visible; }
     .hr-postava__info { text-align: left; justify-items: start; gap: 0.1rem; }
@@ -437,6 +478,10 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     const p = nactiProfil(), u = uroven(p.skore);
     const prazdny = p.skore === 0 && p.her === 0;
     $('[data-u-cislo]').textContent = String(u.cislo);
+    // ikona profilu v hlavičce: portrét lva a číslo úrovně
+    $<HTMLImageElement>('[data-hlavicka-obr]').src = obrazekMaskota(uMaskota(u.cislo), 'portret');
+    $('[data-hlavicka-uroven]').textContent = String(u.cislo);
+    $('[data-profil-otevri]').setAttribute('aria-label', `${t('Tvůj profil', 'Your profile')}: ${t('úroveň', 'level')} ${u.cislo}`);
     $('[data-u-pruh]').style.width = (u.podil * 100).toFixed(1) + '%';
     $('[data-u-body]').textContent = prazdny
       ? t('Zatím žádné body. Vyber si hru.', 'No points yet. Pick a game.')
@@ -514,9 +559,9 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     document.querySelectorAll<HTMLElement>('[data-vec]').forEach((el) => {
       const n = Number(el.dataset.vec);
       el.classList.toggle('zamceno', n > u.cislo);
-      el.classList.toggle('ted', n === PROMENY[podoba(u.cislo) - 1].od);
+      el.classList.toggle('ted', n === uMaskota(u.cislo));
     });
-    $('[data-zal-pocet="vybava"]').textContent = `${podoba(u.cislo)}/${PROMENY.length}`;
+    $('[data-zal-pocet="vybava"]').textContent = `${uMaskota(u.cislo)}/${MAX_UROVEN}`;
 
     // Sbírky
     const raz = (p.objev.top5 ?? []).length, mista = (p.objev.kdeakdy ?? []).length, sp = p.hry.spojky ?? {};
@@ -554,6 +599,20 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     zalozky.forEach((x) => x.setAttribute('aria-selected', String(x === b)));
     document.querySelectorAll<HTMLElement>('[data-panel]').forEach((p) => (p.hidden = p.dataset.panel !== b.dataset.zal));
   }));
+
+  // Profil je schovaný v okně: otevře ikona v hlavičce, odkaz „Odznaky a proměny“ i adresa s #profil (třeba z konce her)
+  const okno = document.querySelector<HTMLDialogElement>('[data-profil]');
+  const otevriProfil = () => {
+    if (!okno || okno.open) return;
+    okno.showModal();
+    okno.scrollTop = 0;
+    if (location.hash !== '#profil') history.replaceState(null, '', '#profil');
+  };
+  document.querySelectorAll<HTMLElement>('[data-profil-otevri], a[href="#profil"]').forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); otevriProfil(); }));
+  document.querySelector('[data-profil-zavrit]')?.addEventListener('click', () => okno?.close());
+  okno?.addEventListener('close', () => { if (location.hash === '#profil') history.replaceState(null, '', location.pathname + location.search); });
+  addEventListener('hashchange', () => { if (location.hash === '#profil') otevriProfil(); else if (okno?.open) okno.close(); });
+  if (location.hash === '#profil') otevriProfil();
 
   document.querySelector('[data-smazat]')?.addEventListener('click', () => {
     const ucet = stavUctu().prihlasen ? t(' Smaže se i v tvém účtu.', ' It is also deleted from your account.') : '';
