@@ -18,7 +18,7 @@ const REZIMY = [
 <section class="obal sekce--mala c3" id="cesko-3d" style="--obal: 1320px;">
   <div class="nadpis-sekce">
     <div class="nadpis">
-      <span class="nadhlavi nadhlavi--zive">{t('Nově · 3D model', 'New · 3D model')}</span>
+      <span class="nadhlavi">{t('Nově · 3D model', 'New · 3D model')}</span>
       <h2>{t('Česko ve 3D', 'Czechia in 3D')}</h2>
       <p class="drobne" style="max-width: 60ch;">{t('Každý sloupec je jedna z 6 254 obcí. Otáčej tažením, přibližuj kolečkem nebo dvěma prsty a najeď na sloupec.', 'Every column is one of 6,254 municipalities. Drag to rotate, zoom with the wheel or two fingers and hover over a column.')}</p>
     </div>
@@ -84,49 +84,49 @@ const REZIMY = [
   .c3__panel { display: flex; flex-direction: column; gap: 0.85rem; }
   .c3__lista { display: flex; flex-wrap: wrap; gap: 0.6rem 1rem; align-items: center; justify-content: space-between; }
   .c3__lista .segment { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
-  .c3__lista select { min-height: 40px; border-radius: 999px; padding-left: 1rem; font-size: 0.9rem; }
+  .c3__lista select { min-height: 40px; border-radius: var(--r-3); padding-left: 1rem; font-size: var(--t-6); }
   .c3__prepinace { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-  .c3__scena { position: relative; height: clamp(300px, calc(100svh - 450px), 620px); border-radius: var(--radius-velky); overflow: hidden; isolation: isolate; box-shadow: var(--stin-mekky);
+  .c3__scena { position: relative; height: clamp(300px, calc(100svh - 450px), 620px); border-radius: var(--r-2); overflow: hidden; isolation: isolate; box-shadow: var(--stin-mekky);
     background: radial-gradient(120% 90% at 50% 35%, var(--scena-3d-1) 0%, var(--scena-3d-2) 60%, var(--scena-3d-3) 100%); }
   .c3__scena::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url('/vrstevnice.svg') center / cover no-repeat; opacity: calc(0.45 * var(--vrstevnice-sila)); }
   .c3__platno { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: none; }
   .c3__platno:active { cursor: grabbing; }
   .c3__scena.je-zamceno .c3__platno { touch-action: pan-y; pointer-events: none; }
   .c3__popisky { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  :global(.c3__mesto) { position: absolute; left: 0; top: 0; padding: 0.15rem 0.45rem; border-radius: 999px; background: rgba(255, 255, 255, 0.88); box-shadow: 0 1px 4px rgba(var(--stin-barva), 0.18); font-size: 0.72rem; font-weight: 800; color: #1B2A4A; white-space: nowrap; transition: opacity 0.2s ease; will-change: transform; }
-  :global(.c3__mesto--kraj) { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; padding: 0.2rem 0.55rem; border-radius: 10px; }
-  :global(.c3__mesto--kraj b) { font-size: 0.8rem; font-weight: 900; color: #9A520E; }
-  .c3__rok { position: absolute; left: 1rem; top: 0.6rem; font-size: clamp(2.2rem, 6vw, 3.6rem); font-weight: 900; letter-spacing: -0.04em; color: color-mix(in srgb, var(--navy) 16%, transparent); font-variant-numeric: tabular-nums; pointer-events: none; }
-  .c3__tip { position: fixed; z-index: 60; left: 0; top: 0; max-width: 280px; padding: 0.55rem 0.75rem; border-radius: 12px; background: var(--navy); color: var(--cream); font-size: 0.82rem; font-weight: 700; line-height: 1.45; pointer-events: none; box-shadow: 0 10px 26px -10px rgba(var(--stin-barva), 0.6); }
+  :global(.c3__mesto) { position: absolute; left: 0; top: 0; padding: 0.15rem 0.45rem; border-radius: var(--r-3); background: rgba(255, 255, 255, 0.88); box-shadow: 0 1px 4px rgba(var(--stin-barva), 0.18); font-size: var(--t-7); font-weight: 700; color: #1B2A4A; white-space: nowrap; transition: opacity 0.2s ease; will-change: transform; }
+  :global(.c3__mesto--kraj) { display: inline-flex; flex-direction: column; align-items: center; line-height: 1.25; padding: 0.2rem 0.55rem; border-radius: var(--r-1); }
+  :global(.c3__mesto--kraj b) { font-size: var(--t-7); font-weight: 800; color: #9A520E; }
+  .c3__rok { position: absolute; left: 1rem; top: 0.6rem; font-family: var(--f-titulky); font-size: var(--t-1); font-weight: 900; color: color-mix(in srgb, var(--navy) 16%, transparent); font-variant-numeric: tabular-nums; pointer-events: none; }
+  .c3__tip { position: fixed; z-index: 60; left: 0; top: 0; max-width: 280px; padding: 0.55rem 0.75rem; border-radius: var(--r-1); background: var(--navy); color: var(--cream); font-size: var(--t-7); font-weight: 700; line-height: 1.45; pointer-events: none; box-shadow: 0 10px 26px -10px rgba(var(--stin-barva), 0.6); }
   :global(.c3__tip b) { display: block; color: var(--orange); font-weight: 900; }
   .c3__nacitani { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; font-weight: 800; color: var(--muted); transition: opacity 0.4s ease; }
   .c3__nacitani.je-pryc { opacity: 0; pointer-events: none; }
-  .c3__kolecko { width: 34px; height: 34px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--orange); animation: c3-tocit 0.9s linear infinite; }
+  .c3__kolecko { width: 34px; height: 34px; border-radius: var(--r-3); border: 3px solid var(--line); border-top-color: var(--orange); animation: c3-tocit 0.9s linear infinite; }
   @keyframes c3-tocit { to { transform: rotate(360deg); } }
   .c3__dlouhe { display: inline; }
   .c3__kratke { display: none; }
-  .c3__aktivace { position: absolute; left: 0.75rem; bottom: 0.75rem; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 42px; padding: 0 1rem; border: 0; border-radius: 999px; background: var(--navy); color: var(--cream); font-family: inherit; font-size: 0.9rem; font-weight: 800; box-shadow: var(--stin); }
-  .c3__hotovo { position: absolute; right: 0.75rem; top: 0.75rem; min-height: 38px; padding: 0 1rem; border: 0; border-radius: 999px; background: var(--orange); color: var(--navy); font-family: inherit; font-size: 0.86rem; font-weight: 800; box-shadow: var(--stin-maly); }
+  .c3__aktivace { position: absolute; left: 0.75rem; bottom: 0.75rem; display: inline-flex; align-items: center; gap: 0.45rem; min-height: 42px; padding: 0 1rem; border: 0; border-radius: var(--r-3); background: var(--navy); color: var(--cream); font-family: inherit; font-size: var(--t-6); font-weight: 700; box-shadow: var(--stin); }
+  .c3__hotovo { position: absolute; right: 0.75rem; top: 0.75rem; min-height: 38px; padding: 0 1rem; border: 0; border-radius: var(--r-3); background: var(--orange); color: var(--navy); font-family: inherit; font-size: var(--t-6); font-weight: 700; box-shadow: var(--stin-maly); }
   .c3__spodek { display: flex; flex-wrap: wrap; gap: 0.8rem 1.4rem; align-items: center; justify-content: space-between; }
   .c3__cas { display: flex; align-items: center; gap: 0.7rem; flex: 1 1 280px; min-width: 0; }
   .c3__cas[hidden] { display: none; }
-  .c3__prehrat { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--navy); color: var(--cream); cursor: pointer; transition: transform var(--stisk) var(--ease-out); }
+  .c3__prehrat { flex-shrink: 0; display: grid; place-items: center; width: 42px; height: 42px; border: 0; border-radius: var(--r-3); background: var(--navy); color: var(--cream); cursor: pointer; transition: transform var(--stisk) var(--ease-out); }
   .c3__prehrat:active { transform: scale(0.94); }
   .c3__prehrat svg { margin-left: 2px; }
   .c3__prehrat.hraje svg { margin-left: 0; }
   .c3__cas input { flex: 1 1 auto; min-width: 0; accent-color: var(--orange); }
-  .c3__cas-rok { font-size: 1.15rem; font-weight: 900; font-variant-numeric: tabular-nums; min-width: 3ch; }
-  .c3__legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem; font-size: 0.8rem; font-weight: 700; color: var(--text-2); }
-  :global(.c3__legenda i) { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 0.35rem; vertical-align: -1px; }
-  .c3__zdroj { font-size: 0.8rem; }
+  .c3__cas-rok { font-size: var(--t-4); font-weight: 800; font-variant-numeric: tabular-nums; min-width: 3ch; }
+  .c3__legenda { display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 0.9rem; font-size: var(--t-7); font-weight: 700; color: var(--text-2); }
+  :global(.c3__legenda i) { display: inline-block; width: 12px; height: 12px; border-radius: var(--r-1); margin-right: 0.35rem; vertical-align: -1px; }
+  .c3__zdroj { font-size: var(--t-7); }
   @media (max-width: 640px) {
-    .c3__panel { margin-inline: -0.5rem; border-radius: 22px; }
+    .c3__panel { margin-inline: -0.5rem; border-radius: var(--r-2); }
     .c3__scena { height: 370px; }
     .c3__dlouhe { display: none; }
     .c3__kratke { display: inline; }
     .c3__lista { flex-direction: column; align-items: stretch; }
     .c3__lista .segment { align-self: flex-start; }
-    .c3__prepinace .prepinac-pilulka { font-size: 0.78rem; }
+    .c3__prepinace .prepinac-pilulka { font-size: var(--t-7); }
   }
   @media (prefers-reduced-motion: reduce) { .c3__kolecko { animation: none; } }
 </style>

@@ -108,8 +108,8 @@ const poradi = {
 
         {!plnaMapa && !scena3d && <div class="karta sloupec" style="gap: 1.5rem;">
           <div class="sloupec" style="gap: 0.35rem; text-align: center; align-items: center;">
-            <h2 class="nadpis-grafu" style="font-size: clamp(1.4rem, 3vw, 2rem);">{data.titul}</h2>
-            {data.popisGrafu && <p class="stitek" style="font-size: 0.95rem;">{data.popisGrafu}</p>}
+            <h2 class="nadpis-grafu" style="font-size: var(--t-3);">{data.titul}</h2>
+            {data.popisGrafu && <p class="stitek" style="font-size: var(--t-5);">{data.popisGrafu}</p>}
           </div>
           {rada ? (
             <ZebricekVCase rada={rada} pocet={data.vyvojPocet} nazevHodnoty={data.jednotka === '%' ? t('Podíl', 'Share') : t('Hostů', 'Guests')} napoveda={NAPOVEDA_VYVOJE[data.vyvoj!]} />
@@ -126,7 +126,7 @@ const poradi = {
 
         {data.porovnej && (
           <section class="karta sloupec porovnej" style="gap: 1.1rem;" id="porovnej">
-            <h2 style="font-size: clamp(1.4rem, 3vw, 1.9rem);">{t('Porovnej se', 'Compare yourself')}</h2>
+            <h2 style="font-size: var(--t-3);">{t('Porovnej se', 'Compare yourself')}</h2>
             {data.porovnej === 'zeme-vs' && rada && (
               <VyvojZeme rada={rada} typ="vs" vychozi={data.porovnejVychozi ?? 'SVK'} otazka={t('Se kterou zemí chceš Česko porovnat?', 'Which country do you want to compare Czechia with?')} zdroj={rada.zdroj} />
             )}
@@ -146,7 +146,7 @@ const poradi = {
         )}
 
         <section class="sloupec" style="gap: 1.25rem;">
-          <h2 style="font-size: clamp(1.4rem, 3vw, 1.9rem);">{t('Co z toho plyne', 'What it shows')}</h2>
+          <h2 style="font-size: var(--t-3);">{t('Co z toho plyne', 'What it shows')}</h2>
           <div class="text-clanku">
             {textEn ? textEn.map((odstavec) => <p>{odstavec}</p>) : <Content />}
           </div>
@@ -154,7 +154,7 @@ const poradi = {
 
         {data.metodika && (
           <section class="karta sloupec">
-            <h2 style="font-size: 1.3rem;">{t('Metodika', 'Methodology')}</h2>
+            <h2 style="font-size: var(--t-3);">{t('Metodika', 'Methodology')}</h2>
             <p style="line-height: 1.8; color: var(--text-2);">{data.metodika}</p>
             <p class="drobne">
               {t('Našel jsi chybu? Napiš na', 'Found a mistake? Write to')} <a href="mailto:data.cesky@gmail.com">data.cesky@gmail.com</a>.
@@ -204,7 +204,7 @@ const poradi = {
 
     {souvisejici.length > 0 && (
       <section class="sloupec" style="margin-top: 3.5rem; gap: 1.5rem;">
-        <h2 style="font-size: clamp(1.5rem, 3vw, 2.1rem);">{t('Související grafy', 'Related charts')}</h2>
+        <h2 style="font-size: var(--t-3);">{t('Související grafy', 'Related charts')}</h2>
         <ul class="mrizka mrizka--3">
           {souvisejici.map((g) => <GrafCard id={g.id} data={lokalizujGraf(g.data)} />)}
         </ul>
@@ -234,5 +234,5 @@ const poradi = {
   @media (max-width: 960px) { .panel-grafu { position: static; } }
   .panel-grafu__cast { display: flex; flex-direction: column; gap: 0.65rem; padding-block: 1.25rem; }
   .panel-grafu__cast + .panel-grafu__cast { border-top: 1px solid var(--line); }
-  .panel-grafu h2 { font-size: 1.05rem; letter-spacing: -0.01em; }
+  .panel-grafu h2 { font-size: var(--t-4); }
 </style>

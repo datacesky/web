@@ -49,21 +49,21 @@ const data = JSON.stringify({ obyvatel, polozky, tvary });
   .no { display: flex; flex-direction: column; gap: 0.9rem; }
   .no__uvod { font-weight: 700; }
   .no__radky { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.55rem; }
-  .no__radek { display: grid; grid-template-columns: minmax(70px, 110px) minmax(0, 1fr) 2.6rem; gap: 0.8rem; align-items: center; font-size: 0.92rem; font-weight: 800; }
+  .no__radek { display: grid; grid-template-columns: minmax(70px, 110px) minmax(0, 1fr) 2.6rem; gap: 0.8rem; align-items: center; font-size: var(--t-6); font-weight: 700; }
   .no__nazev { text-align: right; }
-  .no__draha { height: 12px; border-radius: 999px; background: var(--draha); overflow: hidden; }
-  .no__pruh { display: block; height: 100%; border-radius: 999px; background: var(--navy); }
+  .no__draha { height: 12px; border-radius: var(--r-3); background: var(--draha); overflow: hidden; }
+  .no__pruh { display: block; height: 100%; border-radius: var(--r-3); background: var(--navy); }
   .no__hodnota { font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .no__obec { display: flex; flex-wrap: wrap; gap: 0.9rem 1.4rem; align-items: flex-end; padding: 1.1rem 1.2rem; margin-top: 0.4rem; border-radius: 18px; background: var(--panel); color: var(--na-panelu); }
+  .no__obec { display: flex; flex-wrap: wrap; gap: 0.9rem 1.4rem; align-items: flex-end; padding: 1.1rem 1.2rem; margin-top: 0.4rem; border-radius: var(--r-2); background: var(--panel); color: var(--na-panelu); }
   .no__pole { display: flex; flex-direction: column; gap: 0.35rem; flex: 0 1 240px; min-width: 0; }
-  .no__popisek { font-size: 0.92rem; font-weight: 800; }
-  .no__vstup { display: flex; align-items: center; gap: 0.4rem; min-height: 48px; padding: 0 1rem; border-radius: 999px; background: var(--paper); color: var(--navy); font-weight: 800; }
-  .no__vstup input { flex: 1 1 auto; min-width: 0; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; outline: none; font-family: inherit; font-size: 1.05rem; font-weight: 800; color: var(--navy); }
+  .no__popisek { font-size: var(--t-6); font-weight: 700; }
+  .no__vstup { display: flex; align-items: center; gap: 0.4rem; min-height: 48px; padding: 0 1rem; border-radius: var(--r-3); background: var(--paper); color: var(--navy); font-weight: 800; }
+  .no__vstup input { flex: 1 1 auto; min-width: 0; width: 100%; min-height: 44px; padding: 0; border: 0; background: transparent; outline: none; font-family: inherit; font-size: var(--t-4); font-weight: 700; color: var(--navy); }
   .no__vstup:focus-within { box-shadow: 0 0 0 3px var(--orange); }
-  .no__vysledek { flex: 1 1 260px; min-width: 0; font-size: 1.02rem; font-weight: 700; line-height: 1.5; }
+  .no__vysledek { flex: 1 1 260px; min-width: 0; font-size: var(--t-5); font-weight: 700; line-height: 1.5; }
   :global(.no__vysledek strong) { color: var(--orange); font-weight: 900; }
   @media (max-width: 560px) {
-    .no__radek { grid-template-columns: 70px minmax(0, 1fr) 2.4rem; gap: 0.5rem; font-size: 0.84rem; }
+    .no__radek { grid-template-columns: 70px minmax(0, 1fr) 2.4rem; gap: 0.5rem; font-size: var(--t-7); }
     .no__obec { padding: 1rem; }
     .no__pole { flex-basis: 100%; }
   }

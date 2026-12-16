@@ -143,11 +143,11 @@ const idDetailu = `nkd-${p.id}-${Math.random().toString(36).slice(2, 7)}`;
 
 <style>
   .nk {
-    position: relative; display: flex; flex-direction: column; border-radius: 22px; background: var(--paper); border: 1px solid var(--line);
-    box-shadow: var(--stin-maly); overflow: hidden; transition: transform 0.3s var(--ease-out), box-shadow 0.3s var(--ease-out);
+    position: relative; display: flex; flex-direction: column; border-radius: var(--r-2); background: var(--paper); border: 1px solid var(--line);
+    overflow: hidden; transition: border-color 0.2s var(--ease-out);
   }
   @media (hover: hover) and (pointer: fine) {
-    .nk:hover { transform: translateY(-3px); box-shadow: var(--stin); }
+    .nk:hover { border-color: var(--line-2); }
     .nk:hover :global(.nn__il) { transform: scale(1.04) rotate(-1.5deg); }
     .nk:hover .nk__vice { gap: 0.4rem; }
   }
@@ -158,29 +158,29 @@ const idDetailu = `nkd-${p.id}-${Math.random().toString(36).slice(2, 7)}`;
 
   .nk__nahled { position: relative; border-bottom: 1px solid var(--line-jemna); }
   .nk__oblast, .nk__hlavni {
-    position: absolute; z-index: 2; top: 0.7rem; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.28rem 0.6rem; border-radius: 999px;
-    font-size: 0.68rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; line-height: 1.2;
+    position: absolute; z-index: 2; top: 0.7rem; display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.28rem 0.6rem; border-radius: var(--r-3);
+    font-size: var(--t-7); font-weight: 700; line-height: 1.2;
   }
-  .nk__oblast { left: 0.7rem; background: color-mix(in srgb, var(--paper) 88%, transparent); color: var(--text-2); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 1px 2px rgba(var(--stin-barva), 0.08); }
-  .nk__hlavni { right: 0.7rem; background: var(--orange); color: #fff; letter-spacing: 0.04em; }
-  .nk--hlavni { box-shadow: 0 0 0 1.5px color-mix(in srgb, var(--orange) 55%, transparent), var(--stin-maly); }
+  .nk__oblast { left: 0.7rem; background: color-mix(in srgb, var(--paper) 88%, transparent); color: var(--text-2); box-shadow: 0 1px 2px rgba(var(--stin-barva), 0.08); }
+  .nk__hlavni { right: 0.7rem; background: var(--panel); color: var(--na-panelu); }
+
 
   .nk__telo { flex-grow: 1; display: flex; flex-direction: column; gap: 0.4rem; padding: 0.95rem 1.15rem 1rem; }
   .nk__radek { display: flex; align-items: center; gap: 0.5rem; min-width: 0; }
-  .nk__stitek { flex: 1 1 auto; min-width: 0; font-size: 0.74rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nk__stitek { flex: 1 1 auto; min-width: 0; font-size: var(--t-7); font-weight: 700; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   /* změna jako barevný text se šipkou, bez pilulky */
-  .nk__zmena { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.25rem; font-size: 0.8rem; font-weight: 800; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .nk__zmena { flex-shrink: 0; display: inline-flex; align-items: center; gap: 0.25rem; font-size: var(--t-7); font-weight: 700; white-space: nowrap; color: var(--muted); font-variant-numeric: tabular-nums; }
   .nk__zmena--nahoru { color: var(--orange-text); }
   .nk__zmena--dolu { color: var(--navy); }
-  .nk__cislo { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.1rem 0.45rem; font-size: clamp(1.8rem, 3.6vw, 2.15rem); font-weight: 900; line-height: 1.1; letter-spacing: -0.03em; color: var(--navy); font-variant-numeric: tabular-nums; }
-  .nk__cislo small { font-size: 0.85rem; font-weight: 800; letter-spacing: 0; color: var(--muted); }
-  .nk__nadpis { font-size: 0.98rem; line-height: 1.35; color: var(--navy); text-wrap: balance; }
+  .nk__cislo { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.1rem 0.45rem; font-family: var(--f-titulky); font-size: var(--t-2); font-weight: 900; line-height: 1.1; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .nk__cislo small { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
+  .nk__nadpis { font-size: var(--t-5); line-height: 1.35; color: var(--navy); text-wrap: balance; }
   /* text jen na tři řádky, celý je v detailu */
   .nk__text {
-    flex-grow: 1; font-size: 0.88rem; line-height: 1.58; color: var(--text-2);
+    flex-grow: 1; font-size: var(--t-6); line-height: 1.58; color: var(--text-2);
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden;
   }
-  .nk__pata { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.35rem; padding-top: 0.65rem; border-top: 1px solid var(--line); font-size: 0.78rem; font-weight: 700; }
+  .nk__pata { display: flex; align-items: center; justify-content: space-between; gap: 0.75rem; margin-top: 0.35rem; padding-top: 0.65rem; border-top: 1px solid var(--line); font-size: var(--t-7); font-weight: 700; }
   .nk__zdroj { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .nk__vice { display: inline-flex; align-items: center; gap: 0.2rem; flex-shrink: 0; color: var(--orange-text); font-weight: 800; transition: gap 0.2s var(--ease-out); }
 
@@ -188,7 +188,7 @@ const idDetailu = `nkd-${p.id}-${Math.random().toString(36).slice(2, 7)}`;
   .nk--radek {
     display: grid; grid-template-columns: minmax(0, 260px) minmax(0, 1fr) auto; grid-template-areas: 'graf telo hodnota';
     align-items: center; gap: 1.25rem clamp(1.5rem, 4vw, 3rem); padding: 1.15rem 1.25rem; margin-inline: -1.25rem; border: 0;
-    border-radius: 24px; background: none; box-shadow: none; overflow: visible; transition: background-color 0.3s ease;
+    border-radius: var(--r-2); background: none; box-shadow: none; overflow: visible; transition: background-color 0.3s ease;
   }
   /* bez čar mezi řádky: odděluje je vzduch, při najetí se řádek podloží světlou plochou */
   @media (hover: hover) and (pointer: fine) {
@@ -200,27 +200,27 @@ const idDetailu = `nkd-${p.id}-${Math.random().toString(36).slice(2, 7)}`;
   .nkr__graf { grid-area: graf; transition: transform 0.35s var(--ease-out); }
   .nkr__graf :global(.mg__svg text) { stroke: var(--cream); }
   .nkr__telo { grid-area: telo; display: flex; flex-direction: column; gap: 0.3rem; min-width: 0; }
-  .nkr__kde { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-  .nkr__nadpis { font-size: clamp(1.1rem, 1.8vw, 1.3rem); line-height: 1.3; color: var(--navy); text-wrap: balance; transition: color 0.2s ease; }
+  .nkr__kde { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--t-7); font-weight: 700; color: var(--muted); }
+  .nkr__nadpis { font-size: var(--t-4); line-height: 1.3; color: var(--navy); text-wrap: balance; transition: color 0.2s ease; }
   .nkr__text {
-    max-width: 58ch; font-size: 0.92rem; line-height: 1.6; color: var(--text-2);
+    max-width: 58ch; font-size: var(--t-6); line-height: 1.6; color: var(--text-2);
     display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden;
   }
   .nkr__hodnota { grid-area: hodnota; display: flex; flex-direction: column; align-items: flex-end; gap: 0.25rem; text-align: right; }
-  .nkr__hodnota .nk__cislo { justify-content: flex-end; font-size: clamp(1.7rem, 3vw, 2.2rem); }
-  .nkr__zdroj { font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+  .nkr__hodnota .nk__cislo { justify-content: flex-end; font-size: var(--t-2); }
+  .nkr__zdroj { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
   /* telefon: text, pod ním číslo se změnou v jednom řádku a graf přes celou šířku (popisek grafu je v detailu) */
   @media (max-width: 760px) {
     .nk--radek { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'telo' 'hodnota' 'graf'; align-items: start; gap: 0.7rem; padding: 1.4rem 0 1.6rem; margin-inline: 0; border-radius: 0; }
     .nkr__hodnota { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.8rem; text-align: left; }
-    .nkr__hodnota .nk__cislo { justify-content: flex-start; font-size: 1.7rem; }
+    .nkr__hodnota .nk__cislo { justify-content: flex-start; font-size: var(--t-3); }
     .nkr__zdroj { margin-left: auto; }
     .nkr__graf :global(.mg__popis) { display: none; }
   }
 
   /* ---------- dlaždice (stránka Novinky): graf nahoře, pod ním název a číslo, bez rámečku ---------- */
   .nk--dlazdice {
-    display: flex; flex-direction: column; gap: 0.7rem; padding: 1rem 1rem 1.1rem; border: 0; border-radius: 24px;
+    display: flex; flex-direction: column; gap: 0.7rem; padding: 1rem 1rem 1.1rem; border: 0; border-radius: var(--r-2);
     background: none; box-shadow: none; overflow: visible; transition: background-color 0.3s ease;
   }
   @media (hover: hover) and (pointer: fine) {
@@ -229,41 +229,41 @@ const idDetailu = `nkd-${p.id}-${Math.random().toString(36).slice(2, 7)}`;
   }
   .nk--dlazdice:active { transform: none; }
   .nk--dlazdice .nkr__graf :global(.mg__popis) { display: none; }
-  .nk--dlazdice .nkr__nadpis { font-size: 1.08rem; }
+  .nk--dlazdice .nkr__nadpis { font-size: var(--t-4); }
   .nk--dlazdice .nkr__text { display: none; }
   .nk--dlazdice .nkr__hodnota { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0.2rem 0.8rem; text-align: left; margin-top: auto; }
-  .nk--dlazdice .nkr__hodnota .nk__cislo { justify-content: flex-start; font-size: 1.75rem; }
+  .nk--dlazdice .nkr__hodnota .nk__cislo { justify-content: flex-start; font-size: var(--t-3); }
   .nk--dlazdice .nkr__zdroj { margin-left: auto; }
 
   /* ---------- detail v okně ---------- */
   .nkd {
-    width: min(560px, calc(100vw - 2rem)); max-height: min(88vh, 860px); margin: auto; padding: 0; border: 1px solid var(--line); border-radius: 26px;
-    background: var(--paper); color: var(--text); box-shadow: 0 30px 80px rgba(var(--stin-barva), 0.28); overflow: auto; overscroll-behavior: contain;
+    width: min(560px, calc(100vw - 2rem)); max-height: min(88vh, 860px); margin: auto; padding: 0; border: 1px solid var(--line); border-radius: var(--r-2);
+    background: var(--paper); color: var(--text); box-shadow: var(--stin-plovouci); overflow: auto; overscroll-behavior: contain;
   }
-  .nkd::backdrop { background: rgba(15, 23, 42, 0.45); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px); }
+  .nkd::backdrop { background: rgba(15, 23, 42, 0.45); }
   .nkd[open] { animation: nkd-in 0.28s var(--ease-out); }
   .nkd[open]::backdrop { animation: nkd-fade 0.28s ease; }
   @keyframes nkd-in { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
   @keyframes nkd-fade { from { opacity: 0; } }
   .nkd__obal { display: flex; flex-direction: column; gap: 0.8rem; padding: 1.2rem 1.4rem 1.4rem; text-align: left; }
   .nkd__hlava { display: flex; align-items: center; justify-content: space-between; gap: 1rem; }
-  .nkd__kde { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); }
-  .nkd__zavrit { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border: 1px solid var(--line); border-radius: 50%; background: var(--plocha-2); color: var(--navy); cursor: pointer; transition: transform var(--stisk) var(--ease-out); }
+  .nkd__kde { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--t-7); font-weight: 700; color: var(--muted); }
+  .nkd__zavrit { display: grid; place-items: center; width: 40px; height: 40px; flex-shrink: 0; border: 1px solid var(--line); border-radius: var(--r-3); background: var(--plocha-2); color: var(--navy); cursor: pointer; transition: transform var(--stisk) var(--ease-out); }
   .nkd__zavrit:active { transform: scale(0.92); }
-  .nkd__nadpis { font-size: clamp(1.2rem, 3vw, 1.45rem); line-height: 1.25; text-wrap: balance; }
+  .nkd__nadpis { font-size: var(--t-3); line-height: 1.25; text-wrap: balance; }
   .nkd__cisla { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem 0.9rem; }
-  .nkd__cislo { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.1rem 0.5rem; font-size: clamp(2.2rem, 6vw, 2.8rem); font-weight: 900; line-height: 1; letter-spacing: -0.03em; color: var(--navy); font-variant-numeric: tabular-nums; }
-  .nkd__cislo small { font-size: 0.9rem; font-weight: 800; letter-spacing: 0; color: var(--muted); }
-  .nkd__graf { padding: 0.9rem 1rem 0.6rem; border-radius: 18px; background: var(--plocha-2); border: 1px solid var(--line-jemna); }
-  .nkd__graf :global(.mg__svg text) { stroke: var(--plocha-2); }
-  .nkd__text { font-size: 0.95rem; line-height: 1.65; color: var(--text-2); text-wrap: pretty; }
-  .nkd__zdroj { padding-top: 0.7rem; border-top: 1px solid var(--line); font-size: 0.8rem; font-weight: 600; color: var(--muted); }
+  .nkd__cislo { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.1rem 0.5rem; font-family: var(--f-titulky); font-size: var(--t-2); font-weight: 900; line-height: 1; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .nkd__cislo small { font-size: var(--t-6); font-weight: 700; color: var(--muted); }
+  .nkd__graf { padding-block: var(--m-2); }
+  .nkd__graf :global(.mg__svg text) { stroke: var(--paper); }
+  .nkd__text { font-size: var(--t-5); line-height: 1.65; color: var(--text-2); text-wrap: pretty; }
+  .nkd__zdroj { padding-top: 0.7rem; border-top: 1px solid var(--line); font-size: var(--t-7); font-weight: 600; color: var(--muted); }
   .nkd__zdroj a { color: var(--muted); }
   :global(html:has(dialog.nkd[open])) { overflow: hidden; }
 
   /* na telefonu vyjede detail zespodu přes celou šířku */
   @media (max-width: 640px) {
-    .nkd { width: 100vw; max-width: 100vw; max-height: 90dvh; margin: auto 0 0; border-radius: 24px 24px 0 0; border-bottom: 0; }
+    .nkd { width: 100vw; max-width: 100vw; max-height: 90dvh; margin: auto 0 0; border-radius: var(--r-2) var(--r-2) 0 0; border-bottom: 0; }
     .nkd[open] { animation: nkd-zespodu 0.32s var(--ease-out); }
     @keyframes nkd-zespodu { from { transform: translateY(40px); opacity: 0.4; } }
     .nkd__obal { padding: 1rem 1.1rem calc(1.4rem + env(safe-area-inset-bottom)); }

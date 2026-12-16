@@ -174,7 +174,6 @@ const legenda = g.typ === 'cara' && (g.rady?.length ?? 0) > 1 ? obsah.cesty.map(
         )}
         {[...obsah.cesty].reverse().map((c: any, ri: number) => (
           <g>
-            {ri === obsah.cesty.length - 1 && <path class="mg__zare" d={c.d} style={`stroke: ${c.barva};`} />}
             <path class="mg__cara" d={c.d} style={`stroke: ${c.barva};`} stroke-width={ri === obsah.cesty.length - 1 ? 3 : 2} pathLength="1" />
           </g>
         ))}
@@ -235,7 +234,6 @@ const legenda = g.typ === 'cara' && (g.rady?.length ?? 0) > 1 ? obsah.cesty.map(
   .mg__ref line { stroke: var(--slate); stroke-width: 1.2; stroke-dasharray: 3 3; }
   .mg__ref text { font-size: 9.5px; fill: var(--slate); }
   .mg__cara { fill: none; stroke-linecap: round; stroke-linejoin: round; }
-  .mg__zare { fill: none; stroke-width: 9; stroke-opacity: 0.14; stroke-linecap: round; stroke-linejoin: round; }
   .mg__konec circle { stroke: var(--paper); stroke-width: 2; }
   .mg__hodnota { font-size: 11px !important; font-weight: 800 !important; fill: var(--navy) !important; }
   .mg__hodnota--hlavni { font-size: 12.5px !important; font-weight: 900 !important; fill: var(--orange-text) !important; }
@@ -248,25 +246,24 @@ const legenda = g.typ === 'cara' && (g.rady?.length ?? 0) > 1 ? obsah.cesty.map(
   .mg.ukazuje .mg__kriz { opacity: 0.45; }
   .mg__sloupec { transition: opacity 0.15s ease; }
   .mg.ukazuje .mg__sloupec:not(.je-vybrany) { opacity: 0.55; }
-  .mg__legenda { display: flex; gap: 0.9rem; list-style: none; margin: 0; padding: 0; font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+  .mg__legenda { display: flex; gap: 0.9rem; list-style: none; margin: 0; padding: 0; font-size: var(--t-7); font-weight: 700; color: var(--muted); }
   .mg__legenda li { display: inline-flex; align-items: center; gap: 0.35rem; }
-  .mg__legenda i { width: 14px; height: 3px; border-radius: 3px; }
-  .mg__popis { font-size: 0.74rem; font-weight: 600; line-height: 1.45; color: var(--muted); }
-  .mg__tip { position: absolute; z-index: 3; top: 0; left: 0; padding: 0.4rem 0.6rem; border-radius: 10px; background: var(--navy); color: var(--cream); font-size: 0.76rem; font-weight: 700; line-height: 1.4; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px -6px rgba(var(--stin-barva), 0.5); transform: translate(var(--tx, 0), var(--ty, 0)); }
+  .mg__legenda i { width: 14px; height: 3px; border-radius: var(--r-1); }
+  .mg__popis { font-size: var(--t-7); font-weight: 600; line-height: 1.45; color: var(--muted); }
+  .mg__tip { position: absolute; z-index: 3; top: 0; left: 0; padding: 0.4rem 0.6rem; border-radius: var(--r-1); background: var(--navy); color: var(--cream); font-size: var(--t-7); font-weight: 700; line-height: 1.4; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px -6px rgba(var(--stin-barva), 0.5); transform: translate(var(--tx, 0), var(--ty, 0)); }
   :global(.mg__tip b) { display: block; font-weight: 900; color: var(--orange); }
 
   /* Animace při vjetí do obrazu: čára se nakreslí, sloupce vyrostou, popisky naskočí na konci */
   :global(.js) .mg .mg__cara { stroke-dasharray: 1; stroke-dashoffset: 1; }
-  :global(.js) .mg .mg__zare, :global(.js) .mg .mg__konec, :global(.js) .mg .mg__hodnota, :global(.js) .mg .mg__vodic { opacity: 0; }
+  :global(.js) .mg .mg__konec, :global(.js) .mg .mg__hodnota, :global(.js) .mg .mg__vodic { opacity: 0; }
   :global(.js) .mg .mg__sloupec { transform: scaleY(0); transform-box: fill-box; transform-origin: 50% 100%; }
   :global(.js) .mg .mg__sloupec--zap { transform-origin: 50% 0; }
   :global(.js) .mg:global(.odhal--videt) .mg__cara { stroke-dashoffset: 0; transition: stroke-dashoffset 1.7s cubic-bezier(0.33, 0.8, 0.3, 1); }
-  :global(.js) .mg:global(.odhal--videt) .mg__zare { opacity: 1; transition: opacity 0.8s ease 1s; }
   :global(.js) .mg:global(.odhal--videt) .mg__konec, :global(.js) .mg:global(.odhal--videt) .mg__hodnota, :global(.js) .mg:global(.odhal--videt) .mg__vodic { opacity: 1; transition: opacity 0.45s var(--ease-out) 1.25s; }
   :global(.js) .mg:global(.odhal--videt) .mg__sloupec { transform: none; transition: transform 0.9s cubic-bezier(0.22, 0.9, 0.28, 1) calc(var(--i) * 32ms), opacity 0.15s ease; }
   @media (prefers-reduced-motion: reduce) {
     :global(.js) .mg .mg__cara { stroke-dasharray: none; stroke-dashoffset: 0; transition: none !important; }
-    :global(.js) .mg .mg__zare, :global(.js) .mg .mg__konec, :global(.js) .mg .mg__hodnota, :global(.js) .mg .mg__vodic { opacity: 1; transition: none !important; }
+    :global(.js) .mg .mg__konec, :global(.js) .mg .mg__hodnota, :global(.js) .mg .mg__vodic { opacity: 1; transition: none !important; }
     :global(.js) .mg .mg__sloupec { transform: none; transition: none !important; }
   }
 </style>

@@ -115,7 +115,7 @@ const jmenoMesta = (n: string) => (jeEn() && n === 'Praha' ? 'Prague' : n);
     </div>
     <div class="vl-poradi">
       <h2>{t('Nejrušnější stanice', 'Busiest stations')}</h2>
-      <p class="drobne" style="padding-left: 0.4rem; font-size: 0.8rem;">{t('Odjezdy osobních vlaků za celý den', 'Passenger train departures over the whole day')}</p>
+      <p class="drobne" style="padding-left: 0.4rem; font-size: var(--t-7);">{t('Odjezdy osobních vlaků za celý den', 'Passenger train departures over the whole day')}</p>
       <ol class="poradi" data-vl-poradi></ol>
     </div>
   </div>
@@ -130,13 +130,13 @@ const jmenoMesta = (n: string) => (jeEn() && n === 'Praha' ? 'Prague' : n);
   .vl { display: flex; flex-direction: column; gap: 1rem; }
   .vl[hidden], .vl-panel[hidden] { display: none; }
   .vl__hlava { display: flex; flex-wrap: wrap; gap: 0.75rem 1rem; align-items: flex-start; justify-content: space-between; }
-  .vl__titul { font-size: clamp(1.25rem, 2.4vw, 1.6rem); }
-  .vl__legenda { display: flex; gap: 0.9rem; list-style: none; margin: 0; padding: 0.35rem 0 0; font-size: 0.82rem; font-weight: 800; color: var(--navy); }
+  .vl__titul { font-size: var(--t-3); }
+  .vl__legenda { display: flex; gap: 0.9rem; list-style: none; margin: 0; padding: 0.35rem 0 0; font-size: var(--t-7); font-weight: 700; color: var(--navy); }
   .vl__legenda li { display: inline-flex; align-items: center; gap: 0.4rem; }
-  .vl__bod { width: 11px; height: 11px; border-radius: 50%; background: var(--navy); box-shadow: 0 0 0 2px rgba(var(--stin-barva), 0.15); }
+  .vl__bod { width: 11px; height: 11px; border-radius: var(--r-3); background: var(--navy); box-shadow: 0 0 0 2px rgba(var(--stin-barva), 0.15); }
   .vl__bod--dalkovy { background: var(--orange); box-shadow: 0 0 0 2px rgba(240, 136, 41, 0.25); }
 
-  .vl__platno { position: relative; border-radius: 16px; background: var(--plocha-2); }
+  .vl__platno { position: relative; border-radius: var(--r-2); background: var(--plocha-2); }
   .vl__plocha { position: relative; }
   .vl-svg { width: 100%; height: auto; max-height: 70vh; max-height: 70svh; display: block; touch-action: pan-y; user-select: none; -webkit-user-select: none; --s: 1; }
   .vl-svg:global(.je-priblizeno) { touch-action: none; cursor: grab; }
@@ -154,21 +154,21 @@ const jmenoMesta = (n: string) => (jeEn() && n === 'Praha' ? 'Prague' : n);
   @media (max-width: 640px) { .vl-mesta text { font-size: 9px; } }
 
   .vl__hodiny { position: absolute; left: 0.9rem; top: 0.7rem; display: flex; flex-direction: column; line-height: 1; pointer-events: none; }
-  .vl__hodiny span { font-size: clamp(1.8rem, 4.4vw, 2.8rem); font-weight: 900; color: var(--navy); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
-  .vl__hodiny small { margin-top: 0.3rem; font-size: 0.78rem; font-weight: 800; color: var(--orange-text); }
+  .vl__hodiny span { font-family: var(--f-titulky); font-size: var(--t-2); font-weight: 900; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .vl__hodiny small { margin-top: 0.3rem; font-size: var(--t-7); font-weight: 700; color: var(--orange-text); }
   @media (max-width: 700px) { .vl__plocha { display: flex; flex-direction: column; } .vl__hodiny { position: static; order: -1; flex-direction: row; align-items: baseline; gap: 0.6rem; padding: 0.2rem 0 0.5rem; } }
   .vl__nacitani { position: absolute; inset: 0; display: grid; place-items: center; font-weight: 800; color: var(--muted); pointer-events: none; transition: opacity 0.3s ease; }
   .vl__nacitani.je-hotovo { opacity: 0; }
   .vl__tip {
     position: absolute; pointer-events: none; z-index: 8; transform: translate(-50%, calc(-100% - 12px));
-    background: var(--navy); color: var(--cream); padding: 0.45rem 0.75rem; border-radius: 10px;
-    font-size: 0.82rem; font-weight: 700; white-space: nowrap; box-shadow: 0 8px 20px rgba(var(--stin-barva), 0.25);
+    background: var(--navy); color: var(--cream); padding: 0.45rem 0.75rem; border-radius: var(--r-1);
+    font-size: var(--t-7); font-weight: 700; white-space: nowrap; box-shadow: 0 8px 20px rgba(var(--stin-barva), 0.25);
   }
-  .vl__tip small { display: block; font-weight: 600; color: var(--na-panelu-2); font-size: 0.74rem; }
+  .vl__tip small { display: block; font-weight: 600; color: var(--na-panelu-2); font-size: var(--t-7); }
   @media (max-width: 700px) { .vl__platno .zoom-ovladani { position: static; width: max-content; margin: 0.45rem 0 0 auto; flex-direction: row; } .vl__platno { background: transparent; } }
 
-  .vl__cas { display: flex; align-items: center; gap: 1rem; padding: 0.7rem 1rem; border-radius: 16px; background: var(--plocha-2); border: 1px solid var(--line); }
-  .vl__prehrat { width: 46px; height: 46px; flex-shrink: 0; border-radius: 50%; border: 0; background: var(--navy); color: var(--cream); cursor: pointer; display: grid; place-items: center; transition: transform var(--stisk) var(--ease-out); }
+  .vl__cas { display: flex; align-items: center; gap: 1rem; padding: 0.7rem 1rem; border-radius: var(--r-2); background: var(--plocha-2); border: 1px solid var(--line); }
+  .vl__prehrat { width: 46px; height: 46px; flex-shrink: 0; border-radius: var(--r-3); border: 0; background: var(--navy); color: var(--cream); cursor: pointer; display: grid; place-items: center; transition: transform var(--stisk) var(--ease-out); }
   .vl__prehrat:active { transform: scale(0.94); }
   .vl__osa { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 0.1rem; }
   .vl__graf { width: 100%; height: 38px; display: block; }
@@ -176,26 +176,26 @@ const jmenoMesta = (n: string) => (jeEn() && n === 'Praha' ? 'Prague' : n);
   .vl__graf-hotovo { fill: rgba(240, 136, 41, 0.55); }
   .vl__graf-kurzor { stroke: var(--navy); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .vl__osa input { width: 100%; margin: 0; accent-color: var(--orange); }
-  .vl__osa-popisky { display: flex; justify-content: space-between; font-size: 0.7rem; font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
-  .vl__rychlost button { min-height: 36px; padding: 0 0.7rem; font-size: 0.82rem; }
+  .vl__osa-popisky { display: flex; justify-content: space-between; font-size: var(--t-7); font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .vl__rychlost button { min-height: 36px; padding: 0 0.7rem; font-size: var(--t-7); }
   @media (max-width: 560px) { .vl__cas { flex-wrap: wrap; gap: 0.6rem 0.8rem; } .vl__osa { flex-basis: calc(100% - 60px); } .vl__rychlost { margin-left: auto; } }
 
   .vl__cisla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.6rem; }
-  .vl__cislo { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.75rem 0.9rem; border-radius: 16px; background: var(--paper); border: 1px solid var(--line); min-width: 0; }
-  .vl__cislo span { font-size: 0.76rem; font-weight: 800; color: var(--muted); }
-  .vl__cislo strong { font-size: clamp(1.25rem, 2.6vw, 1.75rem); font-weight: 900; color: var(--navy); font-variant-numeric: tabular-nums; line-height: 1.15; }
-  .vl__cislo small { font-size: 0.74rem; font-weight: 700; color: var(--muted); }
+  .vl__cislo { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.75rem 0.9rem; border-radius: var(--r-2); background: var(--paper); border: 1px solid var(--line); min-width: 0; }
+  .vl__cislo span { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
+  .vl__cislo strong { font-family: var(--f-titulky); font-size: var(--t-3); font-weight: 900; color: var(--navy); font-variant-numeric: tabular-nums; line-height: 1.15; }
+  .vl__cislo small { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
   .vl__cislo--odhad strong { color: var(--teal); }
-  .vl__cislo--odhad em { font-style: normal; margin-left: 0.25rem; padding: 0.05rem 0.4rem; border-radius: 999px; background: color-mix(in srgb, var(--teal) 14%, transparent); color: var(--teal-text); font-size: 0.68rem; }
-  @media (max-width: 520px) { .vl__cisla { gap: 0.4rem; } .vl__cislo { padding: 0.55rem 0.6rem; } .vl__cislo span { font-size: 0.68rem; line-height: 1.25; } .vl__cislo strong { font-size: 1.12rem; } .vl__cislo small { font-size: 0.66rem; } .vl__cislo--odhad em { display: inline-block; margin: 0.15rem 0 0; } }
+  .vl__cislo--odhad em { font-style: normal; margin-left: 0.25rem; padding: 0.05rem 0.4rem; border-radius: var(--r-3); background: color-mix(in srgb, var(--teal) 14%, transparent); color: var(--teal-text); font-size: var(--t-7); }
+  @media (max-width: 520px) { .vl__cisla { gap: 0.4rem; } .vl__cislo { padding: 0.55rem 0.6rem; } .vl__cislo span { font-size: var(--t-7); line-height: 1.25; } .vl__cislo strong { font-size: var(--t-4); } .vl__cislo small { font-size: var(--t-7); } .vl__cislo--odhad em { display: inline-block; margin: 0.15rem 0 0; } }
 
   .vl__dopravci { display: flex; flex-direction: column; gap: 0.5rem; }
-  .vl__dopravci-titul { font-size: 0.82rem; font-weight: 800; color: var(--navy); }
+  .vl__dopravci-titul { font-size: var(--t-7); font-weight: 700; color: var(--navy); }
   .vl__dopravci-titul small { font-weight: 600; color: var(--muted); margin-left: 0.35rem; }
   .vl__chipy { display: flex; flex-wrap: wrap; gap: 0.4rem; }
   .vl__chipy :global(button) {
-    display: inline-flex; align-items: center; gap: 0.45rem; min-height: 36px; padding: 0 0.75rem; border: 1.5px solid var(--line); border-radius: 999px;
-    background: var(--paper); color: var(--navy); font-family: inherit; font-size: 0.8rem; font-weight: 800; cursor: pointer;
+    display: inline-flex; align-items: center; gap: 0.45rem; min-height: 36px; padding: 0 0.75rem; border: 1.5px solid var(--line); border-radius: var(--r-3);
+    background: var(--paper); color: var(--navy); font-family: inherit; font-size: var(--t-7); font-weight: 700; cursor: pointer;
     transition: transform var(--stisk) var(--ease-out), border-color 0.2s ease, opacity 0.2s ease; touch-action: manipulation;
   }
   .vl__chipy :global(button b) { font-variant-numeric: tabular-nums; color: var(--orange-text); font-weight: 900; min-width: 2.2ch; text-align: right; }
@@ -203,19 +203,19 @@ const jmenoMesta = (n: string) => (jeEn() && n === 'Praha' ? 'Prague' : n);
   .vl__chipy :global(button[aria-pressed='false'] b) { color: var(--muted); }
   .vl__chipy :global(button:active) { transform: scale(0.96); }
   @media (hover: hover) and (pointer: fine) { .vl__chipy :global(button:hover) { border-color: var(--navy); } }
-  .vl__zdroj { font-size: 0.78rem; padding-top: 0.8rem; border-top: 1px solid var(--line); }
+  .vl__zdroj { font-size: var(--t-7); padding-top: 0.8rem; border-top: 1px solid var(--line); }
 
   .vl-panel { display: flex; flex-direction: column; gap: 1rem; min-height: 0; }
-  .vl-detail { background: var(--panel); color: var(--na-panelu); border-radius: 20px; padding: 1.3rem 1.4rem; min-height: 150px; display: flex; flex-direction: column; gap: 0.4rem; flex-shrink: 0; }
-  .vl-poradi { background: var(--paper); border: 1px solid var(--line); border-radius: 20px; box-shadow: var(--stin-maly); padding: 1.1rem 0.9rem 0.9rem; display: flex; flex-direction: column; gap: 0.35rem; min-height: 0; }
-  .vl-poradi h2 { font-size: 1.05rem; padding-left: 0.4rem; }
+  .vl-detail { background: var(--panel); color: var(--na-panelu); border-radius: var(--r-2); padding: 1.3rem 1.4rem; min-height: 150px; display: flex; flex-direction: column; gap: 0.4rem; flex-shrink: 0; }
+  .vl-poradi { background: var(--paper); border: 1px solid var(--line); border-radius: var(--r-2); box-shadow: var(--stin-maly); padding: 1.1rem 0.9rem 0.9rem; display: flex; flex-direction: column; gap: 0.35rem; min-height: 0; }
+  .vl-poradi h2 { font-size: var(--t-4); padding-left: 0.4rem; }
   .vl-poradi ol { list-style: none; margin: 0.3rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.1rem; overflow-y: auto; min-height: 0; }
   .vl-detail :global(.vl-hodiny) { display: flex; align-items: flex-end; gap: 2px; height: 54px; margin-top: 0.35rem; }
-  .vl-detail :global(.vl-hodiny i) { flex: 1 1 0; border-radius: 2px 2px 0 0; background: rgba(242, 237, 227, 0.32); min-height: 2px; }
+  .vl-detail :global(.vl-hodiny i) { flex: 1 1 0; border-radius: var(--r-1) var(--r-1) 0 0; background: rgba(242, 237, 227, 0.32); min-height: 2px; }
   .vl-detail :global(.vl-hodiny i.je-ted) { background: var(--orange); }
-  .vl-detail :global(.vl-hodiny-osa) { display: flex; justify-content: space-between; font-size: 0.68rem; font-weight: 700; color: var(--na-panelu-3); }
+  .vl-detail :global(.vl-hodiny-osa) { display: flex; justify-content: space-between; font-size: var(--t-7); font-weight: 700; color: var(--na-panelu-3); }
   .vl-detail :global(.vl-odjezdy) { list-style: none; margin: 0.3rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
-  .vl-detail :global(.vl-odjezdy li) { display: grid; grid-template-columns: 3.1rem 4.6rem minmax(0, 1fr); gap: 0.4rem; align-items: baseline; font-size: 0.84rem; font-weight: 700; }
+  .vl-detail :global(.vl-odjezdy li) { display: grid; grid-template-columns: 3.1rem 4.6rem minmax(0, 1fr); gap: 0.4rem; align-items: baseline; font-size: var(--t-7); font-weight: 700; }
   .vl-detail :global(.vl-odjezdy b) { font-variant-numeric: tabular-nums; color: var(--orange); font-weight: 900; }
   .vl-detail :global(.vl-odjezdy .vl-vlak) { color: var(--na-panelu-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .vl-detail :global(.vl-odjezdy .vl-smer) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

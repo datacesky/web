@@ -19,12 +19,12 @@ const MAPA = 'M3 7l6-3 6 3 6-3v13l-6 3-6-3-6 3z M9 4v13 M15 7v13';
 
 <style>
   .mapy-prepinac {
-    display: inline-flex; gap: 3px; padding: 3px; width: fit-content; border-radius: 999px;
+    display: inline-flex; gap: 3px; padding: 3px; width: fit-content; border-radius: var(--r-3);
     background: var(--paper); border: 1px solid var(--line); box-shadow: var(--stin-maly);
   }
   .mapy-prepinac a {
-    display: inline-flex; align-items: center; gap: 0.45rem; min-height: 38px; padding: 0 1.05rem; border-radius: 999px;
-    color: var(--navy); font-size: 0.88rem; font-weight: 800; text-decoration: none; touch-action: manipulation;
+    display: inline-flex; align-items: center; gap: 0.45rem; min-height: 38px; padding: 0 1.05rem; border-radius: var(--r-3);
+    color: var(--navy); font-size: var(--t-6); font-weight: 700; text-decoration: none; touch-action: manipulation;
     transition: background-color 0.2s ease, color 0.2s ease, transform var(--stisk) var(--ease-out);
   }
   .mapy-prepinac a:active { transform: scale(0.96); }

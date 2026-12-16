@@ -62,20 +62,20 @@ const id = `vz-${typ}`;
 <style>
   .vz { display: flex; flex-direction: column; gap: 1rem; }
   .vz__ovladani { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1rem; }
-  .vz__otazka { font-size: 1rem; font-weight: 800; }
-  .vz__ovladani select { min-width: 220px; border-radius: 999px; border-color: var(--line); box-shadow: var(--stin-maly); padding-left: 1.1rem; }
-  .vz__shrnuti { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0.9rem; align-items: start; padding: 1rem 1.1rem; border-radius: 16px; background: var(--panel); color: var(--na-panelu); }
-  .vz__vlajka { width: 44px; height: 33px; border-radius: 6px; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2); }
+  .vz__otazka { font-size: var(--t-5); font-weight: 700; }
+  .vz__ovladani select { min-width: 220px; border-radius: var(--r-3); border-color: var(--line); box-shadow: var(--stin-maly); padding-left: 1.1rem; }
+  .vz__shrnuti { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 0.9rem; align-items: start; padding: 1rem 1.1rem; border-radius: var(--r-2); background: var(--panel); color: var(--na-panelu); }
+  .vz__vlajka { width: 44px; height: 33px; border-radius: 0; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.2); }
   .vz__veta { display: flex; flex-direction: column; gap: 0.35rem; }
-  .vz__hlavni { font-size: 1.05rem; font-weight: 700; line-height: 1.55; }
+  .vz__hlavni { font-size: var(--t-4); font-weight: 700; line-height: 1.55; }
   .vz__hlavni strong { color: var(--orange); font-weight: 900; }
-  .vz__vedlejsi { font-size: 0.92rem; font-weight: 600; color: var(--na-panelu-2); line-height: 1.55; }
+  .vz__vedlejsi { font-size: var(--t-6); font-weight: 600; color: var(--na-panelu-2); line-height: 1.55; }
   .vz__vedlejsi:empty { display: none; }
   .vz__legenda { gap: 0.4rem 1.2rem; }
-  :global(.vz__klic) { display: inline-block; width: 18px; height: 3px; border-radius: 2px; }
+  :global(.vz__klic) { display: inline-block; width: 18px; height: 3px; border-radius: var(--r-1); }
   .vz__graf { position: relative; }
   .vz__svg { width: 100%; height: auto; display: block; overflow: visible; touch-action: pan-y; }
-  .vz__svg:focus-visible { outline: 3px solid var(--orange); outline-offset: 4px; border-radius: 6px; }
+  .vz__svg:focus-visible { outline: 3px solid var(--orange); outline-offset: 4px; border-radius: var(--r-1); }
   :global(.vz__mrizka) { stroke: var(--line); stroke-width: 1; shape-rendering: crispEdges; }
   :global(.vz__osa-text) { font-size: 11px; font-weight: 700; fill: var(--muted); font-family: inherit; }
   :global(.vz__covid) { fill: color-mix(in srgb, var(--navy) 5%, transparent); }
@@ -89,17 +89,17 @@ const id = `vz-${typ}`;
   :global(.vz__zamerovac) { stroke: var(--navy); stroke-width: 1; stroke-opacity: 0.35; }
   .vz__tooltip {
     position: absolute; z-index: 5; pointer-events: none; min-width: 9rem; transform: translate(-50%, calc(-100% - 12px));
-    padding: 0.55rem 0.75rem; border-radius: 12px; background: var(--paper); border: 1px solid var(--line); box-shadow: var(--stin);
-    font-size: 0.82rem; font-weight: 600; color: var(--text-2);
+    padding: 0.55rem 0.75rem; border-radius: var(--r-1); background: var(--paper); border: 1px solid var(--line); box-shadow: var(--stin);
+    font-size: var(--t-7); font-weight: 600; color: var(--text-2);
   }
-  :global(.vz__tooltip strong) { display: block; font-size: 0.78rem; color: var(--muted); margin-bottom: 0.2rem; }
+  :global(.vz__tooltip strong) { display: block; font-size: var(--t-7); color: var(--muted); margin-bottom: 0.2rem; }
   :global(.vz__tooltip-radek) { display: grid; grid-template-columns: 14px auto 1fr; gap: 0.45rem; align-items: center; }
   :global(.vz__tooltip-radek b) { color: var(--navy); font-weight: 900; text-align: right; font-variant-numeric: tabular-nums; }
-  .vz__cisla summary { cursor: pointer; font-weight: 800; font-size: 0.92rem; }
-  .vz__cisla table { margin-top: 0.6rem; font-size: 0.85rem; }
+  .vz__cisla summary { cursor: pointer; font-weight: 700; font-size: var(--t-6); }
+  .vz__cisla table { margin-top: 0.6rem; font-size: var(--t-7); }
   @media (max-width: 560px) {
     .vz__ovladani select { width: 100%; }
-    .vz__hlavni { font-size: 0.98rem; }
+    .vz__hlavni { font-size: var(--t-5); }
     .vz__shrnuti { grid-template-columns: 36px minmax(0, 1fr); padding: 0.9rem; }
     .vz__vlajka { width: 36px; height: 27px; }
   }

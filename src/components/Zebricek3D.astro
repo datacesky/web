@@ -271,25 +271,18 @@ const nazevSceny = rezim === 'mince'
 
   /* Scéna: plátno bez rámečku, jen měkká záře za pódiem */
   .z3__scena { grid-area: scena; position: relative; height: clamp(440px, 70vh, 640px); container-type: inline-size; isolation: isolate; }
-  .z3__scena::before {
-    content: ''; position: absolute; inset: 6% 4% 0; z-index: -1; pointer-events: none;
-    background:
-      radial-gradient(48% 42% at 42% 46%, color-mix(in srgb, var(--orange) 20%, transparent), transparent 70%),
-      radial-gradient(60% 50% at 60% 70%, color-mix(in srgb, var(--paper) 70%, transparent), transparent 75%);
-    filter: blur(6px);
-  }
   .z3__platno { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: pan-y; opacity: 0; transition: opacity 0.6s var(--ease-out); }
   .z3--pripraveno .z3__platno { opacity: 1; }
   .z3__platno.je-tah { cursor: grabbing !important; }
   .z3__hlavicka { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; pointer-events: none; }
-  .z3__popis { font-size: 0.82rem; font-weight: 700; color: var(--muted); max-width: 44ch; }
-  .z3__meritko { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.7rem; border-radius: 999px; background: var(--sklo); box-shadow: var(--stin-maly); font-size: 0.78rem; font-weight: 800; color: var(--navy); backdrop-filter: blur(8px); }
+  .z3__popis { font-size: var(--t-7); font-weight: 700; color: var(--muted); max-width: 44ch; }
+  .z3__meritko { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.7rem; border-radius: var(--r-3); background: var(--sklo); box-shadow: var(--stin-maly); font-size: var(--t-7); font-weight: 700; color: var(--navy); }
 
-  .z3__nacitani { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.6rem; font-size: 0.85rem; font-weight: 700; color: var(--muted); transition: opacity 0.4s ease; }
+  .z3__nacitani { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.6rem; font-size: var(--t-7); font-weight: 700; color: var(--muted); transition: opacity 0.4s ease; }
   .z3--pripraveno .z3__nacitani, .z3--bez-3d .z3__nacitani { opacity: 0; pointer-events: none; }
-  .z3__kolecko { width: 28px; height: 28px; border-radius: 50%; border: 3px solid var(--line); border-top-color: var(--orange); animation: z3-toc 0.9s linear infinite; }
+  .z3__kolecko { width: 28px; height: 28px; border-radius: var(--r-3); border: 3px solid var(--line); border-top-color: var(--orange); animation: z3-toc 0.9s linear infinite; }
   @keyframes z3-toc { to { transform: rotate(360deg); } }
-  .z3__napoveda { position: absolute; left: 50%; bottom: 0.2rem; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.76rem; font-weight: 700; color: var(--muted); white-space: nowrap; opacity: 0; transition: opacity 0.5s ease 1.6s; pointer-events: none; }
+  .z3__napoveda { position: absolute; left: 50%; bottom: 0.2rem; transform: translateX(-50%); display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--t-7); font-weight: 700; color: var(--muted); white-space: nowrap; opacity: 0; transition: opacity 0.5s ease 1.6s; pointer-events: none; }
   .z3--pripraveno .z3__napoveda { opacity: 0.85; }
   .z3__napoveda-dotyk { display: none; }
   @media (hover: none) { .z3__napoveda-mys { display: none; } .z3__napoveda-dotyk { display: inline; } }
@@ -310,22 +303,22 @@ const nazevSceny = rezim === 'mince'
   .z3s.je-vybrana { z-index: 3; }
   .z3s__foto, .z3s__jmeno, .z3s__hodnota, .z3s__logo { position: absolute; left: 0; translate: -50% 0; }
   .z3s__foto {
-    bottom: 2.15rem; border-radius: 50%; display: grid; place-items: center; overflow: hidden;
-    background: var(--panel); color: var(--na-panelu); font-size: 0.95rem; font-weight: 900; letter-spacing: -0.02em;
+    bottom: 2.15rem; border-radius: var(--r-3); display: grid; place-items: center; overflow: hidden;
+    background: var(--panel); color: var(--na-panelu); font-size: var(--t-5); font-weight: 800;
     box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--barva), 0 10px 22px -10px rgba(var(--stin-barva), 0.6);
     transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
   }
   .z3s__foto img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.05); transition: filter 0.35s ease; }
-  .z3s__jmeno { bottom: 1.05rem; font-size: 0.74rem; font-weight: 800; white-space: nowrap; padding: 0 0.3rem; border-radius: 6px; background: color-mix(in srgb, var(--cream) 70%, transparent); }
-  .z3s__hodnota { bottom: 0; font-size: 0.78rem; font-weight: 900; font-variant-numeric: tabular-nums; color: var(--orange-text); white-space: nowrap; padding: 0 0.3rem; border-radius: 6px; background: color-mix(in srgb, var(--cream) 70%, transparent); }
+  .z3s__jmeno { bottom: 1.05rem; font-size: var(--t-7); font-weight: 700; white-space: nowrap; padding: 0 0.3rem; border-radius: var(--r-1); background: color-mix(in srgb, var(--cream) 70%, transparent); }
+  .z3s__hodnota { bottom: 0; font-size: var(--t-7); font-weight: 800; font-variant-numeric: tabular-nums; color: var(--orange-text); white-space: nowrap; padding: 0 0.3rem; border-radius: var(--r-1); background: color-mix(in srgb, var(--cream) 70%, transparent); }
   .z3s__logo {
-    bottom: 1.5rem; display: grid; place-items: center; padding: 4px 6px; border-radius: 10px; overflow: hidden;
+    bottom: 1.5rem; display: grid; place-items: center; padding: 4px 6px; border-radius: var(--r-1); overflow: hidden;
     background: #FFFFFF; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.08), 0 10px 20px -10px rgba(27, 42, 74, 0.5);
     transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
   }
   .z3s__logo--tmave { background: #1B2A4A; }
   .z3s__logo img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
-  .z3s__logo span { font-size: 0.66rem; font-weight: 900; color: #1B2A4A; white-space: nowrap; }
+  .z3s__logo span { font-size: var(--t-7); font-weight: 800; color: #1B2A4A; white-space: nowrap; }
   .z3s.je-vybrana .z3s__foto, .z3s.je-vybrana .z3s__logo { transform: scale(1.22) translateY(-4px); }
   .z3s.je-vybrana .z3s__foto { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--orange), 0 14px 26px -10px rgba(240, 136, 41, 0.7); }
   .z3s.je-vybrana .z3s__logo { box-shadow: 0 0 0 3px var(--orange), 0 14px 26px -10px rgba(240, 136, 41, 0.7); }
@@ -344,7 +337,7 @@ const nazevSceny = rezim === 'mince'
   .z3--husto .z3s.je-vybrana .z3s__foto, .z3--husto .z3s.je-najeta .z3s__foto { bottom: 2.15rem; }
   .z3--velmi-husto .z3s__hodnota { display: none; }
   .z3--velmi-husto .z3s__foto { bottom: 0.3rem; box-shadow: 0 0 0 2px var(--paper), 0 0 0 3.5px var(--barva); }
-  .z3--velmi-husto .z3s__logo { bottom: 0.3rem; padding: 2px 3px; border-radius: 6px; }
+  .z3--velmi-husto .z3s__logo { bottom: 0.3rem; padding: 2px 3px; border-radius: var(--r-1); }
   .z3--velmi-husto .z3s.je-vybrana .z3s__hodnota { display: block; }
   .z3--velmi-husto .z3s.je-vybrana .z3s__foto { bottom: 2.2rem; box-shadow: 0 0 0 2px var(--paper), 0 0 0 4.5px var(--orange); }
   .z3--velmi-husto .z3s.je-vybrana .z3s__logo { bottom: 1.45rem; }
@@ -358,66 +351,66 @@ const nazevSceny = rezim === 'mince'
   }
   @keyframes z3-panel { from { opacity: 0; transform: translateY(8px); } }
   .z3i__hlava { display: flex; align-items: center; gap: 1rem; margin-bottom: 0.35rem; }
-  .z3i__poradi { font-size: clamp(3.4rem, 6vw, 5rem); font-weight: 900; line-height: 0.9; letter-spacing: -0.06em; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .z3i__poradi { font-family: var(--f-titulky); font-size: var(--t-1); font-weight: 900; line-height: 0.9; color: var(--navy); font-variant-numeric: tabular-nums; }
   .z3i__poradi span { color: var(--orange); }
   .z3i__foto {
-    width: clamp(78px, 8vw, 96px); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; overflow: hidden; flex: none;
-    background: var(--panel); color: var(--na-panelu); font-size: clamp(1.6rem, 2.6vw, 2.1rem); font-weight: 900; letter-spacing: -0.03em;
+    width: clamp(78px, 8vw, 96px); aspect-ratio: 1; border-radius: var(--r-3); display: grid; place-items: center; overflow: hidden; flex: none;
+    background: var(--panel); color: var(--na-panelu); font-family: var(--f-titulky); font-size: var(--t-3); font-weight: 900;
     box-shadow: 0 0 0 4px var(--cream), 0 0 0 7px var(--orange), 0 22px 40px -22px rgba(var(--stin-barva), 0.7);
   }
   .z3i__foto img { width: 100%; height: 100%; object-fit: cover; }
-  .z3i__logo { display: grid; place-items: center; width: clamp(120px, 12vw, 150px); height: 64px; padding: 10px 14px; border-radius: 18px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.08), 0 22px 40px -24px rgba(27, 42, 74, 0.6); }
+  .z3i__logo { display: grid; place-items: center; width: clamp(120px, 12vw, 150px); height: 64px; padding: 10px 14px; border-radius: var(--r-2); background: #FFFFFF; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.08), 0 22px 40px -24px rgba(27, 42, 74, 0.6); }
   .z3i__logo--tmave { background: #1B2A4A; }
   .z3i__logo img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
   .z3i__logo { overflow: hidden; }
   .z3i__logo span { font-weight: 900; color: #1B2A4A; }
-  .z3i__jmeno { font-size: clamp(1.6rem, 2.6vw, 2.15rem); line-height: 1.08; letter-spacing: -0.03em; text-wrap: balance; }
-  .z3i__podtitul { margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: 0.92rem; font-weight: 700; color: var(--muted); }
-  .z3i__tecka { width: 10px; height: 10px; border-radius: 50%; flex: none; }
-  .z3i__popis { margin: 0.15rem 0 0; font-size: 0.9rem; line-height: 1.55; color: var(--text-2); max-width: 38ch; text-wrap: pretty; }
-  .z3i__hodnota { margin: 0.35rem 0 0; font-size: clamp(2.6rem, 4.6vw, 3.6rem); font-weight: 900; line-height: 1; letter-spacing: -0.04em; color: var(--orange-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .z3i__hodnota span { font-size: 0.42em; letter-spacing: -0.01em; color: var(--navy); }
-  .z3i__fakta { list-style: none; margin: 0.2rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: 0.92rem; color: var(--text-2); line-height: 1.5; }
+  .z3i__jmeno { font-size: var(--t-3); line-height: 1.08; text-wrap: balance; }
+  .z3i__podtitul { margin: 0; display: flex; align-items: center; gap: 0.5rem; font-size: var(--t-6); font-weight: 700; color: var(--muted); }
+  .z3i__tecka { width: 10px; height: 10px; border-radius: var(--r-3); flex: none; }
+  .z3i__popis { margin: 0.15rem 0 0; font-size: var(--t-6); line-height: 1.55; color: var(--text-2); max-width: 38ch; text-wrap: pretty; }
+  .z3i__hodnota { margin: 0.35rem 0 0; font-family: var(--f-titulky); font-size: var(--t-1); font-weight: 900; line-height: 1; color: var(--orange-text); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .z3i__hodnota span { font-size: 0.42em; color: var(--navy); }
+  .z3i__fakta { list-style: none; margin: 0.2rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; font-size: var(--t-6); color: var(--text-2); line-height: 1.5; }
   .z3i__fakta li { display: flex; gap: 0.55rem; }
-  .z3i__fakta li::before { content: ''; flex: none; width: 12px; height: 2px; margin-top: 0.72em; border-radius: 2px; background: var(--orange); }
+  .z3i__fakta li::before { content: ''; flex: none; width: 12px; height: 2px; margin-top: 0.72em; border-radius: var(--r-1); background: var(--orange); }
 
   .z3__ovladani { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.25rem; }
-  .z3__nav { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem; border-radius: 999px; background: var(--plocha); box-shadow: var(--stin-maly); }
-  .z3__sipka { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--navy); cursor: pointer; transition: background-color 0.2s ease, transform var(--stisk) ease; }
+  .z3__nav { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.25rem; border-radius: var(--r-3); background: var(--plocha); box-shadow: var(--stin-maly); }
+  .z3__sipka { display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: var(--r-3); background: transparent; color: var(--navy); cursor: pointer; transition: background-color 0.2s ease, transform var(--stisk) ease; }
   .z3__sipka:hover { background: var(--hover-silny); }
   .z3__sipka:active { transform: scale(0.92); }
-  .z3__pozice { min-width: 3.4rem; text-align: center; font-size: 0.85rem; font-weight: 800; font-variant-numeric: tabular-nums; }
-  .z3__porovnej { display: inline-flex; align-items: center; gap: 0.35rem; font-size: 0.88rem; font-weight: 800; color: var(--navy); text-decoration: none; border-bottom: 2px solid color-mix(in srgb, var(--orange) 60%, transparent); padding-bottom: 1px; }
+  .z3__pozice { min-width: 3.4rem; text-align: center; font-size: var(--t-7); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .z3__porovnej { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--t-6); font-weight: 700; color: var(--navy); text-decoration: none; border-bottom: 2px solid color-mix(in srgb, var(--orange) 60%, transparent); padding-bottom: 1px; }
   .z3__porovnej:hover { border-bottom-color: var(--orange); }
 
   /* Číslovaný seznam pod scénou (zároveň přístupná verze grafu) */
   .z3__seznam { grid-area: seznam; list-style: none; margin: 0.4rem 0 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0.35rem 0.6rem; }
   .z3r {
     position: relative; width: 100%; display: grid; grid-template-columns: 1.4rem auto minmax(0, 1fr); align-items: center; gap: 0.55rem;
-    padding: 0.5rem 0.6rem 0.75rem; border: 0; border-radius: 14px; background: transparent; color: var(--navy); font: inherit; text-align: left; cursor: pointer;
+    padding: 0.5rem 0.6rem 0.75rem; border: 0; border-radius: var(--r-2); background: transparent; color: var(--navy); font: inherit; text-align: left; cursor: pointer;
     transition: background-color 0.2s ease, box-shadow 0.25s ease, transform var(--stisk) ease;
   }
   .z3r:hover { background: var(--hover); }
   .z3r:active { transform: scale(0.98); }
   .z3r[aria-pressed='true'] { background: var(--plocha); box-shadow: var(--stin-maly); }
-  .z3r__n { font-size: 0.8rem; font-weight: 900; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+  .z3r__n { font-size: var(--t-7); font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
   .z3r[aria-pressed='true'] .z3r__n { color: var(--orange-text); }
-  .z3r__foto { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; overflow: hidden; background: var(--panel); color: var(--na-panelu); font-size: 0.66rem; font-weight: 900; box-shadow: 0 0 0 2px var(--barva); }
+  .z3r__foto { width: 30px; height: 30px; border-radius: var(--r-3); display: grid; place-items: center; overflow: hidden; background: var(--panel); color: var(--na-panelu); font-size: var(--t-7); font-weight: 800; box-shadow: 0 0 0 2px var(--barva); }
   .z3r__foto img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
-  .z3r__logo { display: grid; place-items: center; width: 44px; height: 26px; padding: 3px 5px; border-radius: 7px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.1); }
+  .z3r__logo { display: grid; place-items: center; width: 44px; height: 26px; padding: 3px 5px; border-radius: var(--r-1); background: #FFFFFF; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.1); }
   .z3r__logo--tmave { background: #1B2A4A; }
   .z3r__logo img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
   .z3r__logo { overflow: hidden; }
   .z3r__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
-  .z3r__text strong { font-size: 0.86rem; font-weight: 900; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .z3r__text small { font-size: 0.74rem; font-weight: 700; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .z3r__pruh { position: absolute; left: 2.6rem; right: 0.7rem; bottom: 0.38rem; height: 3px; border-radius: 3px; background: var(--draha); overflow: hidden; }
-  .z3r__pruh i { display: block; height: 100%; border-radius: 3px; }
+  .z3r__text strong { font-size: var(--t-6); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .z3r__text small { font-size: var(--t-7); font-weight: 700; color: var(--muted); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .z3r__pruh { position: absolute; left: 2.6rem; right: 0.7rem; bottom: 0.38rem; height: 3px; border-radius: var(--r-1); background: var(--draha); overflow: hidden; }
+  .z3r__pruh i { display: block; height: 100%; border-radius: var(--r-1); }
 
   .z3__pata { grid-area: pata; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; }
   .z3__pata .drobne { max-width: 90ch; }
   .z3__obor { display: inline-flex; align-items: center; gap: 0.25rem; margin-left: 0.3rem; white-space: nowrap; }
-  .z3__obor i { width: 8px; height: 8px; border-radius: 50%; }
+  .z3__obor i { width: 8px; height: 8px; border-radius: var(--r-3); }
   .z3__sonda { position: absolute; width: 0; height: 0; overflow: hidden; }
 
   @media (max-width: 1100px) {
@@ -433,7 +426,7 @@ const nazevSceny = rezim === 'mince'
   @media (max-width: 520px) {
     .z3__seznam { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.25rem; }
     .z3r__logo { width: 36px; height: 22px; padding: 2px 3px; }
-    .z3r__text strong { font-size: 0.8rem; }
+    .z3r__text strong { font-size: var(--t-7); }
     .z3r { grid-template-columns: 1.1rem auto minmax(0, 1fr); gap: 0.4rem; padding-inline: 0.4rem; }
     .z3r__pruh { left: 2rem; }
   }

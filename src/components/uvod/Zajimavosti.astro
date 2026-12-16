@@ -12,7 +12,7 @@ const ext = (u?: string) => !!u && /^https?:/.test(u);
 {polozky.length > 0 && (
   <section class="zaj" data-zaj aria-roledescription="carousel" aria-label={t('Zajímavosti z Česka', 'Facts about Czechia')}>
     <div class="zaj__hlava">
-      <span class="zaj__titul"><i class="zaj__tecka" aria-hidden="true"></i>{t('Zajímavosti z Česka', 'Czechia in facts')}</span>
+      <span class="zaj__titul">{t('Zajímavosti z Česka', 'Czechia in facts')}</span>
       <div class="zaj__ovladani">
         <button type="button" class="zaj__sipka" data-zaj-zpet aria-label={t('Předchozí', 'Previous')}><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg></button>
         <button type="button" class="zaj__sipka" data-zaj-dal aria-label={t('Další', 'Next')}><svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg></button>
@@ -123,16 +123,12 @@ const ext = (u?: string) => !!u && /^https?:/.test(u);
 </script>
 
 <style>
-  .zaj {
-    position: relative; display: grid; gap: 0.35rem; width: min(100%, 440px); padding: 0.7rem 0.9rem 0.8rem; border-radius: 18px; overflow: hidden;
-    background: color-mix(in srgb, var(--paper) 82%, transparent); box-shadow: var(--stin-maly); backdrop-filter: blur(6px);
-  }
+  /* bez karty: zajímavost leží přímo na krémové (jde prokliknout jen samotný text, ne celé okénko) */
+  .zaj { position: relative; display: grid; gap: var(--m-1); width: min(100%, 440px); padding-bottom: var(--m-3); }
   .zaj__hlava { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-  .zaj__titul { display: flex; align-items: center; gap: 0.45rem; font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.06em; color: var(--navy); }
-  .zaj__tecka { width: 8px; height: 8px; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 0 color-mix(in srgb, var(--orange) 60%, transparent); animation: zaj-pulz 2.2s ease-out infinite; }
-  @keyframes zaj-pulz { 70% { box-shadow: 0 0 0 7px transparent; } 100% { box-shadow: 0 0 0 0 transparent; } }
+  .zaj__titul { font-size: var(--t-7); font-weight: 600; color: var(--muted); }
   .zaj__ovladani { display: flex; gap: 0.25rem; }
-  .zaj__sipka { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: var(--plocha-2); color: var(--navy); cursor: pointer; transition: background-color 0.2s ease, transform var(--stisk) var(--ease-out); }
+  .zaj__sipka { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: var(--r-3); background: var(--plocha-2); color: var(--navy); cursor: pointer; transition: background-color 0.2s ease, transform var(--stisk) var(--ease-out); }
   .zaj__sipka:active { transform: scale(0.92); }
   @media (hover: hover) and (pointer: fine) { .zaj__sipka:hover { background: var(--hover); } }
 
@@ -144,20 +140,17 @@ const ext = (u?: string) => !!u && /^https?:/.test(u);
     transition: opacity 0.45s ease, transform 0.55s var(--ease-out), visibility 0s linear 0.55s;
   }
   .zaj__polozka.je-videt { opacity: 1; transform: none; visibility: visible; transition: opacity 0.45s ease 0.08s, transform 0.55s var(--ease-out) 0.08s, visibility 0s; }
-  .zaj__stitek { font-size: 0.68rem; font-weight: 800; letter-spacing: 0.04em; color: var(--orange-text); }
-  .zaj__obsah { display: block; line-height: 1.38; font-size: 0.93rem; font-weight: 600; }
-  .zaj__velke { margin-right: 0.35rem; font-size: 1.18rem; font-weight: 900; letter-spacing: -0.02em; color: var(--navy); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .zaj__stitek { font-size: var(--t-7); font-weight: 600; color: var(--muted); }
+  .zaj__obsah { display: block; line-height: 1.45; font-size: var(--t-5); font-weight: 500; }
+  .zaj__velke { margin-right: 0.35rem; font-size: var(--t-4); font-weight: 800; color: var(--navy); white-space: nowrap; font-variant-numeric: tabular-nums; }
   .zaj__polozka--fakt .zaj__velke, .zaj__polozka--cnb .zaj__velke { color: var(--orange-text); }
   .zaj__text { text-wrap: pretty; }
-  .zaj__zdroj { display: inline-flex; align-items: center; gap: 0.25rem; margin-top: auto; padding-top: 0.15rem; font-size: 0.66rem; font-weight: 600; color: var(--muted); }
+  .zaj__zdroj { display: inline-flex; align-items: center; gap: 0.25rem; padding-top: 0.15rem; font-size: var(--t-7); font-weight: 600; color: var(--muted); }
   .zaj__zdroj svg { flex: none; opacity: 0.7; }
   @media (hover: hover) and (pointer: fine) { .zaj__polozka:hover .zaj__text { text-decoration: underline; text-decoration-color: color-mix(in srgb, var(--navy) 30%, transparent); text-underline-offset: 3px; } }
-  .zaj__postup { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; background: color-mix(in srgb, var(--navy) 6%, transparent); }
-  .zaj__postup i { display: block; height: 100%; background: var(--orange); transform: scaleX(0); transform-origin: 0 50%; }
-  @media (prefers-reduced-motion: reduce) { .zaj__polozka, .zaj__polozka.je-videt { transition: none; transform: none; } .zaj__tecka { animation: none; } }
-  @media (max-width: 760px) {
-    .zaj { padding: 0.55rem 0.75rem 0.65rem; gap: 0.25rem; text-align: left; }
-    .zaj__obsah { font-size: 0.86rem; }
-    .zaj__velke { font-size: 1.05rem; }
-  }
+  /* tenká linka ukazuje, za jak dlouho přijde další zajímavost */
+  .zaj__postup { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--line-jemna); }
+  .zaj__postup i { display: block; height: 100%; background: var(--line-2); transform: scaleX(0); transform-origin: 0 50%; }
+  @media (prefers-reduced-motion: reduce) { .zaj__polozka, .zaj__polozka.je-videt { transition: none; transform: none; } }
+  @media (max-width: 760px) { .zaj { text-align: left; } }
 </style>

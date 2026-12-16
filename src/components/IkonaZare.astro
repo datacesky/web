@@ -16,8 +16,7 @@ const { id, cesta, velikost = 40, tmava = false } = Astro.props;
 </span>
 
 <style>
-  .iz { position: relative; flex-shrink: 0; display: grid; place-items: center; width: var(--v); height: var(--v); border-radius: calc(var(--v) * 0.32); background: var(--paper); color: var(--navy); box-shadow: 0 0 0 1px var(--line), 0 4px 10px -4px rgba(var(--stin-barva), 0.25); isolation: isolate; }
-  .iz::before { content: ''; position: absolute; inset: -55%; z-index: -1; border-radius: 50%; background: radial-gradient(circle, rgba(240, 136, 41, 0.34), rgba(240, 136, 41, 0) 62%); pointer-events: none; }
+  .iz { position: relative; flex-shrink: 0; display: grid; place-items: center; width: var(--v); height: var(--v); border-radius: var(--r-2); background: var(--paper); color: var(--navy); box-shadow: 0 0 0 1px var(--line); isolation: isolate; }
   .iz svg { width: 58%; height: 58%; }
-  .iz--tmava { background: var(--panel); color: var(--orange); box-shadow: 0 4px 12px -4px rgba(var(--stin-barva), 0.45); }
+  .iz--tmava { background: var(--panel); color: var(--orange); box-shadow: none; }
 </style>

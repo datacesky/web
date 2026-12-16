@@ -76,46 +76,43 @@ const zdrojeText = zdroje.length > 1 ? `${zdroje.slice(0, -1).join(', ')} a ${zd
     scroll-margin-top: 90px;
   }
   .sm__hlava { display: flex; flex-direction: column; gap: 1rem; position: sticky; top: calc(var(--hv, 64px) + 1.5rem); }
-  .sm__nadhlavi { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.7rem; font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
-  .sm__nadhlavi b { font-weight: 800; color: var(--orange-text); }
-  .sm__titulek { font-size: clamp(1.9rem, 3.4vw, 2.75rem); line-height: 1.06; letter-spacing: -0.035em; color: var(--navy); }
-  .sm__perex { font-size: clamp(1.02rem, 1.4vw, 1.12rem); line-height: 1.65; color: var(--text-2); text-wrap: pretty; max-width: 46ch; }
-  .sm__cely summary { display: inline-flex; align-items: center; gap: 0.35rem; padding-bottom: 0.15rem; font-size: 0.92rem; font-weight: 800; color: var(--navy); cursor: pointer; list-style: none; background: linear-gradient(var(--orange), var(--orange)) left bottom / 100% 2px no-repeat; }
+  .sm__nadhlavi { display: inline-flex; flex-wrap: wrap; align-items: baseline; gap: 0.35rem 0.7rem; font-size: var(--t-7); font-weight: 700; color: var(--muted); }
+  .sm__nadhlavi b { font-weight: 700; color: var(--navy); }
+  .sm__titulek { font-size: var(--t-2); line-height: 1.06; color: var(--navy); }
+  .sm__perex { font-size: var(--t-4); line-height: 1.65; color: var(--text-2); text-wrap: pretty; max-width: 46ch; }
+  .sm__cely summary { display: inline-flex; align-items: center; gap: 0.35rem; padding-bottom: 0.15rem; font-size: var(--t-6); font-weight: 700; color: var(--navy); cursor: pointer; list-style: none; background: linear-gradient(currentColor, currentColor) left bottom / 100% 2px no-repeat; }
   .sm__cely summary::-webkit-details-marker { display: none; }
   .sm__cely summary::after { content: '↓'; transition: transform 0.25s var(--ease-out); }
   .sm__cely[open] summary::after { transform: rotate(180deg); }
-  .sm__odstavce { display: flex; flex-direction: column; gap: 0.7rem; margin-top: 0.9rem; max-height: 46vh; overflow-y: auto; padding-right: 0.5rem; font-size: 0.95rem; line-height: 1.7; color: var(--text-2); text-wrap: pretty; }
-  .sm__pozn { font-size: 0.78rem; font-weight: 600; line-height: 1.5; color: var(--muted); max-width: 52ch; }
+  .sm__odstavce { display: flex; flex-direction: column; gap: 0.7rem; margin-top: 0.9rem; max-height: 46vh; overflow-y: auto; padding-right: 0.5rem; font-size: var(--t-5); line-height: 1.7; color: var(--text-2); text-wrap: pretty; }
+  .sm__pozn { font-size: var(--t-7); font-weight: 600; line-height: 1.5; color: var(--muted); max-width: 52ch; }
 
   .sm__panel { display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; }
   /* osm oblastí jako přepínač: číslo hned vidět, vybraná oblast se podloží plochou */
   .sm__taby { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.35rem; }
   .st {
     position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 0.2rem; min-width: 0; padding: 0.85rem 0.8rem 0.75rem;
-    border: 0; border-radius: 18px; background: none; color: var(--navy); font-family: inherit; text-align: left; cursor: pointer;
+    border: 0; border-radius: var(--r-2); background: none; color: var(--navy); font-family: inherit; text-align: left; cursor: pointer;
     transition: background-color 0.25s ease, box-shadow 0.25s ease;
   }
-  .st::before { content: ''; position: absolute; left: 0.8rem; top: 0; width: 22px; height: 3px; border-radius: 0 0 3px 3px; background: var(--line-2); transition: width 0.35s var(--ease-out); }
-  .st--dobre::before { background: var(--navy); }
-  .st--spatne::before { background: var(--valka); }
-  .st__tema { font-size: 0.7rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
-  .st__cislo { font-size: clamp(1.25rem, 1.9vw, 1.6rem); font-weight: 900; line-height: 1.1; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .st .stav { font-size: 0.66rem; white-space: normal; text-align: left; }
-  .st[aria-selected='true'] { background: var(--plocha); box-shadow: var(--stin-mekky); }
-  .st[aria-selected='true']::before { width: calc(100% - 1.6rem); }
+  .st__tema { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
+  .st__cislo { font-family: var(--f-titulky); font-size: var(--t-3); font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .st .stav { font-size: var(--t-7); white-space: normal; text-align: left; }
+  .st[aria-selected='true'] { background: var(--plocha); box-shadow: inset 0 0 0 1px var(--line); }
   .st[aria-selected='true'] .st__tema { color: var(--navy); }
   @media (hover: hover) and (pointer: fine) { .st[aria-selected='false']:hover { background: var(--hover); } }
   .st:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
 
-  .sd { display: flex; flex-direction: column; gap: 0.95rem; padding: clamp(1.2rem, 2.4vw, 1.75rem); border-radius: var(--radius-velky); background: var(--plocha); box-shadow: var(--stin-mekky); animation: sd-vyjed 0.4s var(--ease-out); }
+  /* detail vybrané oblasti: přímo na krémové, bez karty (nedá se na něj kliknout) */
+  .sd { display: flex; flex-direction: column; gap: 0.95rem; padding-block: var(--m-4); animation: sd-vyjed 0.3s var(--ease-out); }
   @keyframes sd-vyjed { from { opacity: 0; transform: translateY(8px); } }
   .sd__hlava { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0.4rem 1.5rem; }
-  .sd__cislo { display: flex; align-items: baseline; gap: 0.45rem; font-size: clamp(2.4rem, 4.2vw, 3.3rem); font-weight: 900; line-height: 1; letter-spacing: -0.04em; color: var(--navy); font-variant-numeric: tabular-nums; }
-  .sd__cislo small { font-size: 0.86rem; font-weight: 800; letter-spacing: 0; color: var(--muted); }
-  .sd__veta { flex: 1 1 18rem; font-size: 1.02rem; font-weight: 700; line-height: 1.45; color: var(--navy); text-wrap: pretty; }
+  .sd__cislo { display: flex; align-items: baseline; gap: 0.45rem; font-family: var(--f-titulky); font-size: var(--t-2); font-weight: 900; line-height: 1; color: var(--navy); font-variant-numeric: tabular-nums; }
+  .sd__cislo small { font-size: var(--t-6); font-weight: 700; color: var(--muted); }
+  .sd__veta { flex: 1 1 18rem; font-size: var(--t-5); font-weight: 700; line-height: 1.45; color: var(--navy); text-wrap: pretty; }
   .sd__graf { padding-block: 0.2rem; }
-  .sd__text { font-size: 0.92rem; line-height: 1.65; color: var(--text-2); text-wrap: pretty; max-width: 70ch; }
-  .sd__pata { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: 0.8rem; font-weight: 700; }
+  .sd__text { font-size: var(--t-6); line-height: 1.65; color: var(--text-2); text-wrap: pretty; max-width: 70ch; }
+  .sd__pata { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.5rem 1rem; font-size: var(--t-7); font-weight: 700; }
   .sd__zdroj { color: var(--muted); text-decoration: none; }
   .sd__zdroj:hover { color: var(--navy); text-decoration: underline; }
 
@@ -127,7 +124,7 @@ const zdrojeText = zdroje.length > 1 ? `${zdroje.slice(0, -1).join(', ')} a ${zd
     .sm__taby::-webkit-scrollbar { display: none; }
     .st { flex: 0 0 auto; min-width: 9.5rem; scroll-snap-align: start; }
   }
-  @media (prefers-reduced-motion: reduce) { .sd { animation: none; } .st::before { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .sd { animation: none; } }
 </style>
 
 <script>

@@ -154,7 +154,7 @@ import { logo } from '../lib/loga';
   .ig__lista { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; justify-content: space-between; }
   /* Graf | Tabulka: segmentový přepínač z global.css, jen větší a na krémovém podkladu */
   .ig__prepinac { gap: 4px; padding: 4px; background: var(--cream); box-shadow: none; }
-  .ig__prepinac button { min-height: 44px; padding: 0 1.3rem; font-size: 0.95rem; }
+  .ig__prepinac button { min-height: 44px; padding: 0 1.3rem; font-size: var(--t-5); }
 
   .ig__graf { display: flex; flex-direction: column; gap: 1.25rem; }
   .ig__radky { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.3rem; }
@@ -167,7 +167,7 @@ import { logo } from '../lib/loga';
     min-height: 38px;
     padding: 0.25rem 0.75rem;
     border: 0;
-    border-radius: 12px;
+    border-radius: var(--r-1);
     background: transparent;
     color: var(--navy);
     font-family: inherit;
@@ -180,27 +180,27 @@ import { logo } from '../lib/loga';
   .ig__radek:active { background: color-mix(in srgb, var(--navy) 8%, transparent); }
   .ig__radek[aria-pressed='true'] { background: var(--cream); }
   .ig--vyber .ig__radek[aria-pressed='false'] { opacity: 0.38; }
-  .ig__jmeno { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; text-align: right; font-weight: 700; font-size: 0.98rem; }
-  .ig__logo { width: auto; height: 26px; max-width: 58px; object-fit: contain; padding: 3px 5px; border-radius: 7px; background: #FFFFFF; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.1); }
+  .ig__jmeno { display: flex; align-items: center; justify-content: flex-end; gap: 0.5rem; text-align: right; font-weight: 700; font-size: var(--t-5); }
+  .ig__logo { width: auto; height: 26px; max-width: 58px; object-fit: contain; padding: 3px 5px; border-radius: var(--r-1); background: #FFFFFF; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.1); }
   .ig__logo--tmave { background: #1B2A4A; }
   @media (max-width: 560px) { .ig__logo { height: 22px; max-width: 42px; } }
   .ig__draha { display: block; }
-  .ig__pruh { display: block; height: 28px; border-radius: 999px; min-width: 6px; }
-  .ig__hodnota { font-weight: 800; font-size: 1.02rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .ig__pruh { display: block; height: 28px; border-radius: var(--r-3); min-width: 6px; }
+  .ig__hodnota { font-weight: 700; font-size: var(--t-5); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
-  .ig__panel { background: var(--panel); color: var(--na-panelu); border-radius: 16px; padding: 1.25rem 1.5rem; }
+  .ig__panel { background: var(--panel); color: var(--na-panelu); border-radius: var(--r-2); padding: 1.25rem 1.5rem; }
   .ig__souhrn, .ig__vyber { display: flex; flex-wrap: wrap; gap: 0.75rem 2rem; align-items: center; justify-content: space-between; }
-  .ig__maly { display: block; font-size: 0.85rem; font-weight: 700; color: var(--na-panelu-2); }
-  .ig__velky { font-size: clamp(1.3rem, 3vw, 1.65rem); font-weight: 900; color: var(--orange); white-space: nowrap; }
-  .ig__jmeno-vyber { display: block; font-size: 1.4rem; font-weight: 900; line-height: 1.25; }
-  .ig__napoveda { font-size: 0.92rem; font-weight: 600; color: var(--na-panelu-2); }
-  .ig__detaily { display: flex; flex-direction: column; gap: 0.15rem; font-size: 0.9rem; font-weight: 600; color: var(--na-panelu-2); }
+  .ig__maly { display: block; font-size: var(--t-7); font-weight: 700; color: var(--na-panelu-2); }
+  .ig__velky { font-family: var(--f-titulky); font-size: var(--t-3); font-weight: 900; color: var(--orange); white-space: nowrap; }
+  .ig__jmeno-vyber { display: block; font-family: var(--f-titulky); font-size: var(--t-3); font-weight: 900; line-height: 1.25; }
+  .ig__napoveda { font-size: var(--t-6); font-weight: 600; color: var(--na-panelu-2); }
+  .ig__detaily { display: flex; flex-direction: column; gap: 0.15rem; font-size: var(--t-6); font-weight: 600; color: var(--na-panelu-2); }
 
   @media (max-width: 560px) {
     .ig__radek { grid-template-columns: 78px minmax(0, 1fr) var(--sirka-hodnot); gap: 0.6rem; padding-inline: 0.4rem; }
-    .ig__jmeno { font-size: 0.85rem; }
+    .ig__jmeno { font-size: var(--t-7); }
     .ig__pruh { height: 20px; }
-    .ig__hodnota { font-size: 0.9rem; }
+    .ig__hodnota { font-size: var(--t-6); }
   }
   @media (prefers-reduced-motion: reduce) { .ig__radek { transition: none; } }
 

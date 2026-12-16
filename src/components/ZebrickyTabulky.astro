@@ -113,7 +113,7 @@ const ld = tabulky.map((tb) => ({
   .zt { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: clamp(1rem, 2vw, 1.5rem); }
   .zt__karta {
     display: flex; flex-direction: column; gap: 0.9rem; min-width: 0; padding: clamp(1.1rem, 2.2vw, 1.6rem);
-    border-radius: 24px; background: var(--paper); box-shadow: 0 1px 0 var(--line-jemna), 0 18px 40px -30px rgba(var(--stin-barva), 0.45);
+    border-radius: var(--r-2); background: var(--paper); box-shadow: 0 1px 0 var(--line-jemna), 0 18px 40px -30px rgba(var(--stin-barva), 0.45);
   }
   .zt__karta--l { grid-column: span 7; }
   .zt__karta--m { grid-column: span 5; }
@@ -122,34 +122,34 @@ const ld = tabulky.map((tb) => ({
   @media (max-width: 700px) { .zt__karta--s { grid-column: span 12; } }
 
   .zt__hlava { display: flex; flex-direction: column; gap: 0.25rem; }
-  .zt__hlava h3 { margin: 0; font-size: 1.15rem; font-weight: 900; letter-spacing: -0.02em; line-height: 1.2; }
-  .zt__karta--l .zt__hlava h3 { font-size: clamp(1.35rem, 2.2vw, 1.75rem); }
+  .zt__hlava h3 { margin: 0; font-size: var(--t-4); font-weight: 800; line-height: 1.2; }
+  .zt__karta--l .zt__hlava h3 { font-size: var(--t-3); }
   .zt__hlava h3 a { color: var(--navy); text-decoration: none; }
   @media (hover: hover) and (pointer: fine) { .zt__hlava h3 a:hover { color: var(--orange-text); } }
-  .zt__popis { margin: 0; color: var(--muted); font-size: 0.85rem; line-height: 1.45; }
+  .zt__popis { margin: 0; color: var(--muted); font-size: var(--t-7); line-height: 1.45; }
 
   .zt__tabulka { width: 100%; table-layout: fixed; border-collapse: collapse; font-variant-numeric: tabular-nums; }
   .zt__c-nazev { overflow: hidden; }
-  .zt__tabulka thead th { padding: 0 0.4rem 0.45rem; color: var(--slate); font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; text-align: left; border-bottom: 1px solid var(--line-jemna); }
+  .zt__tabulka thead th { padding: 0 0.4rem 0.45rem; color: var(--slate); font-size: var(--t-7); font-weight: 700; text-align: left; border-bottom: 1px solid var(--line-jemna); }
   .zt__tabulka td { padding: 0.42rem 0.4rem; vertical-align: middle; border-bottom: 1px solid var(--line-jemna); }
   .zt__tabulka tbody tr:last-child td { border-bottom: 0; }
   @media (hover: hover) and (pointer: fine) { .zt__tabulka tbody tr:hover td { background: var(--plocha-2); } }
-  .zt__c-poradi { width: 2.6rem; color: var(--slate); font-weight: 800; font-size: 0.85rem; text-align: right !important; padding-right: 0.6rem !important; }
+  .zt__c-poradi { width: 2.6rem; color: var(--slate); font-weight: 700; font-size: var(--t-7); text-align: right !important; padding-right: 0.6rem !important; }
   .zt__c-hodnota { width: 34%; text-align: right !important; }
   @media (max-width: 480px) { .zt__c-hodnota { width: 30%; } .zt__karta { padding: 1rem 0.85rem; } }
   .zt__karta--s .zt__c-hodnota { width: 33%; }
   .zt__kdo { display: flex; align-items: center; gap: 0.6rem; min-width: 0; }
   .zt__jmeno { display: flex; flex-direction: column; min-width: 0; }
-  .zt__jmeno strong { font-size: 0.92rem; font-weight: 700; color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .zt__jmeno small { color: var(--muted); font-size: 0.74rem; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .zt__vlajka { width: 26px; height: 18px; border-radius: 3px; object-fit: cover; box-shadow: 0 0 0 1px var(--line); flex-shrink: 0; }
-  .zt__logo { display: grid; place-items: center; width: 52px; height: 28px; padding: 3px 5px; border-radius: 7px; background: #fff; box-shadow: 0 0 0 1px var(--line-jemna); flex-shrink: 0; }
+  .zt__jmeno strong { font-size: var(--t-6); font-weight: 700; color: var(--navy); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zt__jmeno small { color: var(--muted); font-size: var(--t-7); font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .zt__vlajka { width: 26px; height: 18px; border-radius: 0; object-fit: cover; box-shadow: 0 0 0 1px var(--line); flex-shrink: 0; }
+  .zt__logo { display: grid; place-items: center; width: 52px; height: 28px; padding: 3px 5px; border-radius: var(--r-1); background: #fff; box-shadow: 0 0 0 1px var(--line-jemna); flex-shrink: 0; }
   .zt__logo--tmave { background: #1B2A4A; }
   .zt__logo img { display: block; width: 100%; height: 100%; object-fit: contain; }
-  .zt__inicialy { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; flex-shrink: 0; background: color-mix(in srgb, var(--barva) 16%, var(--paper)); color: var(--navy); font-size: 0.78rem; font-weight: 900; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--barva) 55%, transparent); }
-  .zt__hodnota { display: block; font-weight: 800; color: var(--navy); font-size: 0.92rem; }
-  .zt__draha { display: block; height: 5px; margin-top: 0.3rem; border-radius: 999px; background: var(--draha); overflow: hidden; }
-  .zt__pruh { display: block; height: 100%; min-width: 4px; border-radius: 999px; background: var(--navy); }
+  .zt__inicialy { display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-3); flex-shrink: 0; background: color-mix(in srgb, var(--barva) 16%, var(--paper)); color: var(--navy); font-size: var(--t-7); font-weight: 800; box-shadow: inset 0 0 0 2px color-mix(in srgb, var(--barva) 55%, transparent); }
+  .zt__hodnota { display: block; font-weight: 700; color: var(--navy); font-size: var(--t-6); }
+  .zt__draha { display: block; height: 5px; margin-top: 0.3rem; border-radius: var(--r-3); background: var(--draha); overflow: hidden; }
+  .zt__pruh { display: block; height: 100%; min-width: 4px; border-radius: var(--r-3); background: var(--navy); }
   .zt__radek--prvni .zt__c-poradi, .zt__radek--prvni .zt__hodnota { color: var(--orange-text); }
   .zt__radek--prvni .zt__pruh, .zt__radek--cz .zt__pruh { background: var(--orange); }
   .zt__radek--cz td { background: color-mix(in srgb, var(--orange) 9%, transparent); }
@@ -158,14 +158,14 @@ const ld = tabulky.map((tb) => ({
 
   /* velká tabulka: větší písmo, silnější pruhy */
   .zt__karta--l .zt__tabulka td { padding-block: 0.55rem; }
-  .zt__karta--l .zt__c-poradi { font-size: 1.05rem; font-weight: 900; }
-  .zt__karta--l .zt__jmeno strong { font-size: 1.02rem; }
-  .zt__karta--l .zt__hodnota { font-size: 1.05rem; font-weight: 900; }
+  .zt__karta--l .zt__c-poradi { font-size: var(--t-4); font-weight: 800; }
+  .zt__karta--l .zt__jmeno strong { font-size: var(--t-5); }
+  .zt__karta--l .zt__hodnota { font-size: var(--t-4); font-weight: 800; }
   .zt__karta--l .zt__draha { height: 8px; }
 
   .zt__pata { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.4rem 1rem; margin-top: auto; padding-top: 0.2rem; }
-  .zt__pata .drobne { color: var(--slate); font-size: 0.74rem; }
-  .zt__dal { font-size: 0.85rem; font-weight: 800; color: var(--orange-text); text-decoration: none; white-space: nowrap; }
+  .zt__pata .drobne { color: var(--slate); font-size: var(--t-7); }
+  .zt__dal { font-size: var(--t-7); font-weight: 700; color: var(--orange-text); text-decoration: none; white-space: nowrap; }
   @media (hover: hover) and (pointer: fine) { .zt__dal:hover { text-decoration: underline; } }
   .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 </style>

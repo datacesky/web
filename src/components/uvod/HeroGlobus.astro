@@ -59,7 +59,6 @@ const [px, py] = proj(PRAHA)!;
     <path d={sit} fill="none" style="stroke: var(--sit-globusu);" stroke-width="0.7" />
     {pole.map((p: any) => <path d={p.d} style={`fill: ${p.fill}; stroke: var(--obrys);`} stroke-width={p.cz ? 1 : 0.5} stroke-linejoin="round" />)}
     {oblouky.map((d, i) => <path class="hg__oblouk" d={d} style={`--i: ${i};`} />)}
-    <circle class="hg__puls" cx={px} cy={py} r="7" />
     <circle cx={px} cy={py} r="4.5" style="fill: var(--orange); stroke: var(--obrys);" stroke-width="1.6" />
     <path d={sfera} fill="url(#hg-lesk)" />
     <path d={sfera} fill="none" style="stroke: color-mix(in srgb, var(--navy) 18%, transparent);" />
@@ -69,12 +68,9 @@ const [px, py] = proj(PRAHA)!;
 <style>
   .hg { width: 100%; height: auto; display: block; overflow: visible; }
   .hg__oblouk { fill: none; stroke: var(--orange); stroke-width: 2; stroke-linecap: round; stroke-dasharray: 600; stroke-dashoffset: 600; animation: hg-car 2.4s cubic-bezier(0.22, 0.8, 0.24, 1) forwards; animation-delay: calc(0.6s + var(--i) * 0.25s); }
-  /* Jeden orchestrovaný moment: oblouky se vykreslí a Praha třikrát zapulzuje, pak je klid */
-  .hg__puls { fill: var(--orange); opacity: 0; transform-box: fill-box; transform-origin: center; animation: hg-puls 2.4s ease-out 1.2s 3; }
+  /* Jeden orchestrovaný moment: oblouky se vykreslí, pak je klid */
   @keyframes hg-car { to { stroke-dashoffset: 0; } }
-  @keyframes hg-puls { from { transform: scale(1); opacity: 0.5; } to { transform: scale(3.4); opacity: 0; } }
   @media (prefers-reduced-motion: reduce) {
-    .hg__puls { animation: none; }
     .hg__oblouk { animation: none; stroke-dashoffset: 0; }
   }
 </style>

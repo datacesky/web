@@ -50,16 +50,12 @@ const VRSTVY = {
     position: relative; isolation: isolate; overflow: hidden; aspect-ratio: 16 / 10; background: var(--plocha-2);
   }
   .nn--siroky { aspect-ratio: 3 / 1; }
-  /* záře za ilustrací a vrstevnice */
-  .nn::before {
-    content: ''; position: absolute; z-index: 1; left: var(--il-x, 50%); top: 54%; width: 78%; aspect-ratio: 1; translate: -50% -50%; pointer-events: none;
-    background: radial-gradient(circle, rgba(240, 136, 41, 0.3), rgba(240, 136, 41, 0) 58%);
-  }
+  /* vrstevnice za ilustrací (bez záře) */
   .nn::after {
     content: ''; position: absolute; z-index: 0; inset: 0; pointer-events: none;
     background: url('/vrstevnice.svg') center / cover no-repeat; opacity: calc(0.32 * var(--vrstevnice-sila));
   }
-  .nn--foto::before, .nn--foto::after { display: none; }
+  .nn--foto::after { display: none; }
   .nn__foto { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
   :global([data-tema='tmavy']) .nn__foto { filter: brightness(0.9); }
 

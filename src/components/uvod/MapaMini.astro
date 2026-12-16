@@ -62,7 +62,7 @@ const data = JSON.stringify({ vrstvy: ciselne, kraje: Object.fromEntries(geo.kra
   @media (hover: hover) and (pointer: fine) { .mm__kraj:hover { opacity: 0.8; } }
   .mm__strana { display: flex; flex-direction: column; justify-content: center; gap: 0.75rem; padding-left: clamp(0rem, 2.5vw, 2rem); }
   .mm__poradi { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.35rem; }
-  .mm__vse { display: none; align-self: flex-start; padding: 0 0 0.15rem; border: 0; background: linear-gradient(var(--orange), var(--orange)) left bottom / 100% 2px no-repeat; color: var(--navy); font-family: inherit; font-size: 0.88rem; font-weight: 800; cursor: pointer; }
+  .mm__vse { display: none; align-self: flex-start; padding: 0 0 0.15rem; border: 0; background: linear-gradient(currentColor, currentColor) left bottom / 100% 2px no-repeat; color: var(--navy); font-family: inherit; font-size: var(--t-6); font-weight: 700; cursor: pointer; }
   /* telefon: místo 14 řádků jen první a poslední tři, celé pořadí po ťuknutí */
   @media (max-width: 880px) {
     .mm__strana { padding-left: 0; }
@@ -70,19 +70,19 @@ const data = JSON.stringify({ vrstvy: ciselne, kraje: Object.fromEntries(geo.kra
     .mm__poradi:not(.je-cele) :global(li:nth-child(n + 4):nth-last-child(n + 4):not(.je-vybrany)) { display: none; }
     /* mezera mezi první a poslední trojicí: tři tečky místo čáry */
     .mm__poradi:not(.je-cele) :global(li:nth-last-child(3)) { position: relative; margin-top: 1.5rem; }
-    .mm__poradi:not(.je-cele) :global(li:nth-last-child(3))::before { content: '···'; position: absolute; left: 1.9rem; top: -1.45rem; font-size: 1.1rem; font-weight: 900; letter-spacing: 0.2em; color: var(--line-2); }
+    .mm__poradi:not(.je-cele) :global(li:nth-last-child(3))::before { content: '···'; position: absolute; left: 1.9rem; top: -1.45rem; font-size: var(--t-4); font-weight: 800; color: var(--line-2); }
   }
   /* kraj, na který ukážeš na mapě nebo v pořadí: zvýrazní se na obou místech */
   .mm.je-vyber .mm__kraj:not(.je-vybrany) { opacity: 0.35; }
   :global(.mm__poradi li) { cursor: default; transition: opacity 0.2s ease; }
   .mm.je-vyber :global(.mm__poradi li:not(.je-vybrany)) { opacity: 0.5; }
   :global(.mm__poradi li.je-vybrany .j), :global(.mm__poradi li.je-vybrany .h) { color: var(--orange-text); }
-  :global(.mm__poradi li) { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; font-size: 0.8rem; font-weight: 700; }
-  :global(.mm__poradi .p) { color: var(--muted); font-size: 0.74rem; text-align: right; }
+  :global(.mm__poradi li) { display: grid; grid-template-columns: 1.4rem minmax(0, 1fr) auto; gap: 0.5rem; align-items: center; font-size: var(--t-7); font-weight: 700; }
+  :global(.mm__poradi .p) { color: var(--muted); font-size: var(--t-7); text-align: right; }
   :global(.mm__poradi .s) { display: flex; flex-direction: column; gap: 0.18rem; min-width: 0; }
   :global(.mm__poradi .j) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
-  :global(.mm__poradi .d) { display: block; height: 7px; border-radius: 999px; background: var(--draha); overflow: hidden; }
-  :global(.mm__poradi .b) { display: block; height: 100%; border-radius: 999px; box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--navy) 22%, transparent); transition: width 0.9s cubic-bezier(0.22, 0.8, 0.24, 1), background 0.8s ease; }
+  :global(.mm__poradi .d) { display: block; height: 7px; border-radius: var(--r-3); background: var(--draha); overflow: hidden; }
+  :global(.mm__poradi .b) { display: block; height: 100%; border-radius: var(--r-3); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--navy) 22%, transparent); transition: width 0.9s cubic-bezier(0.22, 0.8, 0.24, 1), background 0.8s ease; }
   :global(.mm__poradi .h) { font-variant-numeric: tabular-nums; font-weight: 800; white-space: nowrap; }
   @media (prefers-reduced-motion: reduce) { .mm__kraj, :global(.mm__poradi .b) { transition: none; } }
 </style>

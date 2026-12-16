@@ -1,10 +1,8 @@
 ---
-import '@fontsource/montserrat/300.css';
-import '@fontsource/montserrat/500.css';
-import '@fontsource/montserrat/600.css';
-import '@fontsource/montserrat/700.css';
+// Písmo (DESIGN.md): Montserrat jen na titulky a velká čísla (řezy 800 a 900), Archivo na text, čísla a tabulky
 import '@fontsource/montserrat/800.css';
 import '@fontsource/montserrat/900.css';
+import '@fontsource-variable/archivo/wght.css';
 import '../styles/global.css';
 import { web } from '../data/web';
 import { hlasovaniZapnute } from '../data/hlasovani';
@@ -342,11 +340,22 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
           const cesky = jazyky.includes('cs') || jazyky.includes('sk');
           const en = document.documentElement.lang === 'en';
           // na české stránce nabídne angličtinu, když prohlížeč česky ani slovensky neumí; na anglické naopak
-          if (!videno && !ulozeny && (en ? cesky : !cesky)) setTimeout(() => { nabidka.hidden = false; requestAnimationFrame(() => nabidka.classList.add('je-videt')); }, 1200);
+          // Když je nabídka vidět, zabere dole místo (--nabidka-misto): spodní lišty a navigace kapitol na úvodu se nad ni zvednou
+          // a nic pod ní nezůstane schované. Po zavření se místo zase uvolní.
+          const koren = document.documentElement;
+          const zaber = () => koren.style.setProperty('--nabidka-misto', `${Math.ceil(nabidka.getBoundingClientRect().height) + 28}px`);
+          if (!videno && !ulozeny && (en ? cesky : !cesky)) setTimeout(() => {
+            nabidka.hidden = false;
+            zaber();
+            koren.classList.add('ma-nabidku');
+            addEventListener('resize', zaber);
+            requestAnimationFrame(() => nabidka.classList.add('je-videt'));
+          }, 1200);
           nabidka.querySelector('[data-jazyk-zavrit]')?.addEventListener('click', () => {
             try { localStorage.setItem('jazyk-nabidka', '1'); } catch {}
             nabidka.classList.remove('je-videt');
-            setTimeout(() => (nabidka.hidden = true), 250);
+            removeEventListener('resize', zaber);
+            setTimeout(() => { nabidka.hidden = true; koren.classList.remove('ma-nabidku'); koren.style.removeProperty('--nabidka-misto'); }, 250);
           });
         }
       }

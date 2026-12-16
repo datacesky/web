@@ -1,3 +1,8 @@
+## Vzhled webu
+
+**Před každou vizuální změnou si přečti [DESIGN.md](DESIGN.md).** Pro koho web je a co musí platit vždy: [PRODUCT.md](PRODUCT.md).
+Tokeny (písmo, velikosti, mezery, zaoblení, stín) jsou nahoře v `src/styles/global.css`. Před pushem spusť `bash skripty/kontrola-designu.sh`: čísla nesmí růst.
+
 ## Development
 
 When starting the dev server, use background mode:

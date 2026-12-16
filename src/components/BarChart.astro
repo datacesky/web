@@ -48,21 +48,21 @@ const kategorie = [...new Set(polozky.map((p) => p.kategorie).filter(Boolean))] 
   .sg__radek { display: grid; align-items: center; }
   .sg__jmeno { text-align: right; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
   .sg__radek--cesko .sg__jmeno, .sg__radek--cesko .sg__hodnota { color: var(--orange-text); font-weight: 900; }
-  .sg__draha { display: block; background: var(--draha); border-radius: 999px; }
-  .sg__pruh { display: block; border-radius: 999px; min-width: 6px; height: 100%; transform-origin: left center; }
+  .sg__draha { display: block; background: var(--draha); border-radius: var(--r-3); }
+  .sg__pruh { display: block; border-radius: var(--r-3); min-width: 6px; height: 100%; transform-origin: left center; }
   .sg__hodnota { font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
 
   .sg--stredni .sg__radky { gap: 0.75rem; }
   .sg--stredni .sg__radek { grid-template-columns: minmax(70px, 125px) minmax(0, 1fr) var(--sirka-hodnot); gap: 0.8rem; }
-  .sg--stredni .sg__jmeno { font-size: 0.95rem; line-height: 1.5; }
+  .sg--stredni .sg__jmeno { font-size: var(--t-5); line-height: 1.5; }
   .sg--stredni .sg__draha { height: 24px; }
-  .sg--stredni .sg__hodnota { font-size: 1rem; }
+  .sg--stredni .sg__hodnota { font-size: var(--t-5); }
 
   .sg--mala .sg__radky { gap: 0.55rem; }
   .sg--mala .sg__radek { grid-template-columns: 84px minmax(0, 1fr) var(--sirka-hodnot); gap: 0.55rem; }
-  .sg--mala .sg__jmeno { font-size: 0.78rem; line-height: 1.45; }
+  .sg--mala .sg__jmeno { font-size: var(--t-7); line-height: 1.45; }
   .sg--mala .sg__draha { height: 13px; }
-  .sg--mala .sg__hodnota { font-size: 0.78rem; }
+  .sg--mala .sg__hodnota { font-size: var(--t-7); }
 
   /* Pruhy pomalu vyrostou, až graf vjede do obrazu. Rostou ořezem, ne roztažením,
      takže zaoblený konec zůstává po celou dobu kulatý. */

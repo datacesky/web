@@ -39,7 +39,7 @@ const temata = [VSE, ...new Set(grafy.map((g) => g.data.tema))];
   </ul>
 
   <div class="karta archiv__prazdno" data-prazdno hidden>
-    <p style="font-weight: 800; font-size: 1.15rem;">{t('Žádný graf neodpovídá hledání.', 'No chart matches your search.')}</p>
+    <p style="font-weight: 800; font-size: var(--t-4);">{t('Žádný graf neodpovídá hledání.', 'No chart matches your search.')}</p>
     <p class="drobne">{t('Zkus jiné slovo, nebo zruš filtr tématu.', 'Try another word or clear the topic filter.')}</p>
     <button class="tlacitko tlacitko--plny" type="button" data-zrusit>{t('Zrušit filtr a hledání', 'Clear filter and search')}</button>
   </div>
@@ -54,7 +54,7 @@ const temata = [VSE, ...new Set(grafy.map((g) => g.data.tema))];
   .archiv__radek { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: -0.5rem; }
   .archiv__sipky { display: none; gap: 0.4rem; }
   @media (hover: hover) and (pointer: fine) { .archiv__sipky { display: flex; } }
-  .archiv__sipka { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--plocha); box-shadow: var(--stin-mekky); color: var(--navy); cursor: pointer; transition: background-color 0.2s ease, opacity 0.2s ease; }
+  .archiv__sipka { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: var(--r-3); background: var(--plocha); box-shadow: var(--stin-mekky); color: var(--navy); cursor: pointer; transition: background-color 0.2s ease, opacity 0.2s ease; }
   .archiv__sipka:hover:not(:disabled) { background: var(--navy); color: var(--cream); }
   .archiv__sipka:disabled { opacity: 0.35; cursor: default; }
   .archiv__seznam {
