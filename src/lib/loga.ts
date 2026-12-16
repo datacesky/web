@@ -26,3 +26,15 @@ export function logo(nazev: string): { src: string; tmave: boolean; pomer: numbe
   }
   return null;
 }
+
+// Opticky stejně velká loga v pevném rámečku (šířka × výška): široké logo by jinak vyšlo tenké a vysoké malé.
+// Každé logo dostane zhruba stejnou plochu (plnost = podíl plochy rámečku), ale nikdy nepřeteče rámeček.
+// Loga v public/loga jsou oříznutá bez prázdných okrajů, takže poměr stran odpovídá kresbě.
+export function rozmerLoga(pomer: number, sirka: number, vyska: number, plnost = 0.55): { w: number; h: number } {
+  const plocha = sirka * vyska * plnost;
+  let h = Math.sqrt(plocha / pomer);
+  let w = h * pomer;
+  if (w > sirka) { w = sirka; h = w / pomer; }
+  if (h > vyska) { h = vyska; w = h * pomer; }
+  return { w: Math.round(w), h: Math.round(h) };
+}

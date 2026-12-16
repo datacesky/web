@@ -2,9 +2,10 @@
 // Žebříček ve 3D místo pruhového grafu: věže z mincí (nejbohatší lidé) nebo budovy s patry (největší firmy).
 // Výška odpovídá hodnotě (1 mince / 1 patro = 10 jednotek). Model se načte, až se sekce přiblíží obrazovce;
 // bez WebGL zůstane panel s detailem a číslovaný seznam, takže stránka funguje i bez 3D.
-// Portréty: public/portrety/{nazev}.webp (viz src/lib/portrety.ts), jinak iniciály. Loga: public/loga/.
-import { logo } from '../lib/loga';
-import { portret, inicialy } from '../lib/portrety';
+// Portréty: public/portrety/{nazev}.webp (viz src/lib/portrety.ts), jinak jen jméno (bez koleček s iniciálami).
+// Loga: public/loga/, oříznutá a opticky vyrovnaná (rozmerLoga), aby byla všechna stejně velká.
+import { logo, rozmerLoga } from '../lib/loga';
+import { portret } from '../lib/portrety';
 import { SIDLA } from '../data/firmy';
 import { barvaKategorie, cislo } from '../lib/format';
 import { t, radova, jeEn } from '../lib/jazyk';
@@ -35,6 +36,9 @@ const coJe = rezim === 'mince' ? t('majetku', 'of the combined wealth') : t('tr�
 
 const radky = serazene.map((p, i) => {
   const lg = logo(p.klic);
+  // velikost loga v procentech rámečku 2 : 1, ať mají široká i vysoká loga podobnou plochu
+  const rl = lg ? rozmerLoga(lg.pomer, 100, 50, 0.62) : null;
+  const logoStyl = rl ? `width: ${rl.w}%; height: ${rl.h * 2}%;` : '';
   const foto = rezim === 'mince' ? portret(p.klic) : null;
   const sidlo = SIDLA[p.klic];
   const cele = p.cele ?? p.nazev;
@@ -47,7 +51,7 @@ const radky = serazene.map((p, i) => {
     i,
     poradi: i + 1,
     cele,
-    inic: inicialy(cele),
+    logoStyl,
     foto,
     logo: lg,
     mesto: sidlo ? mesto(sidlo[0]) : null,
@@ -84,12 +88,10 @@ const nazevSceny = rezim === 'mince'
       {radky.map((r) => (
         <button type="button" class:list={['z3s', { 'je-vybrana': r.i === 0 }]} data-z3-stitek={r.i} tabindex="-1" aria-hidden="true">
           {rezim === 'mince' ? (
-            <span class="z3s__foto" style={`--barva: ${r.barva};`}>
-              {r.foto ? <img src={r.foto.src} alt="" loading="lazy" /> : <span>{r.inic}</span>}
-            </span>
+            r.foto && <span class="z3s__foto" style={`--barva: ${r.barva};`}><img src={r.foto.src} alt="" loading="lazy" /></span>
           ) : (
             <span class:list={['z3s__logo', { 'z3s__logo--tmave': r.logo?.tmave }]}>
-              {r.logo ? <img src={r.logo.src} alt="" loading="lazy" /> : <span>{r.nazev}</span>}
+              {r.logo ? <img src={r.logo.src} alt="" loading="lazy" style={r.logoStyl} /> : <span>{r.nazev}</span>}
             </span>
           )}
           {rezim === 'mince' && <span class="z3s__jmeno">{r.nazev}</span>}
@@ -114,12 +116,10 @@ const nazevSceny = rezim === 'mince'
         <div class="z3i__hlava">
           <span class="z3i__poradi">{r.poradi}<span>.</span></span>
           {rezim === 'mince' ? (
-            <span class="z3i__foto" style={`--barva: ${r.barva};`}>
-              {r.foto ? <img src={r.foto.src} alt={r.cele} loading="lazy" /> : <span aria-hidden="true">{r.inic}</span>}
-            </span>
+            r.foto && <span class="z3i__foto" style={`--barva: ${r.barva};`}><img src={r.foto.src} alt={r.cele} loading="lazy" /></span>
           ) : (
             <span class:list={['z3i__logo', { 'z3i__logo--tmave': r.logo?.tmave }]}>
-              {r.logo ? <img src={r.logo.src} alt={r.nazev} loading="lazy" /> : <span>{r.nazev}</span>}
+              {r.logo ? <img src={r.logo.src} alt={r.nazev} loading="lazy" style={r.logoStyl} /> : <span>{r.nazev}</span>}
             </span>
           )}
         </div>
@@ -159,12 +159,12 @@ const nazevSceny = rezim === 'mince'
   <ol class="z3__seznam" aria-label={t('Pořadí', 'Ranking')}>
     {radky.map((r) => (
       <li>
-        <button type="button" class="z3r" data-z3-vyber={r.i} aria-pressed={r.i === 0 ? 'true' : 'false'} aria-label={t(`${r.poradi}. místo, ${r.cele}, ${sJ(r.hodnota)}`, `${radova(r.poradi)} place, ${r.cele}, ${sJ(r.hodnota)}`)}>
+        <button type="button" class:list={['z3r', { 'z3r--bez-obrazku': rezim === 'mince' && !r.foto }]} data-z3-vyber={r.i} aria-pressed={r.i === 0 ? 'true' : 'false'} aria-label={t(`${r.poradi}. místo, ${r.cele}, ${sJ(r.hodnota)}`, `${radova(r.poradi)} place, ${r.cele}, ${sJ(r.hodnota)}`)}>
           <span class="z3r__n">{r.poradi}</span>
           {rezim === 'mince' ? (
-            <span class="z3r__foto" style={`--barva: ${r.barva};`}>{r.foto ? <img src={r.foto.src} alt="" loading="lazy" /> : <span>{r.inic}</span>}</span>
+            r.foto && <span class="z3r__foto" style={`--barva: ${r.barva};`}><img src={r.foto.src} alt="" loading="lazy" /></span>
           ) : (
-            <span class:list={['z3r__logo', { 'z3r__logo--tmave': r.logo?.tmave }]}>{r.logo ? <img src={r.logo.src} alt="" loading="lazy" /> : null}</span>
+            <span class:list={['z3r__logo', { 'z3r__logo--tmave': r.logo?.tmave }]}>{r.logo ? <img src={r.logo.src} alt="" loading="lazy" style={r.logoStyl} /> : null}</span>
           )}
           <span class="z3r__text">
             <strong>{r.nazev}</strong>
@@ -276,7 +276,7 @@ const nazevSceny = rezim === 'mince'
   .z3__platno.je-tah { cursor: grabbing !important; }
   .z3__hlavicka { position: absolute; top: 0; left: 0; right: 0; z-index: 2; display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.5rem 1rem; pointer-events: none; }
   .z3__popis { font-size: var(--t-7); font-weight: 700; color: var(--muted); max-width: 44ch; }
-  .z3__meritko { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.3rem 0.7rem; border-radius: var(--r-3); background: var(--sklo); box-shadow: var(--stin-maly); font-size: var(--t-7); font-weight: 700; color: var(--navy); }
+  .z3__meritko { display: inline-flex; align-items: center; gap: 0.4rem; font-size: var(--t-7); font-weight: 700; color: var(--navy); }
 
   .z3__nacitani { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.6rem; font-size: var(--t-7); font-weight: 700; color: var(--muted); transition: opacity 0.4s ease; }
   .z3--pripraveno .z3__nacitani, .z3--bez-3d .z3__nacitani { opacity: 0; pointer-events: none; }
@@ -317,7 +317,7 @@ const nazevSceny = rezim === 'mince'
     transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
   }
   .z3s__logo--tmave { background: #1B2A4A; }
-  .z3s__logo img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  .z3s__logo img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
   .z3s__logo span { font-size: var(--t-7); font-weight: 800; color: #1B2A4A; white-space: nowrap; }
   .z3s.je-vybrana .z3s__foto, .z3s.je-vybrana .z3s__logo { transform: scale(1.22) translateY(-4px); }
   .z3s.je-vybrana .z3s__foto { box-shadow: 0 0 0 3px var(--paper), 0 0 0 6px var(--orange), 0 14px 26px -10px rgba(240, 136, 41, 0.7); }
@@ -359,9 +359,11 @@ const nazevSceny = rezim === 'mince'
     box-shadow: 0 0 0 4px var(--cream), 0 0 0 7px var(--orange), 0 22px 40px -22px rgba(var(--stin-barva), 0.7);
   }
   .z3i__foto img { width: 100%; height: 100%; object-fit: cover; }
-  .z3i__logo { display: grid; place-items: center; width: clamp(120px, 12vw, 150px); height: 64px; padding: 10px 14px; border-radius: var(--r-2); background: #FFFFFF; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.08), 0 22px 40px -24px rgba(27, 42, 74, 0.6); }
+  .z3i__logo { display: grid; place-items: center; width: clamp(120px, 12vw, 150px); height: 64px; padding: 6px 0; border-radius: var(--r-2); }
+  /* loga jsou průhledná, světlý podklad potřebují jen v tmavém režimu */
+  :global(html[data-tema='tmavy']) .z3i__logo { background: #F2EDE3; padding: 10px 14px; }
   .z3i__logo--tmave { background: #1B2A4A; }
-  .z3i__logo img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  .z3i__logo img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
   .z3i__logo { overflow: hidden; }
   .z3i__logo span { font-weight: 900; color: #1B2A4A; }
   .z3i__jmeno { font-size: var(--t-3); line-height: 1.08; text-wrap: balance; }
@@ -393,13 +395,14 @@ const nazevSceny = rezim === 'mince'
   .z3r:hover { background: var(--hover); }
   .z3r:active { transform: scale(0.98); }
   .z3r[aria-pressed='true'] { background: var(--plocha); box-shadow: var(--stin-maly); }
+  .z3r--bez-obrazku, .z3r.z3r--bez-obrazku { grid-template-columns: 1.4rem minmax(0, 1fr); }
   .z3r__n { font-size: var(--t-7); font-weight: 800; color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
   .z3r[aria-pressed='true'] .z3r__n { color: var(--orange-text); }
   .z3r__foto { width: 30px; height: 30px; border-radius: var(--r-3); display: grid; place-items: center; overflow: hidden; background: var(--panel); color: var(--na-panelu); font-size: var(--t-7); font-weight: 800; box-shadow: 0 0 0 2px var(--barva); }
   .z3r__foto img { width: 100%; height: 100%; object-fit: cover; filter: grayscale(1); }
   .z3r__logo { display: grid; place-items: center; width: 44px; height: 26px; padding: 3px 5px; border-radius: var(--r-1); background: #FFFFFF; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.1); }
   .z3r__logo--tmave { background: #1B2A4A; }
-  .z3r__logo img { width: 100%; height: 100%; min-height: 0; object-fit: contain; }
+  .z3r__logo img { max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
   .z3r__logo { overflow: hidden; }
   .z3r__text { display: flex; flex-direction: column; min-width: 0; line-height: 1.25; }
   .z3r__text strong { font-size: var(--t-6); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

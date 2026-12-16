@@ -1,48 +1,20 @@
 ---
 import Base from '../layouts/Base.astro';
-import ZebrickySveta from '../components/ZebrickySveta.astro';
-import ZebrickyTabulky from '../components/ZebrickyTabulky.astro';
-import { t, jeEn } from '../lib/jazyk';
+import Zebricky from '../components/Zebricky.astro';
+import { t } from '../lib/jazyk';
 ---
 
 <Base
   titul={t('Žebříčky: nejbohatší Češi, největší firmy a Česko ve světě | data.cesky', 'Rankings: richest Czechs, largest companies and Czechia in the world | data.cesky')}
   popis={t('Kde je Česko ve světových žebříčcích štěstí, bohatství, svobody tisku nebo korupce a kdo vede v žebříčcích z Česka. Každý žebříček má uvedený zdroj.', 'Where Czechia ranks in world rankings of happiness, wealth, press freedom or corruption, and who leads the rankings from Czechia. Every ranking states its source.')}
 >
-  <section class="obal zb-uvod">
-    <div class="zb-uvod__text">
-      <span class="nadhlavi">{t('Žebříčky', 'Rankings')}</span>
-      <h1>{t('Kde je Česko a\u00a0kdo vede', 'Where Czechia ranks and who leads')}</h1>
-    </div>
-    <p class="perex">{t('Česko ve světových žebříčcích a žebříčky z Česka. U každého je zdroj a rok dat.', 'Czechia in world rankings, and rankings from Czechia. Each one shows its source and the year of the data.')}</p>
-  </section>
-
-  <section class="obal sekce--mala" id="svet">
-    <ZebrickySveta>
-      <div class="nadpis">
-        <span class="nadhlavi">{t('Česko ve světě', 'Czechia in the world')}</span>
-        <h2>{t('Na kolikátém místě je Česko', 'Where does Czechia rank')}</h2>
-        <p class="drobne">{t('Vyber žebříček: kde je Česko, kdo vede a jak jsou na tom sousedé.', 'Pick a ranking: where Czechia is, who leads and how the neighbours compare.')}</p>
-      </div>
-    </ZebrickySveta>
-  </section>
-
-  <section class="obal sekce--mala" id="grafy">
-    <div class="nadpis-sekce">
-      <div class="nadpis">
-        <span class="nadhlavi">{t('Žebříčky z Česka', 'Rankings from Czechia')}</span>
-        <h2>{t('Boháči, firmy, obchody a turisté', 'The rich, companies, shops and tourists')}</h2>
-      </div>
-      <p class="drobne" style="max-width: 40ch;">{t('Nejdůležitější řádky každého žebříčku. Celý žebříček, metodika a vývoj v čase jsou po kliknutí.', 'The top rows of each ranking. Click for the full ranking, methodology and change over time.')}</p>
-    </div>
-    <ZebrickyTabulky />
-  </section>
+  <h1 class="zb-skryte">{t('Žebříčky', 'Rankings')}</h1>
+  <div class="obal">
+    <Zebricky />
+  </div>
 </Base>
 
 <style>
-  /* úvod stránky: velký nadpis vlevo, perex vpravo dole, žádný centrovaný blok s tlačítky */
-  .zb-uvod { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 1rem 3rem; padding-block: clamp(2rem, 5vw, 3.5rem) 0; }
-  .zb-uvod__text { display: flex; flex-direction: column; gap: 0.75rem; }
-  .zb-uvod .perex { max-width: 40ch; }
-  .nadpis { display: flex; flex-direction: column; gap: 0.6rem; }
+  /* Stránka začíná rovnou žebříčkem; nadpis stránky je jen pro čtečky a vyhledávače */
+  .zb-skryte { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
 </style>

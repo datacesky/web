@@ -1,0 +1,271 @@
+---
+// Žebříčky: nahoře pilulky s ikonou pro všechny žebříčky, pod nimi vždy jeden celý žebříček ve stejném rámu.
+// Rám: nadpis = zjištění (oranžově jen číslo), pod ním co a zdroj, vlevo pořadí, vpravo souvislosti (Česko a sousedé,
+// součty, další místa). Každý žebříček má kotvu (#stesti…), takže jde sdílet a odkázat z menu.
+// Všechno se kreslí na serveru. JavaScript jen přepíná žebříčky; bez něj jsou vidět všechny pod sebou.
+import { vsechnyZebricky, STARE_KOTVY } from '../lib/zebricky';
+import { vlajka } from '../lib/svet';
+import { t } from '../lib/jazyk';
+
+const zebricky = await vsechnyZebricky();
+const prvni = zebricky[0].id;
+
+// Pro vyhledávače: každý žebříček jako ItemList
+const ld = zebricky.map((z) => ({
+  '@context': 'https://schema.org', '@type': 'ItemList', name: z.veta.join(''), url: `https://datacesky.cz/zebricky/#${z.id}`,
+  itemListElement: z.radky.filter((r) => !r.mezera).map((r) => ({ '@type': 'ListItem', position: r.poradi, name: r.nazev })),
+}));
+---
+
+<div class="zb" data-zb data-prvni={prvni} data-stare={JSON.stringify(STARE_KOTVY)}>
+  <nav class="zb-pilulky" aria-label={t('Vyber žebříček', 'Pick a ranking')}>
+    <button type="button" class="zb-pilulky__sipka zb-pilulky__sipka--l" data-zb-posun="-1" aria-label={t('Posunout doleva', 'Scroll left')} hidden>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M15 6l-6 6 6 6" /></svg>
+    </button>
+    <ul class="zb-pilulky__rada" data-zb-rada>
+      {zebricky.map((z, i) => (
+        <li class:list={{ 'je-novaskupina': i > 0 && zebricky[i - 1].skupina !== z.skupina }}>
+          <a href={`#${z.id}`} class="zb-pilulka" data-zb-vyber={z.id} aria-current={i === 0 ? 'true' : undefined}>
+            <img src={z.ikona} alt="" width="28" height="28" loading={i < 8 ? 'eager' : 'lazy'} decoding="async" />
+            <span>{z.kratce}</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    <button type="button" class="zb-pilulky__sipka zb-pilulky__sipka--p" data-zb-posun="1" aria-label={t('Posunout doprava', 'Scroll right')}>
+      <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M9 6l6 6-6 6" /></svg>
+    </button>
+  </nav>
+
+  {zebricky.map((z, i) => (
+    <section class:list={['zb-ram', { 'je-aktivni': i === 0 }]} id={z.id} data-zb-ram={z.id} aria-labelledby={`zb-n-${z.id}`}>
+      <header class="zb-hlava">
+        <h2 id={`zb-n-${z.id}`}>{z.veta[0]}{z.veta[1] && <span class="zb-cislo">{z.veta[1]}</span>}{z.veta[2]}</h2>
+        <p class="zb-meta">{z.co.replace(/\.$/, '')}. {t('Zdroj', 'Source')}: {z.zdrojUrl ? <a href={z.zdrojUrl} rel="noopener">{z.zdroj}</a> : z.zdroj}{z.rok && !z.co.includes(z.rok.slice(0, 4)) ? `, ${z.rok}` : ''}</p>
+      </header>
+
+      <div class="zb-obsah">
+        <ol class:list={['zb-radky', { 'zb-radky--bez': z.bezHodnot, 'zb-radky--husty': z.radky.length > 11 }]}>
+          {z.radky.map((r, k) => (
+            <li class:list={{ 'je-cz': r.cz, 'je-mezera': r.mezera, 'je-prvni': r.prvni }} style={`--i: ${k};`}>
+              <span class="zb-p">{r.poradi}.</span>
+              {r.vlajka && <img class="zb-vl" src={r.vlajka} alt="" width="24" height="17" loading="lazy" />}
+              {r.logo !== undefined && (
+                <span class:list={['zb-lg', { 'zb-lg--tmave': r.logo?.tmave }]}>
+                  {r.logo && <img src={r.logo.src} alt="" width={r.logo.w} height={r.logo.h} style={`width: ${r.logo.w}px; height: ${r.logo.h}px;`} loading="lazy" />}
+                </span>
+              )}
+              <span class="zb-j">{r.nazev}{r.pod && <small>{r.pod}</small>}</span>
+              {!z.bezHodnot && <span class="zb-d" aria-hidden="true"><span class="zb-b" style={`--w: ${(r.sirka ?? 0).toFixed(1)}%;`}></span></span>}
+              {!z.bezHodnot && <span class="zb-h">{r.t}</span>}
+            </li>
+          ))}
+        </ol>
+
+        <aside class="zb-bok">
+          <h3>{z.bok.nadpis}</h3>
+          {z.bok.velke && <p class="zb-velke"><strong class="cislo-velke">{z.bok.velke.t}</strong><span>{z.bok.velke.pod}</span></p>}
+          {z.bok.osa && (
+            <div class="zb-osa" style={`--x: ${z.bok.osa.x.toFixed(2)}%;`} aria-hidden="true">
+              <span class="zb-osa__draha"></span>
+              {z.bok.osa.sousede.map((x) => <span class="zb-osa__soused" style={`--px: ${x.toFixed(2)}%;`}></span>)}
+              <span class="zb-osa__cz"><img src={vlajka('CZE')} alt="" width="20" height="14" /></span>
+              <span class="zb-osa__kraj zb-osa__kraj--l">1. {z.bok.osa.prvni}</span>
+              <span class="zb-osa__kraj zb-osa__kraj--p">{z.bok.osa.n}. {z.bok.osa.posledni}</span>
+            </div>
+          )}
+          {z.bok.radky.length > 0 && (
+            <ul class="zb-bok__radky">
+              {z.bok.radky.map((r) => (
+                <li class:list={{ 'je-cz': r.cz }}>
+                  {r.vlajka && <img src={r.vlajka} alt="" width="24" height="17" loading="lazy" />}
+                  <span class="zb-j">{r.nazev}{r.pod && <small>{r.pod}</small>}</span>
+                  {r.t && <span class="zb-h">{r.t}</span>}
+                  {r.p && <span class="zb-bp">{r.p}</span>}
+                </li>
+              ))}
+            </ul>
+          )}
+          {z.bok.pozn && <p class="zb-pozn">{z.bok.pozn}</p>}
+          {z.odkaz && <a class="zb-dal" href={z.odkaz.href}>{z.odkaz.text} →</a>}
+        </aside>
+      </div>
+    </section>
+  ))}
+</div>
+{ld.map((x) => <script is:inline type="application/ld+json" set:html={JSON.stringify(x)} />)}
+
+<style>
+  /* Pilulky nahoře, žebříček pod nimi se na počítači vejde na jednu obrazovku. */
+  .zb { display: flex; flex-direction: column; gap: var(--m-6); padding-bottom: var(--m-8); }
+
+  .zb-pilulky { display: flex; align-items: center; padding-top: var(--m-5); }
+  .zb-pilulky__rada { display: flex; gap: var(--m-2); margin: 0; padding: var(--m-1) 0; list-style: none; overflow-x: auto; scroll-behavior: smooth; scrollbar-width: none; flex: 1; min-width: 0; scroll-padding-inline: var(--m-8); }
+  .zb-pilulky__rada::-webkit-scrollbar { display: none; }
+  .zb-pilulky__rada li { flex: 0 0 auto; display: flex; }
+  .zb-pilulky__rada li.je-novaskupina { margin-left: var(--m-4); }
+  .zb-pilulka { display: inline-flex; align-items: center; gap: var(--m-2); height: 44px; padding: 0 var(--m-4) 0 var(--m-2); border-radius: var(--r-3); background: var(--hover); color: var(--navy); font-size: var(--t-6); font-weight: 600; text-decoration: none; white-space: nowrap; transition: background-color 0.2s var(--ease-out), color 0.2s var(--ease-out); }
+  .zb-pilulka img { width: 28px; height: 28px; flex-shrink: 0; }
+  @media (hover: hover) and (pointer: fine) { .zb-pilulka:not([aria-current]):hover { background: var(--hover-silny); } }
+  .zb-pilulka[aria-current='true'] { background: var(--navy); color: var(--cream); }
+  .zb-pilulka:active { transform: scale(0.97); }
+  .zb-pilulky__sipka { flex: 0 0 auto; display: grid; place-items: center; width: 40px; height: 40px; margin-inline: var(--m-2) 0; border: 0; border-radius: var(--r-3); background: var(--cream); color: var(--navy); box-shadow: var(--stin-plovouci); cursor: pointer; }
+  .zb-pilulky__sipka--l { margin-inline: 0 var(--m-2); }
+  .zb-pilulky__sipka[hidden] { display: none; }
+  .zb-pilulky__sipka svg, .zb-pilulka svg { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+  @media (max-width: 760px) {
+    .zb-pilulky { padding-top: var(--m-4); }
+    .zb-pilulky__sipka { display: none !important; }
+    .zb-pilulky__rada { margin-inline: -1.25rem; padding-inline: 1.25rem; scroll-padding-inline: 1.25rem; }
+  }
+
+  /* ---------- rám žebříčku (stejný pro všechny) ---------- */
+  .zb-ram { display: flex; flex-direction: column; gap: var(--m-6); min-width: 0; scroll-margin-top: calc(var(--zb-hlavicka, 64px) + 80px); }
+  /* S JavaScriptem je vidět jen jeden žebříček hned pod pilulkami: skok na kotvu (#stesti) nechá stránku nahoře */
+  :global(.js) .zb-ram { scroll-margin-top: 100vh; }
+  :global(.js) .zb-ram:not(.je-aktivni) { display: none; }
+  /* na počítači stejně velký rám: celá výška obrazovky pod hlavičkou a pilulkami */
+  @media (min-width: 900px) { :global(.js) .zb-ram { min-height: calc(100svh - var(--zb-hlavicka, 64px) - 140px); } }
+  .zb-hlava { display: flex; flex-direction: column; gap: var(--m-3); }
+  .zb-hlava h2 { font-size: var(--t-2); line-height: 1.1; max-width: 24ch; text-wrap: balance; }
+  .zb-cislo { color: var(--orange-text); }
+  .zb-meta { margin: 0; max-width: 70ch; font-size: var(--t-6); color: var(--muted); text-wrap: pretty; }
+  .zb-meta a { color: inherit; }
+
+  .zb-obsah { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: var(--m-8); align-items: start; }
+
+  .zb-radky { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .zb-radky li { display: grid; grid-template-columns: 2rem auto minmax(140px, 1.15fr) minmax(0, 1fr) 6.5rem; align-items: center; gap: var(--m-3); min-height: 40px; padding: 0 var(--m-2); border-radius: var(--r-1); font-size: var(--t-5); font-variant-numeric: tabular-nums; }
+  .zb-radky--husty li { min-height: 34px; }
+  .zb-radky li:not(:has(.zb-vl)):not(:has(.zb-lg)) { grid-template-columns: 2rem minmax(160px, 1.15fr) minmax(0, 1fr) 6.5rem; }
+  .zb-radky--bez li, .zb-radky--bez li:not(:has(.zb-vl)):not(:has(.zb-lg)) { grid-template-columns: 2rem minmax(0, 1fr); min-height: 48px; }
+  .zb-radky li.je-mezera { margin-top: var(--m-3); }
+  .zb-p { text-align: right; color: var(--muted); font-size: var(--t-6); font-weight: 600; }
+  .zb-vl { width: 24px; height: 17px; object-fit: cover; box-shadow: 0 0 0 1px var(--line); }
+  .zb-lg { display: grid; place-items: center; width: 76px; height: 30px; }
+  .zb-lg img { max-width: 100%; max-height: 100%; object-fit: contain; }
+  :global(html[data-tema='tmavy']) .zb-lg { background: #F2EDE3; border-radius: var(--r-1); width: 84px; height: 34px; }
+  .zb-lg--tmave { background: #1B2A4A; border-radius: var(--r-1); }
+  .zb-j { display: flex; align-items: baseline; gap: var(--m-2); min-width: 0; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .zb-j small { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: var(--t-7); font-weight: 400; color: var(--muted); }
+  .zb-radky--bez .zb-j { flex-direction: column; align-items: flex-start; gap: 0; white-space: normal; }
+  .zb-d { height: 8px; border-radius: var(--r-3); background: var(--hover); overflow: hidden; }
+  .zb-b { display: block; height: 100%; width: var(--w); border-radius: var(--r-3); background: var(--navy); transform-origin: left; }
+  .zb-h { text-align: right; font-weight: 700; white-space: nowrap; }
+  .zb-radky li.je-cz, .zb-radky li.je-prvni { background: color-mix(in srgb, var(--orange) 11%, transparent); }
+  .zb-radky li.je-cz .zb-b, .zb-radky li.je-prvni .zb-b { background: var(--orange); }
+  .zb-radky li.je-cz .zb-j, .zb-radky li.je-cz .zb-p { color: var(--orange-text); font-weight: 700; }
+  :global(.js) .zb-ram.je-aktivni .zb-b { animation: zb-rust 0.3s var(--ease-out) both; animation-delay: calc(var(--i) * 20ms); }
+  @keyframes zb-rust { from { transform: scaleX(0); } }
+
+  .zb-bok { display: flex; flex-direction: column; gap: var(--m-4); }
+  .zb-bok h3 { margin: 0; font-size: var(--t-4); font-weight: 700; }
+  .zb-velke { margin: 0; display: flex; flex-direction: column; gap: var(--m-1); }
+  .zb-velke strong { font-size: var(--t-2); line-height: 1; }
+  .zb-velke span { font-size: var(--t-6); color: var(--muted); }
+  .zb-bok__radky { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+  .zb-bok__radky li { display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; gap: var(--m-3); min-height: 40px; padding: 0 var(--m-2); border-radius: var(--r-1); font-size: var(--t-5); font-variant-numeric: tabular-nums; }
+  .zb-bok__radky li:not(:has(img)) { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .zb-bok__radky img { width: 24px; height: 17px; object-fit: cover; box-shadow: 0 0 0 1px var(--line); }
+  .zb-bok__radky .zb-j { white-space: normal; flex-wrap: wrap; column-gap: var(--m-2); }
+  .zb-bp { min-width: 2.5rem; text-align: right; font-family: var(--f-titulky); font-weight: 800; }
+  .zb-bok__radky li.je-cz { background: color-mix(in srgb, var(--orange) 11%, transparent); color: var(--orange-text); }
+  .zb-pozn { margin: 0; font-size: var(--t-7); color: var(--muted); max-width: 48ch; }
+  .zb-dal { align-self: flex-start; font-size: var(--t-6); font-weight: 700; color: var(--orange-text); text-decoration: none; }
+  @media (hover: hover) and (pointer: fine) { .zb-dal:hover { text-decoration: underline; } }
+
+  /* Osa pořadí: dráha od 1. po poslední místo, sousedé jako čárky, Česko jako vlajka */
+  .zb-osa { position: relative; height: 52px; margin: var(--m-1) var(--m-2) 0; }
+  .zb-osa__draha { position: absolute; left: 0; right: 0; top: 14px; height: 6px; border-radius: var(--r-3); background: linear-gradient(90deg, var(--navy), var(--hover-silny)); }
+  .zb-osa__soused { position: absolute; left: var(--px); top: 9px; width: 2px; height: 16px; margin-left: -1px; background: var(--navy); }
+  .zb-osa__cz { position: absolute; left: var(--x); top: 6px; translate: -50% 0; display: grid; place-items: center; width: 30px; height: 22px; border-radius: var(--r-1); background: var(--orange); }
+  .zb-osa__cz img { display: block; width: 20px; height: 14px; box-shadow: 0 0 0 1px rgba(27, 42, 74, 0.15); }
+  .zb-osa__kraj { position: absolute; top: 34px; font-size: var(--t-7); color: var(--muted); white-space: nowrap; }
+  .zb-osa__kraj--l { left: 0; }
+  .zb-osa__kraj--p { right: 0; }
+
+  @media (max-width: 899px) {
+    .zb { gap: var(--m-5); }
+    .zb-obsah { grid-template-columns: minmax(0, 1fr); gap: var(--m-7); }
+    .zb-hlava h2 { font-size: var(--t-3); }
+    .zb-radky li { grid-template-columns: 1.75rem auto minmax(0, 1fr) auto; gap: var(--m-1) var(--m-3); min-height: 48px; padding-block: var(--m-2); }
+    .zb-radky li:not(:has(.zb-vl)):not(:has(.zb-lg)) { grid-template-columns: 1.75rem minmax(0, 1fr) auto; }
+    .zb-radky--husty li { min-height: 44px; }
+    .zb-radky .zb-d { grid-row: 2; grid-column: 3 / -1; height: 5px; }
+    .zb-radky li:not(:has(.zb-vl)):not(:has(.zb-lg)) .zb-d { grid-column: 2 / -1; }
+    .zb-radky .zb-h { grid-row: 1; grid-column: -2; }
+    .zb-j { white-space: normal; flex-wrap: wrap; column-gap: var(--m-2); }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    :global(.js) .zb-ram.je-aktivni .zb-b { animation: none; }
+    .zb-pilulky__rada { scroll-behavior: auto; }
+  }
+</style>
+
+<script>
+  for (const koren of document.querySelectorAll<HTMLElement>('[data-zb]')) {
+    const ramy = Array.from(koren.querySelectorAll<HTMLElement>('[data-zb-ram]'));
+    const pilulky = Array.from(koren.querySelectorAll<HTMLAnchorElement>('[data-zb-vyber]'));
+    const rada = koren.querySelector<HTMLElement>('[data-zb-rada]')!;
+    const [vlevo, vpravo] = Array.from(koren.querySelectorAll<HTMLButtonElement>('[data-zb-posun]'));
+    const stare: Record<string, string> = JSON.parse(koren.dataset.stare ?? '{}');
+    const ids = new Set(ramy.map((r) => r.id));
+
+    // výška hlavičky pro přilepené pilulky
+    const hlavicka = document.querySelector<HTMLElement>('.hlavicka');
+    const vyska = () => koren.style.setProperty('--zb-hlavicka', `${hlavicka?.offsetHeight ?? 64}px`);
+    vyska(); addEventListener('resize', vyska);
+
+    // kotva z adresy: #stesti, staré #svet, #grafy a #z=bm
+    const zAdresy = () => {
+      const h = decodeURIComponent(location.hash.slice(1));
+      const z = h.startsWith('z=') ? h.slice(2) : h;
+      const id = ids.has(z) ? z : stare[z];
+      return id && ids.has(id) ? id : null;
+    };
+
+    const ukaz = (id: string, zKliku: boolean) => {
+      for (const r of ramy) r.classList.toggle('je-aktivni', r.id === id);
+      for (const p of pilulky) {
+        if (p.dataset.zbVyber === id) {
+          p.setAttribute('aria-current', 'true');
+          const l = p.offsetLeft - rada.offsetLeft, pr = l + p.offsetWidth;
+          if (l < rada.scrollLeft + 48 || pr > rada.scrollLeft + rada.clientWidth - 48) rada.scrollTo({ left: l - rada.clientWidth / 2 + p.offsetWidth / 2, behavior: zKliku ? 'smooth' : 'instant' });
+        } else p.removeAttribute('aria-current');
+      }
+      // po přepnutí nahoru k pilulkám, když je žebříček odscrollovaný
+      if (zKliku) {
+        const top = koren.getBoundingClientRect().top + scrollY - (hlavicka?.offsetHeight ?? 64);
+        if (scrollY > top) scrollTo({ top, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' });
+      }
+    };
+
+    for (const p of pilulky) {
+      p.addEventListener('click', (e) => {
+        e.preventDefault();
+        const id = p.dataset.zbVyber!;
+        history.replaceState(null, '', `#${id}`);
+        ukaz(id, true);
+      });
+    }
+    addEventListener('hashchange', () => { const id = zAdresy(); if (!id) return; if (location.hash.slice(1) !== id) history.replaceState(null, '', `#${id}`); ukaz(id, true); });
+
+    const zacatek = zAdresy();
+    if (zacatek) {
+      if (location.hash.slice(1) !== zacatek) history.replaceState(null, '', `#${zacatek}`);
+      ukaz(zacatek, false);
+      // prohlížeč by skočil na kotvu pod pilulky; stránka má začít nahoře
+      requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' }));
+    }
+
+    // šipky u pilulek na počítači
+    const sipky = () => {
+      vlevo.hidden = rada.scrollLeft < 8;
+      vpravo.hidden = rada.scrollLeft + rada.clientWidth > rada.scrollWidth - 8;
+    };
+    for (const b of [vlevo, vpravo]) b.addEventListener('click', () => rada.scrollBy({ left: Number(b.dataset.zbPosun) * rada.clientWidth * 0.7, behavior: 'smooth' }));
+    rada.addEventListener('scroll', sipky, { passive: true });
+    addEventListener('resize', sipky);
+    sipky();
+  }
+</script>
