@@ -1,7 +1,8 @@
 ---
 // Hra Pětiboj (dřív Top 5 dne, stará adresa /hry/top-5-dne/ sem přesměruje): každý den 5 otázek, vždycky se vybírá z 5 možností.
 // Pro všechny stejné, mění se o půlnoci (Praha).
-// Logika je v src/lib/top5.ts, texty otázek v src/data/top5-otazky.ts, čísla a mapy v public/data/hra-top5.json, zvuky v src/lib/zvuky.ts.
+// Logika je v src/lib/top5.ts, výběr otázek na každý den v src/lib/top5-vyber.ts, zvuky v src/lib/zvuky.ts.
+// Otázky: nadčasový balík src/data/top5-balik.ts, aktuální src/data/petiboj-aktualni/, složené z dat src/data/top5-otazky.ts a public/data/hra-top5.json.
 // Jen česky (otázky o českých značkách a krajích), anglická verze webu odkazuje sem.
 import Base from '../../layouts/Base.astro';
 import '../../styles/hry.css';
@@ -9,14 +10,14 @@ import '../../styles/hry.css';
 
 <Base
   titul="Pětiboj: denní hra s daty — data.cesky"
-  popis="Každý den pět otázek o světě, Evropě a Česku: data, mapy, obrázky, čísla a značky. Vybíráš z pěti možností, za rychlost a sérii jsou body navíc a za správné odpovědi sbíráš razítka do Datového pasu."
+  popis="Každý den pět otázek z různých oblastí: historie, svět, příroda, sport, kultura, technika, vlajky i nejnovější čísla. Vybíráš z pěti možností, za rychlost a sérii jsou body navíc a za správné odpovědi sbíráš razítka do Datového pasu."
   obrazek="/og/petiboj.png"
 >
   <section class="obal sekce--mala t5" data-t5>
     <div class="t5__hlava">
       <a class="t5__zpet" href="/hry/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg>Všechny hry</a>
       <h1 class="sr-only">Pětiboj</h1>
-      <p class="sr-only">Každý den pět nových otázek o světě, Evropě a Česku, pro všechny stejných. Vybíráš vždycky z pěti možností, za rychlost a sérii jsou body navíc a správné odpovědi ti přinesou razítka do Datového pasu.</p>
+      <p class="sr-only">Každý den pět nových otázek, každá z jiné oblasti, pro všechny stejných. Vybíráš vždycky z pěti možností, za rychlost a sérii jsou body navíc a správné odpovědi ti přinesou razítka do Datového pasu.</p>
     </div>
     <div class="t5__app" data-t5-app aria-live="polite">
       <p class="drobne">Chystám dnešní otázky…</p>
@@ -99,6 +100,7 @@ import '../../styles/hry.css';
   .t5-il--siroka { width: calc(var(--il) * 1.12); height: calc(var(--il) * 1.12); right: -8px; }
   .t5-karta.ma-raz .t5-il { opacity: 0.16; }
   .t5-zare { fill: url(#t5-zare); }
+  .t5-il--vlajka { right: clamp(12px, 2.4cqh, 20px); width: calc(var(--il) * 0.95); height: auto; }
   .t5-il__obrys { fill: var(--na-panelu); }
   .t5-il__cz path { fill: rgba(242, 237, 227, 0.2); stroke: var(--panel); stroke-width: 4; }
   .t5-il__cz path.a { fill: var(--orange); }
@@ -112,6 +114,8 @@ import '../../styles/hry.css';
   .t5-karta__text { position: relative; padding-right: calc(var(--il) - 14px); min-height: clamp(74px, 15cqh, 116px); display: flex; flex-direction: column; justify-content: center; }
   .t5-tag { margin-top: clamp(4px, 1cqh, 8px); color: var(--na-panelu-akcent); font-size: var(--t-7); font-weight: 700; white-space: nowrap; }
   .t5-otazka { margin: 0 0 clamp(2px, 0.6cqh, 4px); font-weight: 900; font-size: clamp(1.08rem, 3.5cqh, 1.7rem); line-height: 1.12; text-wrap: balance; }
+  .t5-otazka--dlouha { font-size: clamp(1rem, 3cqh, 1.45rem); }
+  .t5-otazka--delsi { font-size: clamp(0.95rem, 2.6cqh, 1.25rem); line-height: 1.18; }
   .t5-sub { font-size: clamp(0.78rem, 1.9cqh, 0.88rem); font-weight: 600; color: var(--na-panelu-2); line-height: 1.35; }
   .t5-sub b { color: var(--na-panelu-akcent); }
   .t5-cas { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(242, 237, 227, 0.12); }
@@ -129,6 +133,7 @@ import '../../styles/hry.css';
   .t5-m svg { width: var(--ob); height: calc(var(--ob) * 0.76); }
   .t5-m svg path { fill: var(--navy); }
   .t5-m .on { font-weight: 800; font-size: clamp(0.92rem, 2.6cqh, 1.08rem); line-height: 1.15; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  .t5-moznosti--dlouhe .t5-m .on { font-size: clamp(0.84rem, 2.3cqh, 0.98rem); font-weight: 700; }
   .t5-m .ov { font-weight: 800; font-size: clamp(0.8rem, 2.2cqh, 0.92rem); white-space: nowrap; font-variant-numeric: tabular-nums; opacity: 0; transition: opacity 0.3s 0.4s; }
   .t5-moznosti.done .ov { opacity: 1; }
   .t5-m.win { background: var(--orange); }
@@ -157,6 +162,11 @@ import '../../styles/hry.css';
   .t5-dl svg { width: 100%; height: 100%; min-height: 0; }
   .t5-dl svg path { fill: var(--navy); }
   .t5-dl { min-width: 0; }
+  .t5-dl .t5-vl { max-width: 84%; max-height: 100%; min-height: 0; aspect-ratio: 4 / 3; outline: 1px solid var(--line-2); }
+  /* Loga firem jsou na světlý podklad i v tmavém režimu (Billa má světlý nápis, ta potřebuje tmavý) */
+  .t5-logo { display: grid; place-items: center; width: 100%; height: 100%; min-height: 0; padding: 6px 8px; border-radius: var(--r-1); background: #F3EFE6; }
+  .t5-logo--tmave { background: #1B2A4A; }
+  .t5-logo img { display: block; max-width: 100%; max-height: 100%; min-height: 0; object-fit: contain; }
   .t5-dl .tl { max-width: 100%; min-height: 16px; font-size: clamp(0.66rem, 1.8cqh, 0.76rem); font-weight: 800; line-height: 1.1; text-align: center; overflow-wrap: anywhere; hyphens: auto; opacity: 0; transition: opacity 0.3s 0.3s; }
   .t5-dlazdice.done .tl { opacity: 1; }
   .t5-dl.win { background: var(--orange); }
@@ -166,7 +176,7 @@ import '../../styles/hry.css';
   .t5-dl.dim { opacity: 0.55; }
 
   /* Spodek: před odpovědí zbývající čas, po ní body, zdroj a další otázka. Výška je rezervovaná, nic neposkočí. */
-  .t5-spodek { display: flex; flex-direction: column; justify-content: flex-end; gap: clamp(4px, 0.9cqh, 8px); min-height: clamp(98px, 17cqh, 128px); }
+  .t5-spodek { display: flex; flex-direction: column; justify-content: flex-end; gap: clamp(4px, 0.9cqh, 8px); min-height: clamp(98px, 19.5cqh, 140px); }
   .t5-napoveda { margin: auto 0; text-align: center; font-size: var(--t-6); font-weight: 700; color: var(--muted); }
   .t5-napoveda b { display: inline-block; min-width: 1.4em; font-family: var(--f-titulky); font-size: var(--t-3); font-weight: 900; color: var(--navy); font-variant-numeric: tabular-nums; }
   .t5-napoveda.dochazi b { color: var(--valka-text); animation: t5-bump 0.5s; }
@@ -180,7 +190,9 @@ import '../../styles/hry.css';
   .t5-rozpad { min-width: 0; font-size: clamp(0.76rem, 2cqh, 0.86rem); font-weight: 700; color: var(--muted); line-height: 1.3; }
   .t5-rozpad b { color: var(--navy); font-weight: 900; }
   @keyframes t5-chip { from { transform: translateY(8px) scale(0.92); opacity: 0; } }
-  .t5-zdroj { font-size: var(--t-7); font-weight: 600; color: var(--muted); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .t5-zdroj { font-size: var(--t-7); font-weight: 600; color: var(--muted); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .t5-zdroj b { color: var(--navy); font-weight: 700; }
+  .t5-zdroj a { color: inherit; text-underline-offset: 2px; }
   .t5-listovani { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
   .t5-listovani .t5-btn:first-child { width: clamp(46px, 7.6cqh, 56px); padding: 0; }
   .t5-let { position: fixed; z-index: 90; pointer-events: none; padding: 4px 18px; border-radius: var(--r-3); background: var(--orange); color: var(--na-oranzove); font-family: Montserrat, system-ui, sans-serif; font-weight: 900; font-size: 34px; line-height: 1.2; white-space: nowrap; box-shadow: 0 10px 30px -8px rgba(240, 136, 41, 0.9), 0 0 0 4px var(--cream); }
@@ -278,10 +290,15 @@ import '../../styles/hry.css';
   @container (max-height: 640px) { .t5-recap__nadpis { display: none; } }
   @container (max-height: 560px) {
     .t5-obr { --k: 38px; --g: 6px; }
-    .t5-m { height: 40px; }
-    .t5-karta__text { min-height: 66px; }
+    .t5-obr--kolo { --g: 5px; }
+    .t5-moznosti { gap: 4px; }
+    .t5-m { height: 36px; }
+    .t5-karta { padding-block: 9px 13px; }
+    .t5-karta__text { min-height: 60px; }
     .t5-otazka { font-size: var(--t-5); }
+    .t5-otazka--delsi { font-size: 0.92rem; }
     .t5-spodek { min-height: 90px; }
+    .t5-zdroj { -webkit-line-clamp: 2; }
     .t5-btn { height: 44px; }
     .t5-souhrn__uroven { display: none; }
     .t5-recap__radek { height: 40px; }
@@ -296,9 +313,10 @@ import '../../styles/hry.css';
   if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
   const koren = document.querySelector<HTMLElement>('[data-t5]');
   if (koren) {
-    fetch('/data/hra-top5.json')
-      .then((r) => r.json())
-      .then((d) => spust(koren, d))
+    const json = (u: string) => fetch(u).then((r) => r.json());
+    // Bez souboru s otázkami jde hrát dál, jen s otázkami složenými z dat
+    Promise.all([json('/data/hra-top5.json'), json('/data/petiboj-otazky.json').catch(() => null)])
+      .then(([d, otazky]) => spust(koren, d, otazky))
       .catch(() => { koren.querySelector('[data-t5-app]')!.innerHTML = '<p class="drobne">Hru se nepodařilo načíst. Zkus stránku obnovit.</p>'; });
   }
 </script>

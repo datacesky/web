@@ -1295,6 +1295,17 @@ def main() -> None:
     (SLOZKA / f'{VYDANI}.md').write_text('\n'.join(radky), encoding='utf-8')
     print(f'Uloženo src/content/novinky/{VYDANI}.md ({len(nove)} položek, hlavní: {nove[0]["id"]})')
 
+    # Aktuální otázky do hry Pětiboj z tohohle vydání (src/data/petiboj-aktualni/), jdou do stejného návrhu.
+    # Když se nepovedou, novinky vyjdou i bez nich.
+    try:
+        import petiboj_aktualni
+        otazky = petiboj_aktualni.priprav(VYDANI)
+        otazky_popis = petiboj_aktualni.popis(VYDANI, otazky) if otazky else []
+        print(f'Pětiboj: {len(otazky)} aktuálních otázek')
+    except Exception as ex:
+        otazky_popis = []
+        print(f'Pětiboj: aktuální otázky se nepovedly, {ex}', file=sys.stderr)
+
     # Pro GitHub Action: název vydání (větev návrhu se jmenuje novinky/<vydání>)
     if os.environ.get('GITHUB_OUTPUT'):
         with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as out:
@@ -1327,6 +1338,7 @@ def main() -> None:
             if p.get('zkontroluj'):
                 popis.append(f'  - ⚠️ Zkontroluj: {p["zkontroluj"]}')
         popis.append('')
+    popis += otazky_popis
     cil = os.environ.get('NAVRH_POPIS')
     if cil:
         Path(cil).write_text('\n'.join(popis) + '\n', encoding='utf-8')

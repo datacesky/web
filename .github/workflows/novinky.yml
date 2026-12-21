@@ -1,5 +1,5 @@
 # Novinky z dat: jednou měsíčně stáhne čerstvá čísla z ČSÚ, Eurostatu a Světové banky (skripty/novinky.py)
-# a pošle je jako návrh ke schválení (pull request). Na web se dostanou, až návrh schválíš (Merge).
+# a pošle je jako návrh ke schválení (pull request), spolu s aktuálními otázkami do hry Pětiboj. Na web se dostanou, až návrh schválíš (Merge).
 # Ručně: záložka Actions → Novinky z dat → Run workflow. Už zveřejněné vydání se nepřepíše,
 # druhé spuštění ve stejném měsíci připraví samostatný doplněk jen s tím, co mezitím přibylo.
 name: Novinky z dat
@@ -41,6 +41,8 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -B "$VETEV"
           git add src/content/novinky
+          # aktuální otázky do Pětiboje (skripty/petiboj_aktualni.py), schvalují se spolu s novinkami
+          if [ -d src/data/petiboj-aktualni ]; then git add src/data/petiboj-aktualni; fi
           git commit -m "Novinky z dat: $VYDANI (návrh)"
           git push --force origin "$VETEV"
           # otevřený návrh pro stejné vydání jen aktualizuje, jinak založí nový

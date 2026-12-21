@@ -1,0 +1,17 @@
+{
+  "vydani": "2026-12",
+  "od": "2026-12-15",
+  "do": "2027-02-15",
+  "otazky": [
+    {"id": "pohonne-hmoty", "ic": "car", "q": "Kolik stál na začátku prosince 2026 v průměru litr nafty?", "ok": "42 Kč", "sp": ["30 Kč", "36 Kč", "48 Kč", "54 Kč"], "vic": "Přesně 41,78 Kč, před rokem 34,01 Kč.", "src": "ČSÚ", "url": "https://data.csu.gov.cz/opendata/sady/CENPHMT"},
+    {"id": "wimbledon", "ic": "tenis", "q": "Kdo vyhrál Wimbledon 2026 ve dvouhře žen?", "ok": "Linda Nosková", "sp": ["Karolína Muchová", "Barbora Krejčíková", "Markéta Vondroušová", "Petra Kvitová"], "vic": "V prvním čistě českém finále grandslamu porazila Muchovou.", "src": "České noviny (ČTK)", "url": "https://www.ceskenoviny.cz/zpravy/noskova-s-muchovou-se-utkaji-v-historickem-ceskem-finale-o-titul-z-wimbledonu/2849545"},
+    {"id": "inflace", "ic": "wallet", "q": "O kolik byly ceny v Česku v listopadu 2026 vyšší než před rokem?", "ok": "2,4 %", "sp": ["1,3 %", "3,5 %", "4,6 %", "5,7 %"], "vic": "Co před rokem stálo 1 000 Kč, stálo teď v průměru 1 024 Kč.", "src": "ČSÚ, Eurostat", "url": "https://data.csu.gov.cz/opendata/sady/CEN0101H"},
+    {"id": "inflace-eu-nej", "ic": "wallet", "q": "Kde v říjnu 2026 nejrychleji rostly ceny?", "ok": "Rumunsko", "sp": ["Řecko", "Irsko", "Lotyšsko", "Česko"], "vic": "Rumunsko 7,0 %, Česko 2,1 %, průměr EU 4,0 %.", "src": "Eurostat", "url": "https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table"},
+    {"id": "eurovize", "ic": "nota", "q": "Která země vyhrála Eurovizi 2026?", "ok": "Bulharsko", "sp": ["Izrael", "Rumunsko", "Itálie", "Finsko"], "vic": "Poprvé v historii, s písní Bangaranga.", "src": "České noviny (ČTK)", "url": "https://www.ceskenoviny.cz/zpravy/2825591", "stat": "BGR"},
+    {"id": "turiste", "ic": "suitcase", "q": "Kolik hostů se v říjnu 2026 ubytovalo v Česku?", "ok": "2,0 mil.", "sp": ["2,8 mil.", "3,6 mil.", "4,4 mil.", "5,2 mil."], "vic": "Z ciziny jich přijelo 50 %.", "src": "ČSÚ", "url": "https://data.csu.gov.cz/opendata/sady/CRU02M"},
+    {"id": "nezamestnanost-nej", "ic": "factory", "q": "Kde byla v říjnu 2026 nejvyšší nezaměstnanost?", "ok": "Finsko", "sp": ["Španělsko", "Rakousko", "Chorvatsko", "Česko"], "vic": "Finsko 10,6 %, Česko 3,0 %, průměr EU 6,2 %.", "src": "Eurostat", "url": "https://ec.europa.eu/eurostat/databrowser/view/une_rt_m/default/table"},
+    {"id": "nobel-mir", "ic": "medaile", "q": "Odkud je držitelka Nobelovy ceny za mír 2026?", "ok": "Z Jihoafrické republiky", "sp": ["Z Venezuely", "Z Íránu", "Z Pákistánu", "Z Keni"], "vic": "Právnička Navi Pillayová dřív vedla tribunál pro Rwandu.", "src": "NobelPrize.org", "url": "https://www.nobelprize.org/prizes/peace/2026/press-release/", "stat": "ZAF"},
+    {"id": "maloobchod", "ic": "obchod", "q": "O kolik víc než před rokem utržily české obchody v říjnu 2026?", "ok": "o 3,7 %", "sp": ["o 5,4 %", "o 7,1 %", "o 8,8 %", "o 10,5 %"], "vic": "Po odečtení zdražení, bez prodeje aut.", "src": "ČSÚ", "url": "https://data.csu.gov.cz/opendata/sady/OBC01"},
+    {"id": "inflace-eu-nejm", "ic": "wallet", "q": "Kde v říjnu 2026 nejpomaleji rostly ceny?", "ok": "Švédsko", "sp": ["Dánsko", "Španělsko", "Kypr", "Česko"], "vic": "Švédsko 0,6 %, Česko 2,1 %, průměr EU 4,0 %.", "src": "Eurostat", "url": "https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table"}
+  ]
+}

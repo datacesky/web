@@ -61,14 +61,14 @@ export const HRY: HraNaWebu[] = ([
     id: 'top5',
     nazev: 'Pětiboj',
     href: '/hry/petiboj/',
-    popis: 'Každý den pět disciplín: data o světě a Česku, obrázky a mapy, čísla a značky. Vybíráš z pěti možností, za rychlost a sérii jsou body navíc a správné odpovědi ti přinesou razítka do Datového pasu.',
-    rezimy: ['Denní hra', 'Obrázky a mapy', 'Hlavní města', 'Značky a firmy', 'Datový pas'],
+    popis: 'Každý den pět otázek z různých oblastí: historie, svět, příroda, sport, kultura, technika, vlajky i nejnovější čísla. Vybíráš z pěti možností, za rychlost a sérii jsou body navíc a správné odpovědi ti přinesou razítka do Datového pasu.',
+    rezimy: ['Denní hra', 'Trénink', 'Vlajky, obrysy a loga', 'Aktuální otázky', 'Datový pas'],
     obr: '/nahledy/top5.webp',
     barva: '#1B2A4A',
     en: {
       nazev: 'Pětiboj, daily pentathlon (in Czech)',
-      popis: 'Five questions about the world, Europe and Czechia every day, pick one of five options. Speed and streaks earn bonus points, right answers earn stamps for your Data passport. Czech only.',
-      rezimy: ['Daily game', 'Pictures and maps', 'Capitals', 'Brands and companies', 'Data passport'],
+      popis: 'Five questions every day, each from a different field: history, the world, nature, sport, culture, technology, flags and the latest figures. Pick one of five options. Speed and streaks earn bonus points, right answers earn stamps for your Data passport. Czech only.',
+      rezimy: ['Daily game', 'Practice', 'Flags, outlines and logos', 'Current questions', 'Data passport'],
     },
   },
 ] as HraNaWebu[]).map(dvojjazycne);
