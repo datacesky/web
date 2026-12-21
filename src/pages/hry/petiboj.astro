@@ -32,7 +32,7 @@ import '../../styles/hry.css';
 
 <style is:global>
   .t5__hlava { width: min(100%, 540px); margin: 0 auto 0.9rem; }
-  .t5__zpet { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 36px; padding: 0 0.85rem 0 0.55rem; border-radius: var(--r-3); background: var(--paper); box-shadow: var(--stin-maly); color: var(--navy); font-size: var(--t-7); font-weight: 700; text-decoration: none; }
+  .t5__zpet { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 36px; padding: 0 0.85rem 0 0.55rem; border-radius: var(--r-3); background: var(--hra-plocha); color: var(--navy); font-size: var(--t-7); font-weight: 700; text-decoration: none; }
   .t5__zpet:active { transform: scale(0.97); }
   .t5__app { position: relative; width: min(100%, 540px); margin-inline: auto; }
   .t5 svg { flex-shrink: 0; }
@@ -69,10 +69,10 @@ import '../../styles/hry.css';
   .t5-btn { display: flex; align-items: center; justify-content: center; gap: 0.45rem; width: 100%; min-height: 0; height: clamp(46px, 7.6cqh, 56px); padding: 0 1.1rem; border: 0; border-radius: var(--r-2); background: var(--navy); color: var(--cream); font-family: inherit; font-weight: 700; font-size: var(--t-5); cursor: pointer; touch-action: manipulation; transition: transform var(--stisk) var(--ease-out), opacity 0.2s; }
   .t5-btn:active { transform: scale(0.98); }
   .t5-btn:disabled { opacity: 0.35; cursor: default; transform: none; }
-  .t5-btn--hlavni { background: var(--orange); color: var(--na-oranzove); box-shadow: 0 10px 24px -10px rgba(240, 136, 41, 0.8); }
+  .t5-btn--hlavni { background: var(--orange); color: var(--na-oranzove); }
   .t5-btn--obrys { background: transparent; color: var(--navy); box-shadow: inset 0 0 0 1.5px var(--line-2); }
   .t5-btn:focus-visible, .t5-m:focus-visible, .t5-dl:focus-visible, .t5-kulate:focus-visible, .t5-recap__radek:focus-visible, .t5-tecky button:focus-visible, .t5-odkaz:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
-  .t5-kulate { flex: none; width: var(--k, 44px); height: var(--k, 44px); padding: 0; border-radius: var(--r-3); border: 0; display: grid; place-items: center; background: var(--paper); color: var(--navy); box-shadow: var(--stin-maly); cursor: pointer; touch-action: manipulation; transition: transform var(--stisk) var(--ease-out); }
+  .t5-kulate { flex: none; width: var(--k, 44px); height: var(--k, 44px); padding: 0; border-radius: var(--r-3); border: 0; display: grid; place-items: center; background: var(--hra-plocha); color: var(--navy); cursor: pointer; touch-action: manipulation; transition: transform var(--stisk) var(--ease-out); }
   .t5-kulate:active { transform: scale(0.94); }
   .t5-kulate[data-a='zvuk'][aria-pressed='false'] { color: var(--muted); }
 
@@ -86,14 +86,13 @@ import '../../styles/hry.css';
   .t5-tecky .w { background: var(--orange); }
   .t5-tecky .l { background: var(--valka); }
   .t5-tecky .cur { box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--navy); }
-  .t5-pill { display: flex; align-items: center; gap: 6px; height: var(--k, 44px); padding: 0 14px; border-radius: var(--r-3); background: var(--paper); box-shadow: var(--stin-maly); font-weight: 900; font-size: clamp(1rem, 2.8cqh, 1.15rem); font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .t5-pill i { width: 8px; height: 8px; border-radius: var(--r-3); background: var(--orange); }
+  .t5-pill { display: flex; align-items: center; gap: 6px; height: var(--k, 44px); padding: 0 14px; border-radius: var(--r-3); font-weight: 900; font-size: clamp(1rem, 2.8cqh, 1.15rem); font-variant-numeric: tabular-nums; white-space: nowrap; }
   .t5-pill--male { font-size: var(--t-6); padding: 0 12px; }
   .t5-pill.bump { animation: t5-bump 0.5s cubic-bezier(0.2, 1.6, 0.4, 1); }
   @keyframes t5-bump { 40% { transform: scale(1.22); background: var(--orange); color: var(--na-oranzove); } }
 
   /* Tmavomodrá karta s vrstevnicemi a ilustrací */
-  .t5-karta { --il: clamp(78px, 17cqh, 136px); position: relative; overflow: hidden; border-radius: var(--r-2); background: var(--panel); color: var(--na-panelu); box-shadow: 0 14px 26px -18px rgba(27, 42, 74, 0.7); padding: clamp(12px, 2.2cqh, 18px) clamp(14px, 2.6cqh, 20px) clamp(14px, 2.6cqh, 22px); }
+  .t5-karta { --il: clamp(78px, 17cqh, 136px); position: relative; overflow: hidden; border-radius: var(--r-2); background: var(--panel); color: var(--na-panelu); padding: clamp(12px, 2.2cqh, 18px) clamp(14px, 2.6cqh, 20px) clamp(14px, 2.6cqh, 22px); }
   .t5-vrst { position: absolute; inset: 0; width: 100%; height: 100%; }
   .t5-vrst path { fill: none; stroke: rgba(242, 237, 227, 0.09); stroke-width: 1.2; }
   .t5-il { position: absolute; right: -4px; top: 50%; transform: translateY(-50%); width: var(--il); height: var(--il); transition: opacity 0.3s; }
@@ -111,8 +110,8 @@ import '../../styles/hry.css';
   .t5-karta__raz .t5-raz text { fill: var(--na-panelu-akcent); }
   @keyframes t5-razitko { 0% { transform: scale(2.2) rotate(-25deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
   .t5-karta__text { position: relative; padding-right: calc(var(--il) - 14px); min-height: clamp(74px, 15cqh, 116px); display: flex; flex-direction: column; justify-content: center; }
-  .t5-tag { align-self: flex-start; padding: 3px 10px; border-radius: var(--r-3); background: rgba(240, 136, 41, 0.18); color: var(--na-panelu-akcent); font-size: var(--t-7); font-weight: 700; white-space: nowrap; }
-  .t5-otazka { margin: clamp(4px, 1cqh, 8px) 0 clamp(2px, 0.6cqh, 4px); font-weight: 900; font-size: clamp(1.08rem, 3.5cqh, 1.7rem); line-height: 1.12; text-wrap: balance; }
+  .t5-tag { margin-top: clamp(4px, 1cqh, 8px); color: var(--na-panelu-akcent); font-size: var(--t-7); font-weight: 700; white-space: nowrap; }
+  .t5-otazka { margin: 0 0 clamp(2px, 0.6cqh, 4px); font-weight: 900; font-size: clamp(1.08rem, 3.5cqh, 1.7rem); line-height: 1.12; text-wrap: balance; }
   .t5-sub { font-size: clamp(0.78rem, 1.9cqh, 0.88rem); font-weight: 600; color: var(--na-panelu-2); line-height: 1.35; }
   .t5-sub b { color: var(--na-panelu-akcent); }
   .t5-cas { position: absolute; left: 0; right: 0; bottom: 0; height: 6px; background: rgba(242, 237, 227, 0.12); }
@@ -120,12 +119,12 @@ import '../../styles/hry.css';
 
   /* Možnosti v řádcích */
   .t5-moznosti { display: grid; gap: clamp(5px, 1cqh, 8px); }
-  .t5-m { --ob: clamp(44px, 9cqh, 58px); position: relative; display: grid; grid-template-columns: var(--ob) minmax(0, 1fr) auto; align-items: center; gap: clamp(8px, 1.6cqh, 12px); width: 100%; height: clamp(42px, 8cqh, 62px); padding: 3px 14px 3px 8px; border: 0; border-radius: var(--r-2); background: var(--paper); color: var(--navy); box-shadow: var(--stin-maly); text-align: left; font-family: inherit; cursor: pointer; overflow: hidden; touch-action: manipulation; transition: transform var(--stisk) var(--ease-out); }
+  .t5-m { --ob: clamp(44px, 9cqh, 58px); position: relative; display: grid; grid-template-columns: var(--ob) minmax(0, 1fr) auto; align-items: center; gap: clamp(8px, 1.6cqh, 12px); width: 100%; height: clamp(42px, 8cqh, 62px); padding: 3px 14px 3px 8px; border: 0; border-radius: var(--r-2); background: var(--hra-plocha); color: var(--navy); text-align: left; font-family: inherit; cursor: pointer; overflow: hidden; touch-action: manipulation; transition: transform var(--stisk) var(--ease-out); }
   @media (hover: hover) and (pointer: fine) { .t5-m:hover:not(:disabled) { transform: translateY(-1px); } }
   .t5-m:active { transform: scale(0.985); }
   .t5-m:disabled { cursor: default; }
   .t5-m.ni { grid-template-columns: minmax(0, 1fr) auto; padding-left: 18px; }
-  .t5-m .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--draha); transition: width 0.8s var(--ease-out); }
+  .t5-m .fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--hra-plocha-2); transition: width 0.8s var(--ease-out); }
   .t5-m > *:not(.fill) { position: relative; }
   .t5-m svg { width: var(--ob); height: calc(var(--ob) * 0.76); }
   .t5-m svg path { fill: var(--navy); }
@@ -136,23 +135,23 @@ import '../../styles/hry.css';
   .t5-m.win .fill { background: var(--orange); }
   .t5-m.win .on, .t5-m.win .ov { color: var(--na-oranzove); }
   .t5-m.win svg path { fill: var(--na-oranzove); }
-  .t5-m.bad { box-shadow: 0 0 0 2px var(--valka), var(--stin-maly); animation: t5-tres 0.4s; }
-  .t5-m.bad .fill { background: color-mix(in srgb, var(--valka) 30%, var(--draha)); }
+  .t5-m.bad { box-shadow: 0 0 0 2px var(--valka); animation: t5-tres 0.4s; }
+  .t5-m.bad .fill { background: color-mix(in srgb, var(--valka) 30%, transparent); }
   .t5-tvoje { display: inline-block; margin-left: 0.3rem; padding: 1px 7px; border-radius: var(--r-3); background: var(--valka); color: #fff; font-size: var(--t-7); font-weight: 700; vertical-align: 2px; }
   .t5-dl .t5-tvoje { position: absolute; top: 6px; right: 6px; margin: 0; }
   @keyframes t5-tres { 20%, 60% { transform: translateX(-6px); } 40%, 80% { transform: translateX(6px); } }
 
   /* Mapky Česka v možnostech a dlaždicích */
-  .t5 svg.t5-cz path { fill: color-mix(in srgb, var(--navy) 16%, var(--draha)); stroke: var(--paper); stroke-width: 5; }
+  .t5 svg.t5-cz path { fill: color-mix(in srgb, var(--navy) 24%, var(--cream)); stroke: var(--cream); stroke-width: 5; }
   .t5 svg.t5-cz path.a { fill: var(--navy); }
-  .t5 svg.t5-cz circle.tecka { fill: var(--orange); stroke: var(--paper); stroke-width: 10; }
+  .t5 svg.t5-cz circle.tecka { fill: var(--orange); stroke: var(--cream); stroke-width: 10; }
   .t5 .win svg.t5-cz path { fill: color-mix(in srgb, var(--na-oranzove) 22%, transparent); stroke: var(--orange); }
   .t5 .win svg.t5-cz path.a { fill: var(--na-oranzove); }
   .t5 .t5-m.win svg.t5-cz circle.tecka { fill: #FFF6E6; stroke: var(--na-oranzove); }
 
   /* Obrázkové možnosti (3 + 2) */
   .t5-dlazdice { display: flex; flex-wrap: wrap; justify-content: center; gap: clamp(6px, 1.2cqh, 8px); }
-  .t5-dl { position: relative; flex: 0 0 calc((100% - 2 * clamp(6px, 1.2cqh, 8px)) / 3); display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: 2px; height: clamp(72px, 15cqh, 116px); padding: 8px 6px 6px; border: 0; border-radius: var(--r-2); background: var(--paper); color: var(--navy); box-shadow: var(--stin-maly); font-family: inherit; cursor: pointer; touch-action: manipulation; transition: transform var(--stisk) var(--ease-out); }
+  .t5-dl { position: relative; flex: 0 0 calc((100% - 2 * clamp(6px, 1.2cqh, 8px)) / 3); display: grid; grid-template-rows: minmax(0, 1fr) auto; justify-items: center; align-items: center; gap: 2px; height: clamp(72px, 15cqh, 116px); padding: 8px 6px 6px; border: 0; border-radius: var(--r-2); background: var(--hra-plocha); color: var(--navy); font-family: inherit; cursor: pointer; touch-action: manipulation; transition: transform var(--stisk) var(--ease-out); }
   @media (hover: hover) and (pointer: fine) { .t5-dl:hover:not(:disabled) { transform: translateY(-2px); } }
   .t5-dl:disabled { cursor: default; }
   .t5-dl svg { width: 100%; height: 100%; min-height: 0; }
@@ -163,7 +162,7 @@ import '../../styles/hry.css';
   .t5-dl.win { background: var(--orange); }
   .t5-dl.win svg path { fill: var(--na-oranzove); }
   .t5-dl.win .tl { color: var(--na-oranzove); }
-  .t5-dl.bad { box-shadow: 0 0 0 2px var(--valka), var(--stin-maly); animation: t5-tres 0.4s; }
+  .t5-dl.bad { box-shadow: 0 0 0 2px var(--valka); animation: t5-tres 0.4s; }
   .t5-dl.dim { opacity: 0.55; }
 
   /* Spodek: před odpovědí zbývající čas, po ní body, zdroj a další otázka. Výška je rezervovaná, nic neposkočí. */
@@ -177,14 +176,14 @@ import '../../styles/hry.css';
   .t5-vysledek > * { animation: t5-chip 0.35s both; }
   .t5-vysledek > :nth-child(2) { animation-delay: 0.12s; }
   .t5-celkem { flex: none; padding: 4px 14px; border-radius: var(--r-3); background: var(--orange); color: var(--na-oranzove); font-weight: 900; font-size: clamp(1.1rem, 3cqh, 1.35rem); line-height: 1.25; font-variant-numeric: tabular-nums; white-space: nowrap; }
-  .t5-celkem--ne { background: color-mix(in srgb, var(--valka) 16%, var(--paper)); color: var(--valka-text); font-size: clamp(0.95rem, 2.6cqh, 1.1rem); }
+  .t5-celkem--ne { background: color-mix(in srgb, var(--valka) 16%, var(--cream)); color: var(--valka-text); font-size: clamp(0.95rem, 2.6cqh, 1.1rem); }
   .t5-rozpad { min-width: 0; font-size: clamp(0.76rem, 2cqh, 0.86rem); font-weight: 700; color: var(--muted); line-height: 1.3; }
   .t5-rozpad b { color: var(--navy); font-weight: 900; }
   @keyframes t5-chip { from { transform: translateY(8px) scale(0.92); opacity: 0; } }
   .t5-zdroj { font-size: var(--t-7); font-weight: 600; color: var(--muted); line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .t5-listovani { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px; }
   .t5-listovani .t5-btn:first-child { width: clamp(46px, 7.6cqh, 56px); padding: 0; }
-  .t5-let { position: fixed; z-index: 90; pointer-events: none; padding: 4px 18px; border-radius: var(--r-3); background: var(--orange); color: var(--na-oranzove); font-family: Montserrat, system-ui, sans-serif; font-weight: 900; font-size: 34px; line-height: 1.2; white-space: nowrap; box-shadow: 0 10px 30px -8px rgba(240, 136, 41, 0.9), 0 0 0 4px var(--paper); }
+  .t5-let { position: fixed; z-index: 90; pointer-events: none; padding: 4px 18px; border-radius: var(--r-3); background: var(--orange); color: var(--na-oranzove); font-family: Montserrat, system-ui, sans-serif; font-weight: 900; font-size: 34px; line-height: 1.2; white-space: nowrap; box-shadow: 0 10px 30px -8px rgba(240, 136, 41, 0.9), 0 0 0 4px var(--cream); }
   .t5-konfeta { position: fixed; z-index: 89; width: 9px; height: 9px; border-radius: var(--r-1); pointer-events: none; }
 
   /* Razítka */
@@ -212,13 +211,13 @@ import '../../styles/hry.css';
   .t5-start__tlacitka:has(> :nth-child(2)) { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); }
   .t5-start__tlacitka .t5-btn { height: 56px; }
   .t5-dnes { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-  .t5-dnes div { display: grid; justify-items: center; gap: 4px; padding: 8px 4px 9px; border-radius: var(--r-2); background: var(--paper); box-shadow: var(--stin-maly); font-size: var(--t-7); font-weight: 700; color: var(--muted); text-align: center; line-height: 1.15; }
-  .t5-dnes div.w { box-shadow: inset 0 0 0 2px var(--orange), var(--stin-maly); }
-  .t5-dnes div.l { box-shadow: inset 0 0 0 2px var(--valka), var(--stin-maly); }
+  .t5-dnes div { display: grid; justify-items: center; gap: 4px; padding: 4px 0; font-size: var(--t-7); font-weight: 700; color: var(--muted); text-align: center; line-height: 1.15; }
+  .t5-dnes div.w svg { box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--orange); }
+  .t5-dnes div.l svg { box-shadow: 0 0 0 2px var(--cream), 0 0 0 4px var(--valka); }
   .t5-dnes svg, .t5-recap svg:first-child { border-radius: var(--r-1); background: var(--panel); }
-  .t5-dnes svg { width: 44px; height: 44px; }
+  .t5-dnes svg { width: 52px; height: 52px; }
   .t5-cisla { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
-  .t5-cisla div { padding: 9px 12px; border-radius: var(--r-2); background: var(--paper); box-shadow: var(--stin-maly); min-width: 0; }
+  .t5-cisla div { padding: 7px 0; min-width: 0; }
   .t5-cisla b { display: block; font-weight: 800; font-size: var(--t-4); line-height: 1.2; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .t5-cisla span { font-size: var(--t-7); font-weight: 600; color: var(--muted); }
   .t5-jak { margin: 0; font-size: var(--t-6); font-weight: 600; line-height: 1.5; color: var(--muted); }
@@ -247,7 +246,7 @@ import '../../styles/hry.css';
   .t5-souhrn__uroven .hry-pruh { height: 4px; margin: 0; }
   .t5-recap { display: grid; gap: clamp(4px, 0.9cqh, 6px); }
   .t5-recap__nadpis { margin: 0 0 1px 2px; font-size: var(--t-7); font-weight: 700; color: var(--muted); }
-  .t5-recap__radek { display: grid; grid-template-columns: clamp(34px, 6.4cqh, 42px) minmax(0, 1fr) auto auto; align-items: center; gap: 10px; width: 100%; height: clamp(42px, 7cqh, 54px); padding: 4px 8px 4px 5px; border: 0; border-radius: var(--r-2); background: var(--paper); box-shadow: var(--stin-maly); color: var(--navy); font-family: inherit; text-align: left; cursor: pointer; touch-action: manipulation; transition: transform var(--stisk) var(--ease-out); }
+  .t5-recap__radek { display: grid; grid-template-columns: clamp(34px, 6.4cqh, 42px) minmax(0, 1fr) auto auto; align-items: center; gap: 10px; width: 100%; height: clamp(42px, 7cqh, 54px); padding: 4px 8px 4px 5px; border: 0; border-radius: var(--r-2); background: var(--hra-plocha); color: var(--navy); font-family: inherit; text-align: left; cursor: pointer; touch-action: manipulation; transition: transform var(--stisk) var(--ease-out); }
   .t5-recap__radek:active { transform: scale(0.985); }
   @media (hover: hover) and (pointer: fine) { .t5-recap__radek:hover { transform: translateX(2px); } }
   .t5-recap__radek > svg:first-child { width: 100%; height: auto; aspect-ratio: 1; border-radius: var(--r-1); }
@@ -266,7 +265,7 @@ import '../../styles/hry.css';
   .t5-kopie { width: 100%; min-height: 80px; padding: 10px; border-radius: var(--r-1); border: 1.5px solid var(--line); background: var(--cream); color: var(--navy); font: 600 0.95rem/1.4 Montserrat, system-ui, sans-serif; }
 
   /* Datový pas: vrstva přes hru */
-  .t5-vrstva { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--r-2); background: var(--paper); box-shadow: var(--stin-velky); opacity: 0; transform: translateY(16px) scale(0.98); transition: opacity 0.2s ease, transform 0.3s var(--ease-out); }
+  .t5-vrstva { position: absolute; inset: 0; z-index: 5; display: flex; flex-direction: column; gap: 10px; padding: 16px; border-radius: var(--r-2); background: var(--cream); box-shadow: var(--stin-velky); opacity: 0; transform: translateY(16px) scale(0.98); transition: opacity 0.2s ease, transform 0.3s var(--ease-out); }
   .t5-vrstva.je-videt { opacity: 1; transform: none; }
   .t5-vrstva__hlava { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
   .t5-vrstva h3 { margin: 0; font-size: var(--t-4); font-weight: 800; }

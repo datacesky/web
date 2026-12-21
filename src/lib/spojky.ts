@@ -256,7 +256,7 @@ export function spust(koren: HTMLElement) {
   const chybyHtml = () => `<span class="sp-chyby" aria-label="Zbývá ${CHYB - G.ch} ${sklonuj(CHYB - G.ch, 'pokus', 'pokusy', 'pokusů')}">Chyby<span>${Array.from({ length: CHYB }, (_, i) => `<i class="${i < G.ch ? 'pryc' : ''}"></i>`).join('')}</span></span>`;
   const tlNapoveda = () => { const zbyva = TIPY.filter((t) => !maTip(t.t)).length; return `<button class="sp-napoveda" data-a="napoveda" ${lzeTipovat() && zbyva ? '' : 'disabled'}>${ik('zarovka', 17)}Nápověda<small>${zbyva}/${TIPY.length}</small></button>`; };
   function kresliHru() {
-    app.innerHTML = `<div class="sp-obr sp-obr--hra"><div class="sp-lista">${tlZpet('Zpět do menu hry')}${stitek()}<div class="sp-lista__vpravo"><div class="sp-pill" data-pill><i></i><span data-skore>${cislo(G.zobrazeno)}</span> b.</div>${tlZvuk()}${tlCela()}</div></div>
+    app.innerHTML = `<div class="sp-obr sp-obr--hra"><div class="sp-lista">${tlZpet('Zpět do menu hry')}${stitek()}<div class="sp-lista__vpravo"><div class="sp-pill" data-pill><span data-skore>${cislo(G.zobrazeno)}</span> b.</div>${tlZvuk()}${tlCela()}</div></div>
       <div class="sp-stred">
         <div class="sp-plocha-obal"><div class="sp-plocha" data-plocha role="group" aria-label="Slova">${plocha()}</div><div class="sp-hlaska" data-hlaska aria-live="assertive"></div></div>
         <div class="sp-info" data-info>${chybyHtml()}${tlNapoveda()}</div>

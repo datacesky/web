@@ -1,6 +1,14 @@
 /* Společné prvky stránek s hrami (/hry/ a jednotlivé hry): úroveň, skóre, síň slávy.
    Obsah vzniká skriptem, proto jsou styly globální s předponou hry- */
 
+/* Plochy ve Hrách: žádné bílé boxy. Co se dá ťuknout, má teplý tón podkladu (--hra-plocha), co se jen čte,
+   leží přímo na krémové. --hra-dilek je totéž neprůhledně, pro slova ve Spojkách a karty s vlajkami. */
+:root {
+  --hra-plocha: color-mix(in srgb, var(--line-2) 26%, transparent);
+  --hra-plocha-2: color-mix(in srgb, var(--line-2) 44%, transparent);
+  --hra-dilek: color-mix(in srgb, var(--line-2) 26%, var(--cream));
+}
+
 .hry-profil {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.9rem;
   padding: 0.85rem 1rem; border-radius: var(--r-2); background: var(--panel); color: var(--na-panelu);
@@ -38,7 +46,7 @@ button.hry-profil:active { transform: scale(0.985); }
 
 /* Síň slávy */
 .hry-sin { display: grid; gap: 0.45rem; }
-.hry-sin__radek { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; align-items: center; gap: 0.75rem; padding: 0.55rem 0.85rem; border-radius: var(--r-2); background: var(--plocha-2); border: 1px solid var(--line-jemna); }
+.hry-sin__radek { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto auto; align-items: center; gap: 0.75rem; padding: 0.55rem 0; }
 .hry-sin__misto { width: 30px; height: 30px; border-radius: var(--r-3); display: grid; place-items: center; font-size: var(--t-7); font-weight: 800; background: var(--line); color: var(--navy); }
 .hry-sin__radek:nth-child(1) .hry-sin__misto { background: var(--orange); color: var(--na-oranzove); }
 .hry-sin__radek:nth-child(2) .hry-sin__misto { background: var(--slate); color: #fff; }
@@ -91,7 +99,7 @@ button.hry-profil:active { transform: scale(0.985); }
 
 .hry-ucet-okno {
   width: min(440px, calc(100vw - 1.5rem)); max-width: none; max-height: calc(100dvh - 1.5rem); margin: auto; padding: 0;
-  border: 1px solid var(--line); border-radius: var(--r-2); background: var(--paper); color: var(--navy); box-shadow: var(--stin-velky);
+  border: 1px solid var(--line); border-radius: var(--r-2); background: var(--cream); color: var(--navy); box-shadow: var(--stin-velky);
 }
 .hry-ucet-okno[open] { animation: hry-ucet-pop 0.25s var(--ease-out); }
 @keyframes hry-ucet-pop { from { opacity: 0; transform: translateY(8px) scale(0.98); } }
@@ -104,7 +112,7 @@ button.hry-profil:active { transform: scale(0.985); }
 .hry-ucet-okno b { color: var(--navy); overflow-wrap: anywhere; }
 .hry-ucet-okno__roh {
   position: absolute; top: 0.9rem; right: 0.9rem; width: 42px; height: 42px; border: 0; border-radius: var(--r-3);
-  display: grid; place-items: center; background: var(--plocha-2); color: var(--navy); cursor: pointer;
+  display: grid; place-items: center; background: var(--hra-plocha); color: var(--navy); cursor: pointer;
 }
 .hry-ucet-okno__obsah > .hry-ucet-okno__roh--zpet { position: static; margin: -0.4rem 0 -0.3rem -0.4rem; }
 .hry-ucet-okno__obsah > .hry-ucet-okno__roh--zpet + h2 { padding-right: 0; }
@@ -122,7 +130,7 @@ button.hry-profil:active { transform: scale(0.985); }
 .hry-ucet-okno form { display: flex; flex-direction: column; gap: 0.5rem; }
 .hry-ucet-okno input[type='email'], .hry-ucet-okno .hry-ucet-kod {
   width: 100%; min-height: 52px; padding: 0 1.1rem; border: 1.5px solid var(--line-2); border-radius: var(--r-2);
-  background: var(--paper); color: var(--navy); font-family: inherit; font-size: var(--t-5); font-weight: 600;
+  background: transparent; color: var(--navy); font-family: inherit; font-size: var(--t-5); font-weight: 600;
 }
 .hry-ucet-okno input:focus-visible { outline: 2px solid var(--orange); outline-offset: 1px; border-color: var(--orange); }
 .hry-ucet-okno input::placeholder { color: var(--placeholder); font-weight: 500; }
@@ -145,7 +153,7 @@ button.hry-profil:active { transform: scale(0.985); }
 .hry-ucet-okno__hlava { display: flex; align-items: center; gap: 0.9rem; padding-right: 2.6rem; min-width: 0; }
 .hry-ucet-okno__hlava > div { min-width: 0; }
 .hry-ucet-okno__hlava h2 { padding-right: 0; }
-.hry-ucet-okno__fakta { display: grid; gap: 0.55rem; margin: 0; padding: 0.85rem 1rem; list-style: none; border-radius: var(--r-2); background: var(--plocha-2); border: 1px solid var(--line-jemna); }
+.hry-ucet-okno__fakta { display: grid; gap: 0.55rem; margin: 0; padding: 0; list-style: none; }
 .hry-ucet-okno__fakta li { display: flex; align-items: center; gap: 0.55rem; font-size: var(--t-6); font-weight: 700; }
 .hry-ucet-okno__fakta svg { flex: none; }
 
@@ -164,7 +172,7 @@ button.hry-profil:active { transform: scale(0.985); }
 .hry-zebricek__ja { border-color: var(--orange) !important; box-shadow: inset 0 0 0 1px var(--orange); }
 .hry-zebricek__ty { display: inline-block; margin-left: 0.35rem; padding: 0.05rem 0.45rem; border-radius: var(--r-3); background: var(--orange); color: var(--na-oranzove); font-size: var(--t-7); font-weight: 700; vertical-align: 0.12em; }
 .hry-zebricek__mezera { text-align: center; color: var(--muted); font-weight: 900; line-height: 1; padding: 0.1rem 0; }
-.hry-zebricek__vyzva { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem 1rem; flex-wrap: wrap; padding: 0.85rem 1rem; border-radius: var(--r-2); border: 1.5px dashed var(--line-2); }
+.hry-zebricek__vyzva { display: flex; align-items: center; justify-content: space-between; gap: 0.8rem 1rem; flex-wrap: wrap; }
 .hry-zebricek__vyzva:empty { display: none; }
 .hry-zebricek__vyzva p { margin: 0; font-weight: 600; line-height: 1.45; color: var(--text-2); flex: 1 1 220px; }
 .hry-zebricek__vyzva .tlacitko { width: auto; }
@@ -179,14 +187,14 @@ button.hry-profil:active { transform: scale(0.985); }
 
 /* ---------- Společné pro všechny hry (src/lib/hra-spolecne.ts) ---------- */
 /* Tlačítko „Všechny hry“ vlevo nahoře na startu každé hry */
-.hry-zpet { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 36px; padding: 0 0.85rem 0 0.55rem; border-radius: var(--r-3); background: var(--paper); box-shadow: var(--stin-maly); color: var(--navy); font-size: var(--t-7); font-weight: 700; text-decoration: none; width: fit-content; }
+.hry-zpet { display: inline-flex; align-items: center; gap: 0.3rem; min-height: 36px; padding: 0 0.85rem 0 0.55rem; border-radius: var(--r-3); background: var(--hra-plocha); color: var(--navy); font-size: var(--t-7); font-weight: 700; text-decoration: none; width: fit-content; }
 .hry-zpet:hover { color: var(--navy); }
 .hry-zpet:active { transform: scale(0.97); }
 
 /* Dlaždice „já“: maskot a úroveň v řadě čísel na startu hry */
 a.hry-ja { display: flex !important; align-items: center; gap: 0.5rem; color: var(--navy); text-decoration: none; padding-left: 6px !important; }
 a.hry-ja:hover { color: var(--navy); }
-a.hry-ja img { width: 40px; height: 40px; flex: none; border-radius: var(--r-3); background: var(--plocha-2); object-fit: cover; }
+a.hry-ja img { width: 40px; height: 40px; flex: none; border-radius: var(--r-3); background: var(--cream); object-fit: cover; }
 a.hry-ja > span { min-width: 0; display: block; }
 a.hry-ja b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -197,7 +205,7 @@ a.hry-ja b { display: block; overflow: hidden; text-overflow: ellipsis; white-sp
 .hry-dalsi { display: grid; gap: 0.5rem; }
 .hry-dalsi__nadpis { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
 .hry-dalsi__rada { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-.hry-dalsi__rada a { display: flex; align-items: center; gap: 0.55rem; min-width: 0; padding: 0.55rem 0.65rem; border-radius: var(--r-2); background: var(--paper); box-shadow: var(--stin-maly); color: var(--navy); text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
+.hry-dalsi__rada a { display: flex; align-items: center; gap: 0.55rem; min-width: 0; padding: 0.55rem 0.65rem; border-radius: var(--r-2); background: var(--hra-plocha); color: var(--navy); text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
 .hry-dalsi__rada a:hover { color: var(--navy); }
 .hry-dalsi__rada a:active { transform: scale(0.97); }
 .hry-dalsi__rada i { flex: none; width: 40px; height: 40px; border-radius: var(--r-1); display: grid; place-items: center; background: var(--hc); overflow: hidden; }
@@ -213,7 +221,7 @@ a.hry-ja b { display: block; overflow: hidden; text-overflow: ellipsis; white-sp
 }
 
 /* Obálka hry: tmavá karta s názvem, popisem a ilustrací (stejná jako u Pětiboje a Spojek) */
-.hry-obalka { position: relative; overflow: hidden; border-radius: var(--r-2); background: var(--panel); color: var(--na-panelu); box-shadow: 0 14px 26px -18px rgba(27, 42, 74, 0.7); padding: 18px 20px 22px; }
+.hry-obalka { position: relative; overflow: hidden; border-radius: var(--r-2); background: var(--panel); color: var(--na-panelu); padding: 18px 20px 22px; }
 .hry-obalka::before { content: ''; position: absolute; inset: 0; background: url('/vrstevnice.svg') center / cover no-repeat; opacity: 0.12; mix-blend-mode: screen; pointer-events: none; }
 .hry-obalka__ilu { position: relative; height: 96px; margin: -4px 0 4px; }
 .hry-obalka h1, .hry-obalka h2 { position: relative; margin: 0; font-weight: 900; font-family: var(--f-titulky); font-size: var(--t-2); line-height: 1; color: var(--na-panelu); }
@@ -231,7 +239,7 @@ a.hry-ja b { display: block; overflow: hidden; text-overflow: ellipsis; white-sp
 .hry-vejir > span:has(img.foto) { border: 3px solid #fff; background: #1B2A4A; }
 .t5-souhrn__nadpis, .sp-souhrn__nadpis { flex: 1; min-width: 0; }
 .t5-souhrn__hlava:has(.maskot--zivy, .maskot__obr), .sp-souhrn__hlava:has(.maskot--zivy, .maskot__obr) { align-items: center; }
-.t5-cisla > a.hry-ja, .sp-cisla > a.hry-ja { padding: 7px 10px; border-radius: var(--r-2); background: var(--paper); box-shadow: var(--stin-maly); min-width: 0; }
+.t5-cisla > a.hry-ja, .sp-cisla > a.hry-ja { padding: 7px 10px; border-radius: var(--r-2); background: var(--hra-plocha); min-width: 0; }
 .t5-cisla > a.hry-ja b, .sp-cisla > a.hry-ja b { font-weight: 800; font-size: var(--t-5); line-height: 1.2; }
 .t5-cisla > a.hry-ja span span, .sp-cisla > a.hry-ja span span { font-size: var(--t-7); font-weight: 600; color: var(--muted); }
 .t5-cisla > a.hry-ja img, .sp-cisla > a.hry-ja img { width: 36px; height: 36px; }

@@ -346,7 +346,7 @@ export function spust(koren: HTMLElement) {
         <line x1="${fx}" x2="${fx}" y1="${pad.t - 6}" y2="${Y(0)}" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 3" opacity=".6"/>
         <text x="${fx}" y="${pad.t - 10}" text-anchor="middle" font-size="11" font-weight="700" fill="currentColor">fotka ${k.rok}</text>
         <path d="${line}" fill="none" stroke="#F08829" stroke-width="2.5" stroke-linejoin="round"/>
-        ${r.map((p, j) => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="#F08829" stroke="var(--paper)" stroke-width="1.5"/>${malo && j % 2 && j !== r.length - 1 ? '' : `<text x="${X(p[0])}" y="${H - 6}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${p[0]}</text>`}`).join('')}
+        ${r.map((p, j) => `<circle cx="${X(p[0])}" cy="${Y(p[1])}" r="3.5" fill="#F08829" stroke="var(--cream)" stroke-width="1.5"/>${malo && j % 2 && j !== r.length - 1 ? '' : `<text x="${X(p[0])}" y="${H - 6}" text-anchor="middle" font-size="11" fill="currentColor" opacity=".7">${p[0]}</text>`}`).join('')}
         <text x="${X(last[0]) - 4}" y="${Y(last[1]) - 9}" text-anchor="end" font-size="11" font-weight="700" fill="currentColor">${cislo(last[1])}</text>`;
     };
     kresli(); new ResizeObserver(kresli).observe(box);

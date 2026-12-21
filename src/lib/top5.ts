@@ -327,7 +327,7 @@ export function spust(koren: HTMLElement, data: any) {
     const sub = !it ? Q.sub
       : prehled ? `Razítko: ${it.n}`
       : G.nove === it.id ? `Nové razítko do pasu: <b>${it.n}</b>` : G.trenink ? 'Trénink: razítko se nepřipisuje' : `${it.n} už v pasu máš`;
-    const karta = `<div class="t5-karta ${it ? 'ma-raz' : ''}">${KARTA_VRST}${obrazek(Q.pic)}${it ? `<div class="t5-karta__raz ${G.nove === it.id && !prehled ? 'nove' : ''}">${razitko(it, false, -8)}</div>` : ''}<div class="t5-karta__text"><span class="t5-tag">${Q.tag} · ${i + 1}/${KOLA}${G.trenink ? ' · trénink' : ''}</span><div class="t5-otazka">${Q.q}</div><div class="t5-sub">${sub}</div></div><div class="t5-cas"><i data-cas style="width:${hotovo ? 0 : 100}%"></i></div></div>`;
+    const karta = `<div class="t5-karta ${it ? 'ma-raz' : ''}">${KARTA_VRST}${obrazek(Q.pic)}${it ? `<div class="t5-karta__raz ${G.nove === it.id && !prehled ? 'nove' : ''}">${razitko(it, false, -8)}</div>` : ''}<div class="t5-karta__text"><div class="t5-otazka">${Q.q}</div><div class="t5-sub">${sub}</div><span class="t5-tag">${Q.tag} · ${i + 1}/${KOLA}${G.trenink ? ' · trénink' : ''}</span></div><div class="t5-cas"><i data-cas style="width:${hotovo ? 0 : 100}%"></i></div></div>`;
     return { karta, telo };
   }
   /** Body za otázku po odpovědi: velké číslo a z čeho se skládá */
@@ -365,7 +365,7 @@ export function spust(koren: HTMLElement, data: any) {
     const spodek = hotovo
       ? `${vysledekOtazky(G.i)}<button class="t5-btn" data-a="dalsi">${G.i < KOLA - 1 ? 'Další otázka' : 'Výsledek'}${ik('dal', 20)}</button>`
       : `<p class="t5-napoveda"><b data-sekundy>${Math.ceil(zbyva)}</b> s<span> · ťukni na jednu z pěti možností</span><span class="t5-klavesy"> · klávesy 1–5</span></p>`;
-    app.innerHTML = `<div class="t5-obr t5-obr--kolo"><div class="t5-lista">${tlZpet('Zpět do menu hry')}${tecky(G.i)}<div class="t5-lista__vpravo"><div class="t5-pill" data-pill><i></i><span data-skore>${cislo(G.zobrazeno)}</span>${NB}b.</div>${tlZvuk()}${tlCela()}</div></div>
+    app.innerHTML = `<div class="t5-obr t5-obr--kolo"><div class="t5-lista">${tlZpet('Zpět do menu hry')}${tecky(G.i)}<div class="t5-lista__vpravo"><div class="t5-pill" data-pill><span data-skore>${cislo(G.zobrazeno)}</span>${NB}b.</div>${tlZvuk()}${tlCela()}</div></div>
       <div class="t5-stred">${karta}${telo}<div class="t5-spodek ${hotovo ? 'po' : ''}">${spodek}</div></div></div>`;
     if (hotovo) return;
     G.t0 = performance.now() - (G.u[G.i] || 0) * 1000;
