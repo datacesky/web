@@ -2,26 +2,26 @@
 // Historické okénko: Česko na mapě rok po roku (od příchodu Slovanů po dnešek), celé na jedné obrazovce.
 // Mapa jako ve videu „České dějiny na mapě“: podrobná území ze skriptu skripty/historie_atlas.py
 // (src/data/historie-atlas.json), stavy, panovníci, osobnosti, události a obyvatelé v src/data/historie-cas.ts.
-// Dole lišta s roky (posuvník, skoky na milníky, přehrávání), vpravo panel s tím, kdo vládne, kolik tu žilo lidí
-// a co se zrovna dělo. Na mapě jsou vládci, osobnosti a události: klik ukáže krátký přehled a odkaz na Wikipedii.
+// Mapu kreslí na plátno src/lib/historie-mapa.ts, popisky a značky nad ní rozmisťuje src/lib/historie-popisky.ts.
+// Vpravo (na telefonu dole) sloupec s tím, kdo vládne, kolik tu žilo lidí a co se zrovna dělo. Tlačítko přehrát
+// spustí Příběh: 25 zastavení z src/data/historie-pribeh.ts s obrázky (public/historie, historie-obrazky.json).
+// Osa: na počítači posuvník přes všechny roky, na telefonu pás, který se posouvá prstem (3 px = 1 rok).
 // Rok jde poslat odkazem: /historie/#rok=1348.
 import Base from '../layouts/Base.astro';
-import atlas from '../data/historie-atlas.json';
-import { STAVY, DRUHY, RODY, ROK_OD, ROK_DO, KLICOVE_ROKY } from '../data/historie-cas';
-import { stavProRok, vladciProRok, obyvateleProRok, cisloObyvatel, useky, milniky } from '../lib/historie';
+import { STAVY, DRUHY, RODY, UDALOSTI, ROK_OD, ROK_DO, KLICOVE_ROKY } from '../data/historie-cas';
+import { stavProRok, vladciProRok, obyvateleProRok, cisloObyvatel, useky, roky } from '../lib/historie';
+import { PRIBEH } from '../data/historie-pribeh';
 
-const A = atlas as unknown as {
-  sirka: number; vyska: number; projekce: { l0: number; f0: number; x0: number; y0: number; mer: number };
-  podklad: string[]; jezera: string[]; dnes: string; atomy: Record<string, string>; info: Record<string, { ram: number[]; stred: number[] } | null>;
-};
 const VYCHOZI = 1355;
+const PX_ROK = 3;
 const stav = stavProRok(VYCHOZI);
 const { hlavni } = vladciProRok(VYCHOZI);
 const obyv = obyvateleProRok(VYCHOZI);
 const procento = (r: number) => ((r - ROK_OD) / (ROK_DO - ROK_OD)) * 100;
 const seg = useky();
-const ms = milniky();
+const rokyUdalosti = [...new Set(UDALOSTI.map((u) => u.od))].sort((a, b) => a - b);
 const STOLETI = [700, 800, 900, 1000, 1100, 1200, 1300, 1400, 1500, 1600, 1700, 1800, 1900, 2000];
+const PULSTOLETI = Array.from({ length: 29 }, (_, i) => 600 + i * 50);
 const ld = {
   '@context': 'https://schema.org', '@type': 'WebPage', name: 'Historické okénko: Česko na mapě rok po roku',
   description: 'Interaktivní mapa: jak se měnilo území českého státu od Sámovy říše po dnešek. Panovníci, rody, počet obyvatel, války, epidemie a osobnosti v každém roce.',
@@ -37,123 +37,121 @@ const IKONA_KORUNA = 'M12 6l4 6 5-4-2 10H5L3 8l5 4z';
   jenCesky
 >
   <script is:inline type="application/ld+json" set:html={JSON.stringify(ld)} />
-  <section class="hc" data-hc data-vychozi={VYCHOZI} data-info={JSON.stringify(A.info)} data-projekce={JSON.stringify(A.projekce)} aria-label="Historické okénko: Česko na mapě v čase">
+  <section class="hc" data-hc data-vychozi={VYCHOZI} data-px={PX_ROK} aria-label="Historické okénko: Česko na mapě v čase">
     <h1 class="hc__h1">Historické okénko: Česko na mapě rok po roku</h1>
 
     <!-- mapa -->
     <div class="hc__mapa" data-hc-mapa>
-      <svg class="hc__svg" data-hc-svg aria-hidden="true">
-        <defs>
-          <pattern id="hc-sr-unie" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)" data-hc-vzor><rect width="7" height="7" class="hc-vz-unie-p" /><rect width="2.6" height="7" class="hc-vz-unie" /></pattern>
-          <pattern id="hc-sr-pribl" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)" data-hc-vzor><rect width="7" height="7" class="hc-vz-pribl-p" /><rect width="1.8" height="7" class="hc-vz-pribl" /></pattern>
-          <pattern id="hc-sr-cizi" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(45)" data-hc-vzor><rect width="7" height="7" class="hc-vz-cizi-p" /><rect width="2.6" height="7" class="hc-vz-cizi" /></pattern>
-        </defs>
-        <rect class="hc__more" x="0" y="0" width="100%" height="100%" />
-        <g data-hc-svet>
-          <g class="hc__souse">{A.podklad.map((d) => <path d={d} vector-effect="non-scaling-stroke" />)}</g>
-          <g class="hc__jezera">{A.jezera.map((d) => <path d={d} />)}</g>
-          <!-- tvary území jednou (neviditelné, slouží i k zjištění, co leží pod popiskem); kreslí se přes <use> -->
-          <g class="hc__geometrie" visibility="hidden">
-            {Object.entries(A.atomy).map(([id, d]) => <path id={`hc-a-${id}`} data-a={id} d={d} vector-effect="non-scaling-stroke" />)}
-          </g>
-          <g class="hc__atomy">
-            {Object.keys(A.atomy).map((id) => {
-              const v = stav.vrstvy.find((x) => x.a === id);
-              return <use href={`#hc-a-${id}`} class:list={['hc-a', v && `hc-d-${v.d}`]} data-u={id} />;
-            })}
-          </g>
-          <g class="hc__srafy">
-            {Object.keys(A.atomy).map((id) => {
-              const v = stav.vrstvy.find((x) => x.a === id);
-              return <use href={`#hc-a-${id}`} class:list={['hc-s', v && `hc-d-${v.d}`]} data-s={id} />;
-            })}
-          </g>
-          <path class="hc__dnes" d={A.dnes} vector-effect="non-scaling-stroke" />
-        </g>
-      </svg>
+      <canvas class="hc__platno" aria-hidden="true"></canvas>
+      <canvas class="hc__platno" aria-hidden="true"></canvas>
+      <canvas class="hc__platno" aria-hidden="true"></canvas>
       <div class="hc__vrstva" data-hc-vrstva></div>
-      <div class="hc__mapa-tlacitka">
-        <button type="button" class="hc__kulate" data-hc-zoom="1" aria-label="Přiblížit"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14 M5 12h14" /></svg></button>
-        <button type="button" class="hc__kulate" data-hc-zoom="-1" aria-label="Oddálit"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14" /></svg></button>
-        <button type="button" class="hc__kulate" data-hc-stred aria-label="Zpět na celé území" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4 M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0" /></svg></button>
-      </div>
+    </div>
+    <div class="hc__mapa-tlacitka">
+      <button type="button" class="hc__kulate" data-hc-zoom="1" aria-label="Přiblížit"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14 M5 12h14" /></svg></button>
+      <button type="button" class="hc__kulate" data-hc-zoom="-1" aria-label="Oddálit"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M5 12h14" /></svg></button>
+      <button type="button" class="hc__kulate" data-hc-stred aria-label="Zpět na celé území" hidden><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V4h4 M16 4h4v4 M20 16v4h-4 M8 20H4v-4 M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0" /></svg></button>
     </div>
 
-    <!-- rok a období vlevo nahoře -->
-    <header class="hc__hlava" data-hc-hlava>
+    <!-- velký rok přímo na mapě -->
+    <header class="hc__hlava">
       <div class="hc__rok-radek">
+        <span class="hc__rok" data-hc-rok>{VYCHOZI}</span>
         <button type="button" class="hc__krok" data-hc-rok-krok="-1" aria-label="O rok zpět"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 12h12" /></svg></button>
-        <output class="hc__rok" data-hc-rok aria-live="polite">{VYCHOZI}</output>
         <button type="button" class="hc__krok" data-hc-rok-krok="1" aria-label="O rok dál"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 6v12 M6 12h12" /></svg></button>
       </div>
       <p class="hc__titul" data-hc-titul>{stav.titul}</p>
-      <ul class="hc__legenda" data-hc-legenda role="list">
-        {[...new Set(stav.vrstvy.map((v) => v.d))].map((d) => <li><i class={`hc-l hc-l--${d}`}></i>{stav.legenda?.[d] ?? DRUHY[d]}</li>)}
-        <li><i class="hc-l hc-l--dnes"></i>Dnešní hranice Česka</li>
-      </ul>
+      <p class="hc__h1" data-hc-cteni aria-live="polite"></p>
     </header>
 
-    <!-- panel: kdo vládne, obyvatelé, území, co se děje -->
+    <ul class="hc__legenda" data-hc-legenda role="list">
+      {[...new Set(stav.vrstvy.map((v) => v.d))].map((d) => <li><i class={`hc-l hc-l--${d}`}></i>{stav.legenda?.[d] ?? DRUHY[d]}</li>)}
+      <li><i class="hc-l hc-l--dnes"></i>Dnešní hranice Česka</li>
+    </ul>
+
+    <!-- sloupec: kdo vládne, obyvatelé, území, co se děje -->
     <aside class="hc__panel" data-hc-panel aria-label="Co se dělo v tomto roce">
       <button type="button" class="hp__vladce" data-hp-vladce style={`--rod: ${RODY[hlavni?.rod ?? 'slovane'].barva}`}>
-        <span class="hp__medailon" aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d={IKONA_KORUNA} /></svg></span>
+        <span class="hp__medailon" data-hp-medailon aria-hidden="true"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d={IKONA_KORUNA} /></svg></span>
         <span class="hp__vladce-text">
-          <small data-hp-vladce-titul>{hlavni ? `Vládne · ${hlavni.titul} · ${hlavni.od}–${hlavni.do}` : 'Vládne'}</small>
           <b data-hp-vladce-jmeno>{hlavni?.jmeno ?? 'Nevíme'}</b>
-          <span class="hp__rod"><i data-hp-rod-barva></i><span data-hp-rod>{RODY[hlavni?.rod ?? 'slovane'].nazev}</span></span>
+          <small data-hp-vladce-titul>{hlavni?.titul}</small>
+          <small class="hp__rod"><i></i><span data-hp-rod>{hlavni && `${roky(hlavni)} · ${RODY[hlavni.rod].nazev}`}</span></small>
         </span>
-        <svg class="hp__info" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 8h.01 M11 12h1v4h1" /></svg>
       </button>
       <p class="hp__protikral" data-hp-protikral hidden></p>
 
       <section class="hp__blok hp__obyv">
-        <span class="hp__nadpis">Počet obyvatel</span>
+        <h2 class="hp__nadpis">Kolik tu žilo lidí</h2>
         <div class="hp__obyv-radek">
-          <b class="hp__cislo" data-hp-obyv>{cisloObyvatel(obyv)}</b>
-          <svg class="hp__graf" data-hp-graf viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <ul class="hp__cisla" data-hp-obyv role="list">{obyv.map((o) => <li><b>{cisloObyvatel(o)}</b><small>{o.popis}</small></li>)}</ul>
+          <div class="hp__graf"><svg data-hp-graf viewBox="0 0 200 48" preserveAspectRatio="none" aria-hidden="true"></svg><i data-hp-g-rok></i></div>
         </div>
-        <small class="hp__pozn" data-hp-obyv-pozn>{obyv.popis} · {obyv.odhad ? 'odhad ČSÚ' : 'ČSÚ'}<span class="hp__jen-pc"> · území dnešního Česka</span></small>
+        <small class="hp__pozn">Území dnešního Česka. Zdroj: ČSÚ<span data-hp-obyv-odhad>{obyv[0].odhad ? ', odhady' : ''}</span></small>
       </section>
 
       <section class="hp__blok hp__uzemi">
-        <span class="hp__nadpis">Území</span>
+        <h2 class="hp__nadpis">Území</h2>
         <p class="hp__popis" data-hp-popis>{stav.popis}</p>
         <ul class="hp__zmeny" data-hp-zmeny role="list"></ul>
       </section>
 
       <section class="hp__blok hp__deje">
-        <span class="hp__nadpis">Co se děje</span>
+        <h2 class="hp__nadpis">Co se děje</h2>
         <ul class="hp__udalosti" data-hp-udalosti role="list"></ul>
       </section>
 
       <section class="hp__blok hp__rodina">
-        <span class="hp__nadpis" data-hp-rodina-nadpis>Panovníci rodu</span>
+        <h2 class="hp__nadpis" data-hp-rodina-nadpis>Panovníci rodu</h2>
         <ul class="hp__rodina-seznam" data-hp-rodina role="list"></ul>
       </section>
 
       <section class="hp__blok hp__osoby">
-        <span class="hp__nadpis">Osobnosti</span>
+        <h2 class="hp__nadpis">Osobnosti</h2>
         <ul class="hp__lide" data-hp-osoby role="list"></ul>
       </section>
 
       <button type="button" class="hp__zdroje" data-hc-zdroje>Zdroje a jak mapa vznikla</button>
     </aside>
 
+    <!-- Příběh: místo sloupce nadpis, text a obrázek zastavení -->
+    <article class="hc__pribeh" data-pr aria-label="Příběh českých dějin" hidden>
+      <p class="pr__pocet"><span data-pr-pocet>1 z {PRIBEH.length}</span><span class="pr__cara"><i data-pr-cara></i></span></p>
+      <div class="pr__texty" aria-live="polite">
+        <h2 class="pr__nadpis" data-pr-nadpis></h2>
+        <p class="pr__text" data-pr-text></p>
+      </div>
+      <figure class="pr__obrazek" data-pr-obrazek>
+        <button type="button" data-pr-zvetsit aria-label="Zvětšit obrázek"><img data-pr-img alt="" decoding="async" /></button>
+        <figcaption data-pr-popisek></figcaption>
+      </figure>
+    </article>
+
     <!-- časová osa -->
     <div class="hc__osa" data-hc-osa>
-      <div class="ho__tlacitka">
-        <button type="button" class="ho__hrat" data-ho-hrat aria-pressed="false" aria-label="Přehrát dějiny">
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 5v14l11-7z" data-ikona-hraj /><path d="M7 5h3.5v14H7z M13.5 5H17v14h-3.5z" data-ikona-pauza hidden /></svg>
+      <div class="ho__tlacitka" data-ho-volne>
+        <button type="button" class="ho__pribeh" data-ho-pribeh>
+          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M8 5v14l11-7z" /></svg><span data-ho-pribeh-text><span class="jen-pc">Přehrát příběh</span><span class="jen-mobil">Příběh</span></span>
         </button>
-        <button type="button" class="ho__skok" data-ho-skok="-1" aria-label="Předchozí milník"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M11 6l-6 6 6 6 M19 6l-6 6 6 6" /></svg></button>
-        <button type="button" class="ho__skok" data-ho-skok="1" aria-label="Další milník"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M13 6l6 6-6 6 M5 6l6 6-6 6" /></svg></button>
+        <button type="button" class="ho__skok" data-ho-skok="-1" aria-label="Předchozí milník"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg></button>
+        <button type="button" class="ho__skok" data-ho-skok="1" aria-label="Další milník"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg></button>
       </div>
+      <div class="ho__tlacitka ho__tlacitka--pribeh" data-ho-prehravac hidden>
+        <button type="button" class="ho__skok" data-pr-krok="-1" aria-label="Zpět"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6" /></svg></button>
+        <button type="button" class="ho__hrat" data-pr-hrat aria-label="Pozastavit">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="currentColor"><path d="M8 5v14l11-7z" data-ikona-hraj hidden /><path d="M7 5h3.5v14H7z M13.5 5H17v14h-3.5z" data-ikona-pauza /></svg>
+        </button>
+        <button type="button" class="ho__skok" data-pr-krok="1" aria-label="Další"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6" /></svg></button>
+        <div class="ho__rychlost" role="group" aria-label="Rychlost příběhu">
+          {[0.5, 1, 2].map((r) => <button type="button" data-pr-rychlost={r} aria-pressed={r === 1 ? 'true' : 'false'} aria-label={`Rychlost ${String(r).replace('.', ',')}×`}>{String(r).replace('.', ',')}×</button>)}
+        </div>
+        <button type="button" class="ho__konec" data-pr-konec>Ukončit</button>
+      </div>
+      <!-- počítač: všechny roky najednou -->
       <div class="ho__draha" data-ho-draha>
+        <div class="ho__body" aria-hidden="true">{rokyUdalosti.map((r) => <i style={`left: ${procento(r).toFixed(2)}%`}></i>)}</div>
         <div class="ho__useky" aria-hidden="true">
           {seg.map((u) => <i style={`left: ${procento(u.od).toFixed(3)}%; width: ${(procento(u.do + 1) - procento(u.od)).toFixed(3)}%; background: ${RODY[u.rod].barva};`} title={RODY[u.rod].nazev}></i>)}
-        </div>
-        <div class="ho__milniky" aria-hidden="true">
-          {STAVY.map((s) => <i style={`left: ${procento(s.od).toFixed(3)}%`}></i>)}
         </div>
         <div class="ho__stoleti" aria-hidden="true">
           {STOLETI.map((r) => <span style={`left: ${procento(r).toFixed(3)}%`}>{r}</span>)}
@@ -161,16 +159,28 @@ const IKONA_KORUNA = 'M12 6l4 6 5-4-2 10H5L3 8l5 4z';
         <input class="ho__posuvnik" type="range" min={ROK_OD} max={ROK_DO} step="1" value={VYCHOZI} data-ho-posuvnik aria-label="Rok na časové ose" aria-valuetext={`${VYCHOZI}`} />
         <div class="ho__jezdec" data-ho-jezdec style={`left: ${procento(VYCHOZI)}%`} aria-hidden="true"><span data-ho-jezdec-rok>{VYCHOZI}</span></div>
       </div>
-      <ul class="ho__rychle" role="list" aria-label="Rychlé skoky">
+      <!-- telefon: posuvný pás, aktuální rok uprostřed -->
+      <div class="ho__pasmo" aria-hidden="true">
+        <div class="ho__pas" data-ho-pas tabindex="-1">
+          <div class="ho__pas-obsah" style={`width: ${(ROK_DO - ROK_OD) * PX_ROK}px`}>
+            {rokyUdalosti.map((r) => <i class="ho__p-bod" style={`left: ${(r - ROK_OD) * PX_ROK}px`}></i>)}
+            {seg.map((u) => <i class="ho__p-usek" style={`left: ${(u.od - ROK_OD) * PX_ROK}px; width: ${(Math.min(u.do + 1, ROK_DO) - u.od) * PX_ROK}px; background: ${RODY[u.rod].barva};`}></i>)}
+            {PULSTOLETI.map((r) => <span style={`left: ${(r - ROK_OD) * PX_ROK}px`}>{r}</span>)}
+          </div>
+        </div>
+        <span class="ho__ukazatel" data-ho-ukazatel>{VYCHOZI}</span>
+      </div>
+      <ul class="ho__rychle" data-ho-rychle role="list" aria-label="Rychlé skoky">
         {KLICOVE_ROKY.map((k) => <li><a href={`#rok=${k.rok}`} data-ho-rok={k.rok}><b>{k.rok}</b>{k.nazev}</a></li>)}
       </ul>
     </div>
 
-    <!-- karta s detailem (vládce, osobnost, událost, zdroje) -->
+    <!-- karta s detailem (vládce, osobnost, událost, obrázek, zdroje) -->
     <div class="hc__karta" data-hc-karta role="dialog" aria-modal="false" aria-labelledby="hc-karta-titul" hidden>
       <button type="button" class="hk__zavrit" data-hk-zavrit aria-label="Zavřít">×</button>
-      <span class="hk__nadpis" data-hk-nadpis></span>
+      <figure class="hk__obrazek" data-hk-obrazek hidden><img data-hk-img alt="" decoding="async" /><figcaption data-hk-popisek></figcaption></figure>
       <h2 class="hk__titul" id="hc-karta-titul" data-hk-titul></h2>
+      <p class="hk__nadpis" data-hk-nadpis></p>
       <div class="hk__text" data-hk-text></div>
       <div class="hk__akce" data-hk-akce></div>
     </div>
@@ -182,156 +192,136 @@ const IKONA_KORUNA = 'M12 6l4 6 5-4-2 10H5L3 8l5 4z';
 </Base>
 
 <script>
-  import { STAVY, DRUHY, RODY, TYPY, MISTA, OBYVATELE, VLADCI, ROK_OD, ROK_DO, ZDROJ_OBYVATEL, type Stav, type Vladce, type Osoba, type Udalost } from '../data/historie-cas';
-  import { promitni, stavProRok, vladciProRok, obyvateleProRok, cisloObyvatel, udalostiProRok, osobyProRok, mestaProRok, sousedeProRok, milniky, wikiUrl, inicialy, omez, type Projekce } from '../lib/historie';
+  import { STAVY, DRUHY, RODY, TYPY, MISTA, OBYVATELE, VLADCI, UDALOSTI, ROK_OD, ROK_DO, ZDROJ_OBYVATEL, type Stav, type Vladce, type Osoba, type Udalost } from '../data/historie-cas';
+  import { promitni, stavProRok, vladciProRok, obyvateleProRok, cisloObyvatel, udalostiProRok, osobyProRok, mestaProRok, sousedeProRok, milniky, wikiUrl, inicialy, omez, roky } from '../lib/historie';
+  import { PRIBEH } from '../data/historie-pribeh';
+  import OBRAZKY from '../data/historie-obrazky.json';
+  import atlas from '../data/historie-atlas.json';
+  import { vytvorMapu, type Kamera } from '../lib/historie-mapa';
+  import { vytvorPopisky, zapomenSirky, type Popisek } from '../lib/historie-popisky';
 
   const hc = document.querySelector<HTMLElement>('[data-hc]');
   if (hc) {
     const $ = <T extends Element = HTMLElement>(s: string) => hc.querySelector<T>(s)!;
-    const info = JSON.parse(hc.dataset.info!) as Record<string, { ram: number[]; stred: number[] } | null>;
-    const P = JSON.parse(hc.dataset.projekce!) as Projekce;
-    const mapa = $('[data-hc-mapa]'), svg = $<SVGSVGElement>('[data-hc-svg]'), svet = $<SVGGElement>('[data-hc-svet]');
-    const vrstva = $('[data-hc-vrstva]'), hlava = $('[data-hc-hlava]'), panel = $('[data-hc-panel]'), osa = $('[data-hc-osa]');
+    const $$ = <T extends Element = HTMLElement>(s: string) => Array.from(hc.querySelectorAll<T>(s));
+    const mapaEl = $('[data-hc-mapa]'), panel = $('[data-hc-panel]'), karta = $('[data-hc-karta]');
+    const rokEl = $('[data-hc-rok]'), cteni = $('[data-hc-cteni]');
     const posuvnik = $<HTMLInputElement>('[data-ho-posuvnik]'), jezdec = $('[data-ho-jezdec]'), jezdecRok = $('[data-ho-jezdec-rok]');
-    const karta = $('[data-hc-karta]');
-    const atomy = new Map(Array.from(hc.querySelectorAll<SVGPathElement>('[data-a]')).map((p) => [p.dataset.a!, p]));
-    const zaklad = new Map(Array.from(hc.querySelectorAll<SVGUseElement>('[data-u]')).map((p) => [p.dataset.u!, p]));
-    const srafy = new Map(Array.from(hc.querySelectorAll<SVGUseElement>('[data-s]')).map((p) => [p.dataset.s!, p]));
-    const vzory = Array.from(hc.querySelectorAll<SVGPatternElement>('[data-hc-vzor]'));
+    const pas = $('[data-ho-pas]'), ukazatel = $('[data-ho-ukazatel]');
     const klid = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const uzke = matchMedia('(max-width: 899px)');
     const MILNIKY = milniky();
+    const ROKY_UDALOSTI = [...new Set(UDALOSTI.map((u) => u.od))].sort((a, b) => a - b);
     const DRUHY_ID = Object.keys(DRUHY);
+    const PX = Number(hc.dataset.px);
+    type Obr = { w: number; h: number; popisek: string; autor: string; licence: string; licenceUrl: string; zdroj: string; kruh?: boolean };
+    const OBR = OBRAZKY as Record<string, Obr>;
+    // události, které mají obrázek pod jiným jménem
+    const OBR_UDALOSTI: Record<string, string> = {
+      misie: 'osoba-cyril-metodej', 'vrazda-vaclava': 'vladce-vaclav-svaty', 'korunovace-1085': 'vladce-vratislav2', 'upaleni-husa': 'osoba-hus',
+      vitkov: 'osoba-zizka', nevolnictvi: 'vladce-josef2', 'husitske-valky': 'osoba-zizka',
+    };
+    const obrVladce = (v: Vladce) => (OBR[`vladce-${v.id}`] ? `vladce-${v.id}` : undefined);
+    const obrOsoby = (o: Osoba) => (OBR[`osoba-${o.id}`] ? `osoba-${o.id}` : undefined);
+    const obrUdalosti = (u: Udalost) => (OBR[`udalost-${u.id}`] ? `udalost-${u.id}` : OBR_UDALOSTI[u.id]);
 
-    let rok = omez(Number(hc.dataset.vychozi));
+    let rok = omez(Number(hc.dataset.vychozi)), vPribehu = false;
     let stav: Stav | null = null;
 
-    // ---------------------------------------------------------------- kamera (posun a přiblížení mapy)
-    let kam = { s: 1, tx: 0, ty: 0 }, animKam = 0, posunutoRucne = false;
-    const nastavKameru = (k: typeof kam) => {
-      kam = k;
-      svet.setAttribute('transform', `translate(${k.tx.toFixed(2)} ${k.ty.toFixed(2)}) scale(${k.s.toFixed(5)})`);
-      // šrafy mají na obrazovce stejnou hustotu při každém přiblížení
-      const t = `rotate(45) scale(${(1 / k.s).toFixed(5)})`;
-      for (const v of vzory) v.setAttribute('patternTransform', t);
-      polohy();
+    // ---------------------------------------------------------------- mapa a kamera
+    const mapa = vytvorMapu(mapaEl, $$<HTMLCanvasElement>('.hc__platno'), klid);
+    // místo pro popisky: bez okraje se závojem, velkého roku a tlačítek
+    const prekazky = () => {
+      const w = mapa.sirka, h = mapa.vyska;
+      return uzke.matches
+        ? { okraj: [4, 4, w - 4, h - 26] as [number, number, number, number], zakazane: [vPribehu ? [0, 0, 112, 44] : [0, 0, 214, 64], [w - 52, 0, w, 96]] as [number, number, number, number][] }
+        : { okraj: [8, 8, w - 110, h - 50] as [number, number, number, number], zakazane: [[0, 0, 310, 110]] as [number, number, number, number][] };
     };
-    // obdélník, kam se má území vejít (bez hlavičky, panelu a osy)
-    const bezpecne = () => {
-      const r = mapa.getBoundingClientRect();
-      const hl = hlava.getBoundingClientRect(), os = osa.getBoundingClientRect(), pn = panel.getBoundingClientRect();
-      let x0 = 16, y0 = Math.max(16, hl.bottom - r.top + 8), x1 = r.width - 16, y1 = r.height - 16;
-      if (!uzke.matches) { x1 = Math.min(x1, pn.left - r.left - 20); y1 = Math.min(y1, os.top - r.top - 12); }
-      if (x1 - x0 < 200) { x0 = 16; x1 = r.width - 16; }
-      if (y1 - y0 < 160) { y0 = 16; }
-      return { x: x0, y: y0, w: x1 - x0, h: y1 - y0 };
+    const popisky = vytvorPopisky($('[data-hc-vrstva]'), mapa, prekazky);
+    mapa.naKameru((k, jenPosun) => popisky.umisti(k, jenPosun));
+    mapa.naKlid(() => { popisky.rozmisti(mapa.kamera); popisky.umisti({ ...mapa.kamera }); });
+
+    const projekt = (misto: string | [number, number]) => {
+      const p = typeof misto === 'string' ? MISTA[misto] : misto;
+      return p ? promitni(atlas.projekce, p[0], p[1]) : null;
     };
-    const ramStavu = (s: Stav) => {
-      const vlastni = s.vrstvy.filter((v) => v.d !== 'ricce');
-      const zdroj = vlastni.length ? vlastni : s.vrstvy;
-      let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-      for (const v of zdroj) {
-        const i = info[v.a];
-        if (!i) continue;
-        x0 = Math.min(x0, i.ram[0]); y0 = Math.min(y0, i.ram[1]); x1 = Math.max(x1, i.ram[2]); y1 = Math.max(y1, i.ram[3]);
-      }
-      // nepřibližovat moc: aspoň 320 × 230 jednotek mapy (~ 450 km)
-      const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2, w = Math.max(320, x1 - x0), h = Math.max(230, y1 - y0);
-      return { cx, cy, w, h };
+    let mistoNavic: [number, number][] = [];
+    const cilKamery = (s: Stav): Kamera => {
+      const w = mapa.sirka, h = mapa.vyska, u = uzke.matches;
+      const z = u ? { x: 10, y: 58, w: w - 20, h: h - 58 - 24 } : { x: 24, y: 72, w: w - 24 - 120, h: h - 72 - 52 };
+      const r = mapa.ramStavu(s, mistoNavic);
+      // nepřibližovat moc: aspoň 320 × 230 jednotek mapy (asi 450 km)
+      const bw = Math.max(320, r[2] - r[0]) * 1.1, bh = Math.max(230, r[3] - r[1]) * 1.08;
+      const m = Math.max(mapa.nejmensi(), Math.min(z.w / bw, z.h / bh));
+      return { s: m, tx: z.x + z.w / 2 - ((r[0] + r[2]) / 2) * m, ty: z.y + z.h / 2 - ((r[1] + r[3]) / 2) * m };
     };
-    const cilKamery = (s: Stav) => {
-      const b = ramStavu(s), z = bezpecne();
-      const sc = Math.min(z.w / (b.w * 1.12), z.h / (b.h * 1.12));
-      return { s: sc, tx: z.x + z.w / 2 - b.cx * sc, ty: z.y + z.h / 2 - b.cy * sc };
-    };
-    const letKamery = (cil: typeof kam, doba = 950) => {
-      cancelAnimationFrame(animKam);
-      if (klid || doba === 0) { nastavKameru(cil); return; }
-      const od = { ...kam }, t0 = performance.now();
-      // přiblížení v logaritmickém měřítku, ať let vypadá přirozeně
-      const krok = (t: number) => {
-        const k = Math.min(1, (t - t0) / doba), e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
-        const s = Math.exp(Math.log(od.s) + (Math.log(cil.s) - Math.log(od.s)) * e);
-        // bod uprostřed se posouvá lineárně ve světových souřadnicích
-        const r = mapa.getBoundingClientRect();
-        const cxOd = (r.width / 2 - od.tx) / od.s, cyOd = (r.height / 2 - od.ty) / od.s;
-        const cxC = (r.width / 2 - cil.tx) / cil.s, cyC = (r.height / 2 - cil.ty) / cil.s;
-        const cx = cxOd + (cxC - cxOd) * e, cy = cyOd + (cyC - cyOd) * e;
-        nastavKameru({ s, tx: r.width / 2 - cx * s, ty: r.height / 2 - cy * s });
-        if (k < 1) animKam = requestAnimationFrame(krok);
-      };
-      animKam = requestAnimationFrame(krok);
-    };
+    let posunutoRucne = false;
     const stredButton = $<HTMLButtonElement>('[data-hc-stred]');
-    const naStred = (doba?: number) => { posunutoRucne = false; stredButton.hidden = true; if (stav) letKamery(cilKamery(stav), doba); };
+    const naStred = (doba = 950) => {
+      posunutoRucne = false; stredButton.hidden = true;
+      if (!stav) return;
+      const c = mapa.omezKameru(cilKamery(stav)), k = mapa.cil;
+      if (Math.abs(c.s / k.s - 1) > 0.002 || Math.hypot(c.tx - k.tx, c.ty - k.ty) > 1) let_(stav, c, doba);
+    };
+    const let_ = (s: Stav, k: Kamera, doba: number) => {
+      mapa.ukaz(s, k, klid ? 0 : doba);
+      popisky.rozmisti(mapa.cil); popisky.umisti({ ...mapa.kamera });
+    };
 
     // ruční posun, kolečko a dva prsty
     {
       const ukazatele = new Map<number, { x: number; y: number }>();
-      let start: { kam: typeof kam; vzd: number; sx: number; sy: number } | null = null;
-      const rucne = () => { posunutoRucne = true; stredButton.hidden = false; cancelAnimationFrame(animKam); };
-      const zoomKolem = (f: number, x: number, y: number) => {
-        const s = Math.min(14, Math.max(0.25, kam.s * f)), k = s / kam.s;
-        nastavKameru({ s, tx: x - (x - kam.tx) * k, ty: y - (y - kam.ty) * k });
+      let start: { kam: Kamera; vzd: number; sx: number; sy: number } | null = null, roh = { left: 0, top: 0 };
+      const rucne = () => { if (!posunutoRucne) { posunutoRucne = true; stredButton.hidden = false; } vlastniCesta(); };
+      const stredBodu = () => { const b = [...ukazatele.values()]; return { x: b.reduce((a, c) => a + c.x, 0) / b.length, y: b.reduce((a, c) => a + c.y, 0) / b.length, vzd: b.length > 1 ? Math.hypot(b[0].x - b[1].x, b[0].y - b[1].y) : 0 }; };
+      const zoomKolem = (f: number, x: number, y: number): Kamera => {
+        const k0 = mapa.kamera, s = Math.min(14, Math.max(mapa.nejmensi(), k0.s * f)), k = s / k0.s;
+        return { s, tx: x - (x - k0.tx) * k, ty: y - (y - k0.ty) * k };
       };
-      mapa.addEventListener('wheel', (e) => {
+      mapaEl.addEventListener('wheel', (e) => {
         e.preventDefault(); rucne();
-        const r = mapa.getBoundingClientRect();
-        zoomKolem(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), e.clientX - r.left, e.clientY - r.top);
+        const r = mapaEl.getBoundingClientRect();
+        mapa.posun(zoomKolem(Math.exp(-e.deltaY * (e.ctrlKey ? 0.01 : 0.0018)), e.clientX - r.left, e.clientY - r.top));
       }, { passive: false });
-      mapa.addEventListener('pointerdown', (e) => {
+      mapaEl.addEventListener('pointerdown', (e) => {
         if ((e.target as HTMLElement).closest('button, a')) return;
-        mapa.setPointerCapture(e.pointerId);
+        mapaEl.setPointerCapture(e.pointerId);
+        roh = mapaEl.getBoundingClientRect();
         ukazatele.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        const body = [...ukazatele.values()];
-        const sx = body.reduce((a, b) => a + b.x, 0) / body.length, sy = body.reduce((a, b) => a + b.y, 0) / body.length;
-        const vzd = body.length > 1 ? Math.hypot(body[0].x - body[1].x, body[0].y - body[1].y) : 0;
-        start = { kam: { ...kam }, vzd, sx, sy };
+        const b = stredBodu(); start = { kam: { ...mapa.kamera }, vzd: b.vzd, sx: b.x, sy: b.y };
       });
-      mapa.addEventListener('pointermove', (e) => {
+      // víc pohybů prstu během jednoho snímku se spojí do jednoho
+      let ceka = 0;
+      const pohyb = () => {
+        ceka = 0;
+        if (!start || !ukazatele.size) return;
+        const b = stredBodu();
+        if (Math.hypot(b.x - start.sx, b.y - start.sy) < 3 && ukazatele.size === 1 && !posunutoRucne) return;
+        rucne();
+        const s = ukazatele.size > 1 && start.vzd > 0 ? Math.min(14, Math.max(mapa.nejmensi(), start.kam.s * b.vzd / start.vzd)) : start.kam.s;
+        const k = s / start.kam.s, ox = start.sx - roh.left, oy = start.sy - roh.top;
+        mapa.posun({ s, tx: ox - (ox - start.kam.tx) * k + (b.x - start.sx), ty: oy - (oy - start.kam.ty) * k + (b.y - start.sy) });
+      };
+      mapaEl.addEventListener('pointermove', (e) => {
         if (!ukazatele.has(e.pointerId) || !start) return;
         ukazatele.set(e.pointerId, { x: e.clientX, y: e.clientY });
-        const body = [...ukazatele.values()];
-        const sx = body.reduce((a, b) => a + b.x, 0) / body.length, sy = body.reduce((a, b) => a + b.y, 0) / body.length;
-        if (Math.hypot(sx - start.sx, sy - start.sy) < 3 && body.length === 1) return;
-        rucne();
-        const r = mapa.getBoundingClientRect();
-        let s = start.kam.s;
-        if (body.length > 1 && start.vzd > 0) s = Math.min(14, Math.max(0.25, start.kam.s * Math.hypot(body[0].x - body[1].x, body[0].y - body[1].y) / start.vzd));
-        const k = s / start.kam.s, ox = start.sx - r.left, oy = start.sy - r.top;
-        nastavKameru({ s, tx: ox - (ox - start.kam.tx) * k + (sx - start.sx), ty: oy - (oy - start.kam.ty) * k + (sy - start.sy) });
+        if (!ceka) ceka = requestAnimationFrame(pohyb);
       });
       const konec = (e: PointerEvent) => {
-        ukazatele.delete(e.pointerId);
+        if (!ukazatele.delete(e.pointerId)) return;
         if (!ukazatele.size) { start = null; return; }
-        const body = [...ukazatele.values()];
-        start = { kam: { ...kam }, vzd: 0, sx: body[0].x, sy: body[0].y };
+        const b = stredBodu(); start = { kam: { ...mapa.kamera }, vzd: b.vzd, sx: b.x, sy: b.y };
       };
-      mapa.addEventListener('pointerup', konec);
-      mapa.addEventListener('pointercancel', konec);
-      hc.querySelectorAll<HTMLButtonElement>('[data-hc-zoom]').forEach((b) => b.addEventListener('click', () => {
+      mapaEl.addEventListener('pointerup', konec);
+      mapaEl.addEventListener('pointercancel', konec);
+      $$<HTMLButtonElement>('[data-hc-zoom]').forEach((b) => b.addEventListener('click', () => {
         rucne();
-        const r = mapa.getBoundingClientRect();
-        const cil = kam.s * (Number(b.dataset.hcZoom) > 0 ? 1.5 : 1 / 1.5);
-        const k = cil / kam.s, x = r.width / 2, y = r.height / 2;
-        letKamery({ s: cil, tx: x - (x - kam.tx) * k, ty: y - (y - kam.ty) * k }, 350);
+        if (stav) let_(stav, zoomKolem(Number(b.dataset.hcZoom) > 0 ? 1.5 : 1 / 1.5, mapa.sirka / 2, mapa.vyska / 2), 320);
       }));
       stredButton.addEventListener('click', () => naStred());
     }
 
-    // ---------------------------------------------------------------- popisky a značky nad mapou (HTML)
-    type Bod = { el: HTMLElement; x: number; y: number; dx?: number; dy?: number };
-    let body: Bod[] = [];
-    const polohy = () => {
-      for (const b of body) {
-        const x = b.x * kam.s + kam.tx + (b.dx ?? 0), y = b.y * kam.s + kam.ty + (b.dy ?? 0);
-        b.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
-      }
-    };
-    const projekt = (mistoNeboPoz: string | [number, number]) => {
-      const p = typeof mistoNeboPoz === 'string' ? MISTA[mistoNeboPoz] : mistoNeboPoz;
-      return p ? promitni(P, p[0], p[1]) : null;
-    };
+    // ---------------------------------------------------------------- popisky a značky
     const el = (tag: string, cls: string, html = '') => { const e = document.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
     const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
     const IKONY: Record<string, string> = {
@@ -350,207 +340,158 @@ const IKONA_KORUNA = 'M12 6l4 6 5-4-2 10H5L3 8l5 4z';
     };
     const ikona = (typ: string, w = 14) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="${IKONY[typ] ?? IKONY.politika}"/></svg>`;
     const KORUNA = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="currentColor"><path d="M12 6l4 6 5-4-2 10H5L3 8l5 4z"/></svg>';
+    const kruh = (obr: string | undefined, jinak: string) => (obr && OBR[obr].kruh ? `<img src="/historie/${obr}-kruh.webp" width="72" height="72" alt="" decoding="async">` : jinak);
 
-    // který druh území leží pod bodem (kvůli barvě popisku)
-    const druhPod = (x: number, y: number, s: Stav) => {
-      for (let i = s.vrstvy.length - 1; i >= 0; i--) {
-        const v = s.vrstvy[i], p = atomy.get(v.a);
-        try { if (p && p.isPointInFill(new DOMPoint(x, y))) return v.d; } catch { /* starší prohlížeč */ }
-      }
-      return null;
+    const znacka = (cls: string, uvnitr: string, jmeno: string, popis: string, klik: () => void, rod?: string) => {
+      const e = el('button', `hv-znacka ${cls}`, `<span class="hv-med"${rod ? ` style="--rod:${rod}"` : ''}>${uvnitr}</span><span class="hv-jmeno">${esc(jmeno)}</span>`);
+      e.setAttribute('type', 'button'); e.setAttribute('aria-label', popis);
+      e.addEventListener('click', klik);
+      return e;
     };
-
-    const vykresliVrstvu = (s: Stav, r: number, vladci: ReturnType<typeof vladciProRok>, osoby: Osoba[], udalosti: Udalost[]) => {
-      vrstva.replaceChildren();
-      body = [];
-      const pridej = (e: HTMLElement, x: number, y: number, dx = 0, dy = 0) => { vrstva.append(e); body.push({ el: e, x, y, dx, dy }); };
-      // sousedé (tlumeně)
-      for (const n of sousedeProRok(r, s)) {
-        const b = projekt(n.poz); if (!b) continue;
-        pridej(el('span', 'hv-soused', esc(n.t)), b[0], b[1]);
-      }
-      // města (popisek bílý na tmavém území; kde stojí značka, jen tečka)
-      const sMistem = new Set<string>([...(vladci.hlavni?.sidlo ? [vladci.hlavni.sidlo] : []), ...(vladci.vedlejsi?.sidlo ? [vladci.vedlejsi.sidlo] : []), ...osoby.map((o) => o.misto), ...udalosti.map((u) => u.misto ?? '')]);
-      for (const m of mestaProRok(r)) {
-        const b = projekt(m); if (!b) continue;
-        const d = druhPod(b[0], b[1], s);
-        const tmave = d === 'jadro' || d === 'koruna';
-        pridej(el('span', `hv-mesto${m === 'Praha' ? ' hv-mesto--praha' : ''}${tmave ? ' hv-mesto--svetle' : ''}`, `<i></i>${sMistem.has(m) ? '' : `<span>${esc(m)}</span>`}`), b[0], b[1]);
-      }
-      // země verzálkami, pod nimi oranžově rok
-      for (const p of s.popisky) {
-        if (!p.poz) continue;
-        const b = projekt(p.poz); if (!b) continue;
-        const druh = p.ztrata ? 'ztrata' : druhPod(b[0], b[1], s);
-        const svetly = druh === 'jadro' || druh === 'koruna';
-        const e = el('span', `hv-zeme${p.maly ? ' hv-zeme--maly' : ''}${svetly ? ' hv-zeme--svetly' : ''}${p.ztrata ? ' hv-zeme--ztrata' : ''}`,
-          `<b>${esc(p.t)}</b>${p.rok ? `<small>${esc(p.rok)}</small>` : ''}`);
-        pridej(e, b[0], b[1]);
-      }
-      // značky: vládce, osobnosti a události s místem; na jednom místě víc značek = kroužek kolem bodu
-      type Znacka = { e: HTMLElement; misto: string };
-      const znacky: Znacka[] = [];
-      const h = vladci.hlavni;
-      if (h?.sidlo) {
-        const e = el('button', 'hv-znacka hv-znacka--vladce', `<span class="hv-med" style="--rod:${RODY[h.rod].barva}">${KORUNA}</span><span class="hv-jmeno">${esc(h.jmeno)}</span>`);
-        e.setAttribute('type', 'button'); e.setAttribute('aria-label', `${h.jmeno}, ${h.titul}`);
-        e.addEventListener('click', () => kartaVladce(h));
-        znacky.push({ e, misto: h.sidlo });
-      }
-      const v2 = vladci.vedlejsi;
-      if (v2?.sidlo) {
-        const e = el('button', 'hv-znacka hv-znacka--vladce hv-znacka--protikral', `<span class="hv-med" style="--rod:${RODY[v2.rod].barva}">${KORUNA}</span><span class="hv-jmeno">${esc(v2.jmeno)}</span>`);
-        e.setAttribute('type', 'button'); e.setAttribute('aria-label', `${v2.jmeno}, ${v2.titul}`);
-        e.addEventListener('click', () => kartaVladce(v2));
-        znacky.push({ e, misto: v2.sidlo });
-      }
-      for (const o of osoby) {
-        const e = el('button', 'hv-znacka hv-znacka--osoba', `<span class="hv-med">${esc(inicialy(o.jmeno))}</span><span class="hv-jmeno">${esc(o.jmeno)}</span>`);
-        e.setAttribute('type', 'button'); e.setAttribute('aria-label', o.jmeno); e.dataset.osoba = o.id;
-        e.addEventListener('click', () => kartaOsoby(o));
-        znacky.push({ e, misto: o.misto });
-      }
-      for (const u of udalosti) {
-        if (!u.misto) continue;
-        const e = el('button', `hv-znacka hv-znacka--udalost hv-typ--${u.typ}`, `<span class="hv-med">${ikona(u.typ, 15)}</span><span class="hv-jmeno">${esc(u.nazev)}</span>`);
-        e.setAttribute('type', 'button'); e.setAttribute('aria-label', `${TYPY[u.typ]}: ${u.nazev}`); e.dataset.udalost = u.id;
-        e.addEventListener('click', () => kartaUdalosti(u));
-        znacky.push({ e, misto: u.misto });
-      }
-      const podleMista = new Map<string, Znacka[]>();
-      for (const z of znacky) podleMista.set(z.misto, [...(podleMista.get(z.misto) ?? []), z]);
-      for (const [misto, sk] of podleMista) {
+    type Vladci = ReturnType<typeof vladciProRok>;
+    // území složená z víc dílů mapy (popisek se dá vedle celého území, ne jen vedle jednoho dílu)
+    const OBLASTI: Record<string, string[]> = {
+      'HORNÍ LUŽICE': ['budysinsko', 'zhorelecko'], 'LUŽICE': ['budysinsko', 'zhorelecko', 'dolni-luzice'], 'SLEZSKO': ['horni-slezsko', 'dolni-slezsko', 'opavsko', 'jesenicko', 'tesinsko', 'hlucinsko'],
+      'KRAKOVSKO': ['krakovsko', 'sandomersko'],
+    };
+    const sestavPopisky = (s: Stav, r: number, vladci: Vladci, osoby: Osoba[], udalosti: Udalost[]): Popisek[] => {
+      const male = uzke.matches, out: Popisek[] = [];
+      // značky podle místa: vládce, protikrál, osobnosti, události
+      type Z = { klic: string; prvek: () => HTMLElement; jmeno: string; r: number; vladce?: boolean };
+      const mista = new Map<string, Z[]>();
+      const pridej = (misto: string | undefined, z: Z) => { if (misto) mista.set(misto, [...(mista.get(misto) ?? []), z]); };
+      const vladce = (v: Vladce | null, vedlejsi: boolean) => v && pridej(v.sidlo, {
+        klic: `v-${v.id}`, jmeno: v.jmeno, r: vedlejsi ? 15 : male ? 18 : 22, vladce: !vedlejsi,
+        prvek: () => znacka(`hv-znacka--vladce${vedlejsi ? ' hv-znacka--protikral' : ''}`, kruh(obrVladce(v), KORUNA), v.jmeno, `${v.jmeno}, ${v.titul}`, () => kartaVladce(v), RODY[v.rod].barva),
+      });
+      vladce(vladci.hlavni, false); vladce(vladci.vedlejsi, true);
+      for (const o of osoby) pridej(o.misto, { klic: `o-${o.id}`, jmeno: o.jmeno, r: male ? 14 : 17, prvek: () => znacka('hv-znacka--osoba', kruh(obrOsoby(o), esc(inicialy(o.jmeno))), o.jmeno, o.jmeno, () => kartaOsoby(o)) });
+      for (const u of udalosti) pridej(u.misto, { klic: `u-${u.id}`, jmeno: u.nazev, r: male ? 13 : 15, prvek: () => znacka(`hv-znacka--udalost hv-typ--${u.typ}`, ikona(u.typ, 15), u.nazev, `${TYPY[u.typ]}: ${u.nazev}`, () => kartaUdalosti(u)) });
+      let i = 0;
+      for (const [misto, sk] of mista) {
         const b = projekt(misto); if (!b) continue;
-        if (sk.length === 1) { pridej(sk[0].e, b[0], b[1]); continue; }
-        // víc značek: vějíř nad bodem (dole zůstanou volné popisky zemí), vládce uprostřed; jména při najetí
-        // krok mezi značkami tak, aby se nepřekrývaly (tětiva ≥ průměr značky)
-        const n = sk.length, male = uzke.matches, krok = n <= 4 ? 1.0 : 3.2 / (n - 1);
-        const rr = Math.max(male ? 38 : 46, (male ? 21 : 26) / Math.sin(krok / 2));
-        const rozpeti = krok * (n - 1);
-        // první značka (vládce, je-li tu) jde doprostřed vějíře, ostatní po stranách
-        const stred = Math.floor((n - 1) / 2);
-        const volne = [...Array(n).keys()].filter((k) => k !== stred);
-        sk.forEach((z, i) => {
-          const pozice = i === 0 ? stred : volne[i - 1];
-          const a = -Math.PI / 2 - rozpeti / 2 + (pozice * rozpeti) / (n - 1);
-          z.e.classList.add('hv-znacka--shluk');
-          pridej(z.e, b[0], b[1], Math.cos(a) * rr, Math.sin(a) * rr);
+        const n = sk.length;
+        if (n > 1) out.push({ klic: `b-${misto}`, druh: 'bod', x: b[0], y: b[1], dulezitost: 0, prvek: () => el('span', 'hv-stred') });
+        // víc značek na jednom místě: vějíř nad bodem, vládce uprostřed, krok tak, aby se nepřekrývaly
+        const krok = n <= 4 ? 1.0 : 3.2 / (n - 1), rr = Math.max(male ? 38 : 46, (male ? 21 : 26) / Math.sin(krok / 2)), rozpeti = krok * (n - 1);
+        const stred = Math.floor((n - 1) / 2), volne = [...Array(n).keys()].filter((k) => k !== stred);
+        sk.forEach((z, j) => {
+          const a = -Math.PI / 2 - rozpeti / 2 + ((j === 0 ? stred : volne[j - 1]) * rozpeti) / Math.max(1, n - 1);
+          out.push({
+            klic: `${z.klic}${n > 1 ? '-v' : ''}`, druh: 'znacka', x: b[0], y: b[1], dx: n > 1 ? Math.cos(a) * rr : 0, dy: n > 1 ? Math.sin(a) * rr : 0,
+            dulezitost: (z.vladce ? 0.1 : 0.2) + i++ * 0.001, r: z.r, text: z.jmeno, pismo: 12, tloustka: 700, textNad: n > 1, bezTextu: n > 1 && !z.vladce, vzdy: z.vladce,
+            prvek: () => { const e = z.prvek(); if (n > 1) e.classList.add('hv-znacka--shluk'); return e; },
+          });
         });
-        pridej(el('span', 'hv-stred'), b[0], b[1]);
       }
-      polohy();
+      // názvy zemí, pod nimi rok
+      s.popisky.forEach((p, k) => {
+        const b = p.poz && projekt(p.poz); if (!b) return;
+        out.push({
+          klic: `z-${p.t}-${p.rok ?? ''}-${p.ztrata ? 1 : 0}`, druh: 'zeme', x: b[0], y: b[1], dulezitost: (p.maly ? 3 : 2) + k * 0.01, maly: p.maly, ztrata: p.ztrata, oblast: p.t === 'VELKÁ MORAVA' ? ['morava', 'weinviertel', s.id === 'vm-833' ? 'zap-slovensko' : 'slovensko'] : OBLASTI[p.t],
+          text: p.t, druhyRadek: p.rok || undefined, pismo: p.maly || male ? 12 : 14, tloustka: p.ztrata ? 700 : 800,
+          prvek: () => el('span', `hv-zeme${p.maly ? ' hv-zeme--maly' : ''}${p.ztrata ? ' hv-zeme--ztrata' : ''}`, `<b>${esc(p.t)}</b>${p.rok ? `<small>${esc(p.rok)}</small>` : ''}`),
+        });
+      });
+      // města (kde stojí značka, jen tečka) a tlumeně sousedé
+      mestaProRok(r).forEach((m, k) => {
+        const b = projekt(m); if (!b || (mista.get(m)?.length ?? 0) > 0) return;
+        const praha = m === 'Praha';
+        out.push({ klic: `m-${m}`, druh: 'mesto', x: b[0], y: b[1], dulezitost: praha ? 1 : 4 + k * 0.01, text: m, pismo: 12, tloustka: praha ? 900 : 700, vzdy: praha, prvek: () => el('span', `hv-mesto${praha ? ' hv-mesto--praha' : ''}`, `<i></i><span>${esc(m)}</span>`) });
+      });
+      sousedeProRok(r, s).forEach((n, k) => {
+        const b = projekt(n.poz); if (b) out.push({ klic: `s-${n.t}-${n.od}`, druh: 'soused', x: b[0], y: b[1], dulezitost: 5 + k * 0.01, text: n.t, pismo: 12, tloustka: 700, prvek: () => el('span', 'hv-soused', esc(n.t)) });
+      });
+      return out;
     };
 
-    // ---------------------------------------------------------------- panel
-    const vladceBtn = $<HTMLButtonElement>('[data-hp-vladce]');
-    const protikral = $('[data-hp-protikral]');
-    const graf = $<SVGSVGElement>('[data-hp-graf]');
-    // malý graf obyvatel (osa x = roky, osa y od nuly)
-    const MAXO = Math.max(...OBYVATELE.map((o) => o.do ?? o.od));
-    const gx = (r: number) => ((r - ROK_OD) / (ROK_DO - ROK_OD)) * 200;
-    const gy = (n: number) => 46 - (n / MAXO) * 42;
+    // ---------------------------------------------------------------- sloupec
+    const vladceBtn = $<HTMLButtonElement>('[data-hp-vladce]'), medailon = $('[data-hp-medailon]'), protikral = $('[data-hp-protikral]');
+    const grafRok = $('[data-hp-g-rok]');
     {
+      // malý graf obyvatel (osa x = roky, osa y od nuly)
+      const MAXO = Math.max(...OBYVATELE.map((o) => o.do ?? o.od));
+      const gx = (r: number) => ((r - ROK_OD) / (ROK_DO - ROK_OD)) * 200, gy = (n: number) => 46 - (n / MAXO) * 42;
       const pts = OBYVATELE.filter((o) => o.rok >= ROK_OD).map((o) => `${gx(o.rok).toFixed(1)},${gy(o.do ? (o.od + o.do) / 2 : o.od).toFixed(1)}`);
-      const prvni = OBYVATELE[0];
-      pts.unshift(`0,${gy(((prvni.od + (prvni.do ?? prvni.od)) / 2)).toFixed(1)}`);
-      graf.innerHTML = `<polygon class="hp-g-plocha" points="0,46 ${pts.join(' ')} 200,46" /><polyline class="hp-g-cara" points="${pts.join(' ')}" vector-effect="non-scaling-stroke" /><line class="hp-g-rok" x1="0" x2="0" y1="0" y2="48" vector-effect="non-scaling-stroke" data-hp-g-rok />`;
+      const p0 = OBYVATELE[0];
+      pts.unshift(`0,${gy((p0.od + (p0.do ?? p0.od)) / 2).toFixed(1)}`);
+      $('[data-hp-graf]').innerHTML = `<polygon class="hp-g-plocha" points="0,46 ${pts.join(' ')} 200,46" /><polyline class="hp-g-cara" points="${pts.join(' ')}" vector-effect="non-scaling-stroke" />`;
     }
-    const grafRok = graf.querySelector<SVGLineElement>('[data-hp-g-rok]')!;
-
-    const vykresliPanel = (s: Stav, r: number, vladci: ReturnType<typeof vladciProRok>, osoby: Osoba[], udalosti: Udalost[]) => {
-      const h = vladci.hlavni;
-      const rod = RODY[h?.rod ?? (r < 833 ? 'slovane' : 'slovane')];
-      vladceBtn.style.setProperty('--rod', rod.barva);
-      panel.style.setProperty('--rod-ted', rod.barva);
-      $('[data-hp-vladce-titul]').textContent = h ? `Vládne · ${h.titul} · ${h.od}–${h.do > ROK_DO ? 'dosud' : h.do}` : 'Vládne';
-      $('[data-hp-vladce-jmeno]').textContent = h?.jmeno ?? (r < 623 ? 'Slovanské kmeny' : 'Jména vládců neznáme');
-      $('[data-hp-rod]').textContent = rod.nazev;
-      vladceBtn.disabled = !h;
-      if (vladci.vedlejsi) {
-        protikral.hidden = false;
-        protikral.innerHTML = `Souběžně: <button type="button">${esc(vladci.vedlejsi.jmeno)}</button>, ${esc(vladci.vedlejsi.titul)}`;
-        protikral.querySelector('button')!.addEventListener('click', () => kartaVladce(vladci.vedlejsi!));
-      } else protikral.hidden = true;
-
-      const o = obyvateleProRok(r);
-      $('[data-hp-obyv]').textContent = cisloObyvatel(o);
-      $('[data-hp-obyv-pozn]').innerHTML = `${esc(o.popis)} · ${o.odhad ? 'odhad ČSÚ' : 'ČSÚ'}<span class="hp__jen-pc"> · území dnešního Česka</span>`;
-      grafRok.setAttribute('x1', gx(r).toFixed(1)); grafRok.setAttribute('x2', gx(r).toFixed(1));
-
-      $('[data-hp-popis]').textContent = s.popis;
-      $('[data-hp-zmeny]').innerHTML = (s.zmeny ?? []).map((z) => `<li class="${z.plus ? 'je-plus' : 'je-minus'}">${z.plus ? '+' : '−'} ${esc(z.t)}</li>`).join('');
-
-      const ud = $('[data-hp-udalosti]');
-      ud.replaceChildren();
-      if (!udalosti.length) {
-        const dalsi = MILNIKY.find((m) => m > r && udalostiProRok(m).length);
-        const li = el('li', 'hp-u hp-u--prazdno', `<span>Klidnější rok.</span>${dalsi ? ` <button type="button">Další událost: ${dalsi} →</button>` : ''}`);
-        li.querySelector('button')?.addEventListener('click', () => nastavRok(dalsi!, true));
-        ud.append(li);
-      }
-      for (const u of udalosti.slice(0, 4)) {
-        const li = el('li', `hp-u hv-typ--${u.typ}`);
-        const b = el('button', 'hp-u__btn', `<span class="hp-u__ikona">${ikona(u.typ, 15)}</span><span class="hp-u__text"><b>${esc(u.nazev)}</b><small>${TYPY[u.typ]} · ${u.od}${u.do && u.do !== u.od ? `–${u.do}` : ''}</small></span>`);
-        b.setAttribute('type', 'button');
-        b.addEventListener('click', () => kartaUdalosti(u));
-        li.append(b); ud.append(li);
-      }
-      // ostatní panovníci téhož rodu (nebo období), klik skočí na začátek jejich vlády
-      const rodina = $('[data-hp-rodina]');
-      rodina.replaceChildren();
-      const rodId = h?.rod;
-      const clenove = rodId && rodId !== 'bezvladi' ? VLADCI.filter((v) => v.rod === rodId && !v.vedlejsi) : [];
-      const videno = new Set<string>();
-      rodina.closest('section')!.hidden = clenove.length < 2;
-      $('[data-hp-rodina-nadpis]').textContent = rodId === 'republika' || rodId === 'komunismus' || rodId === 'cr' || rodId === 'okupace' ? 'Hlavy státu v tomto období' : `${RODY[rodId ?? 'slovane'].nazev} na trůnu`;
-      for (const v of clenove) {
-        if (videno.has(v.jmeno)) continue;
-        videno.add(v.jmeno);
-        const b = el('button', `hp-r${v.jmeno === h?.jmeno ? ' je-ted' : ''}`, `${esc(v.jmeno)} <small>${v.od}</small>`);
-        b.setAttribute('type', 'button');
-        b.addEventListener('click', () => { zastavPrehravani(); nastavRok(v.od); });
-        const li = document.createElement('li'); li.append(b); rodina.append(li);
-      }
-      const os = $('[data-hp-osoby]');
-      os.replaceChildren();
-      os.closest('section')!.hidden = !osoby.length;
-      for (const p of osoby) {
-        const b = el('button', 'hp-o', `<i>${esc(inicialy(p.jmeno))}</i>${esc(p.jmeno)}`);
-        b.setAttribute('type', 'button');
-        b.addEventListener('click', () => kartaOsoby(p));
-        const li = document.createElement('li'); li.append(b); os.append(li);
-      }
+    const tlacitko = (cls: string, html: string, klik: () => void) => {
+      const b = el('button', cls, html); b.setAttribute('type', 'button'); b.addEventListener('click', klik);
+      const li = document.createElement('li'); li.append(b); return li;
     };
-
-    const vykresliHlavu = (s: Stav, r: number) => {
-      $('[data-hc-rok]').textContent = String(r);
-      $('[data-hc-titul]').textContent = s.titul;
-      const druhy = [...new Set(s.vrstvy.map((v) => v.d))].sort((a, b) => DRUHY_ID.indexOf(a) - DRUHY_ID.indexOf(b));
-      $('[data-hc-legenda]').innerHTML = druhy.map((d) => `<li><i class="hc-l hc-l--${d}"></i>${esc(s.legenda?.[d] ?? DRUHY[d])}</li>`).join('') + '<li><i class="hc-l hc-l--dnes"></i>Dnešní hranice Česka</li>';
-    };
-
-    // ---------------------------------------------------------------- území na mapě
-    const vykresliUzemi = (s: Stav, predchozi: Stav | null) => {
-      const pred = new Map((predchozi?.vrstvy ?? []).map((v) => [v.a, v.d]));
-      const ted = new Map(s.vrstvy.map((v) => [v.a, v.d]));
-      for (const [id, p] of zaklad) {
-        const d = ted.get(id);
-        const tridy = ['hc-a'];
-        if (d) tridy.push(`hc-d-${d}`);
-        // nově získané území krátce svítí oranžovým obrysem
-        const bylo = pred.get(id);
-        if (predchozi && d && d !== 'ztrata' && d !== 'ricce' && (!bylo || bylo === 'ztrata' || bylo === 'ricce' || bylo === 'priblizne')) tridy.push('je-nove');
-        p.setAttribute('class', tridy.join(' '));
-        srafy.get(id)!.setAttribute('class', d ? `hc-s hc-d-${d}` : 'hc-s');
+    // každá část sloupce se přepíše, jen když se změní to, co ukazuje
+    const klice = new Map<string, string>();
+    const zmena = (cast: string, klic: string) => { if (klice.get(cast) === klic) return false; klice.set(cast, klic); return true; };
+    const vykresliPanel = (s: Stav, r: number, vladci: Vladci, osoby: Osoba[], udalosti: Udalost[]) => {
+      const h = vladci.hlavni, rod = RODY[h?.rod ?? 'slovane'];
+      if (zmena('vladce', `${h?.id}|${vladci.vedlejsi?.id}|${h ? '' : r < 623}`)) {
+        vladceBtn.style.setProperty('--rod', rod.barva); panel.style.setProperty('--rod-ted', rod.barva);
+        medailon.innerHTML = kruh(h ? obrVladce(h) : undefined, KORUNA);
+        $('[data-hp-vladce-jmeno]').textContent = h?.jmeno ?? (r < 623 ? 'Slovanské kmeny' : 'Jména vládců neznáme');
+        $('[data-hp-vladce-titul]').textContent = h?.titul ?? '';
+        $('[data-hp-rod]').textContent = h ? `${roky(h)} · ${rod.nazev}` : rod.nazev;
+        vladceBtn.disabled = !h;
+        const v2 = vladci.vedlejsi;
+        protikral.hidden = !v2;
+        if (v2) {
+          protikral.innerHTML = `Souběžně <button type="button">${esc(v2.jmeno)}</button>, ${esc(v2.titul)}`;
+          protikral.querySelector('button')!.addEventListener('click', () => kartaVladce(v2));
+        }
+        // ostatní panovníci téhož rodu (nebo období), klik skočí na začátek jejich vlády
+        const rodId = h?.rod, videno = new Set<string>();
+        const clenove = rodId && rodId !== 'bezvladi' ? VLADCI.filter((v) => v.rod === rodId && !v.vedlejsi && !videno.has(v.jmeno) && videno.add(v.jmeno)) : [];
+        const rodina = $('[data-hp-rodina]');
+        rodina.closest('section')!.hidden = clenove.length < 2;
+        $('[data-hp-rodina-nadpis]').textContent = ['republika', 'komunismus', 'cr', 'okupace'].includes(rodId ?? '') ? 'Hlavy státu v tomto období' : `${rod.nazev} na trůnu`;
+        // nejvýš sedm jmen kolem toho, kdo právě vládne
+        const ted = Math.max(0, clenove.findIndex((v) => v.jmeno === h?.jmeno)), zac = Math.max(0, Math.min(ted - 3, clenove.length - 7));
+        rodina.replaceChildren(...clenove.slice(zac, zac + 7).map((v) => tlacitko(`hp-r${v.jmeno === h?.jmeno ? ' je-ted' : ''}`, `${esc(v.jmeno)} <small>${v.od}</small>`, () => { vlastniCesta(); nastavRok(v.od); })));
+      }
+      const ob = obyvateleProRok(r);
+      if (zmena('obyv', ob.map((o) => o.rok).join())) {
+        $('[data-hp-obyv]').innerHTML = ob.map((o) => `<li><b>${cisloObyvatel(o)}</b><small>${esc(o.popis)}</small></li>`).join('');
+        $('[data-hp-obyv-odhad]').textContent = ob[0].odhad ? ', odhady' : '';
+      }
+      if (zmena('uzemi', s.id)) {
+        $('[data-hp-popis]').textContent = s.popis;
+        $('[data-hp-zmeny]').innerHTML = (s.zmeny ?? []).map((z) => `<li class="${z.plus ? 'je-plus' : 'je-minus'}">${z.plus ? '+' : '−'} ${esc(z.t)}</li>`).join('');
+        $('[data-hc-titul]').textContent = s.titul;
+        const druhy = [...new Set(s.vrstvy.map((v) => v.d))].sort((a, b) => DRUHY_ID.indexOf(a) - DRUHY_ID.indexOf(b));
+        $('[data-hc-legenda]').innerHTML = druhy.map((d) => `<li><i class="hc-l hc-l--${d}"></i>${esc(s.legenda?.[d] ?? DRUHY[d])}</li>`).join('') + '<li><i class="hc-l hc-l--dnes"></i>Dnešní hranice Česka</li>';
+      }
+      const dalsi = udalosti.length ? undefined : ROKY_UDALOSTI.find((m) => m > r);
+      if (zmena('deje', udalosti.length ? udalosti.map((u) => u.id).join() : `ticho${dalsi}`)) {
+        const ud = $('[data-hp-udalosti]');
+        if (udalosti.length) ud.replaceChildren(...udalosti.slice(0, 4).map((u) => {
+          const li = tlacitko('hp-u__btn', `<span class="hp-u__ikona">${ikona(u.typ, 15)}</span><span class="hp-u__text"><b>${esc(u.nazev)}</b><small>${TYPY[u.typ]} · ${u.od}${u.do && u.do !== u.od ? `–${u.do}` : ''}</small></span>`, () => kartaUdalosti(u));
+          li.className = `hp-u hv-typ--${u.typ}`; return li;
+        }));
+        else {
+          const li = el('li', 'hp-u hp-u--prazdno', `Klidnější rok.${dalsi ? ` <button type="button">Další událost: ${dalsi}</button>` : ''}`);
+          li.querySelector('button')?.addEventListener('click', () => { vlastniCesta(); nastavRok(dalsi!); });
+          ud.replaceChildren(li);
+        }
+      }
+      if (zmena('osoby', osoby.map((o) => o.id).join())) {
+        const os = $('[data-hp-osoby]');
+        os.closest('section')!.hidden = !osoby.length;
+        os.replaceChildren(...osoby.map((p) => tlacitko('hp-o', `<i>${kruh(obrOsoby(p), esc(inicialy(p.jmeno)))}</i>${esc(p.jmeno)}`, () => kartaOsoby(p))));
       }
     };
 
     // ---------------------------------------------------------------- karta s detailem
+    const odkazy = (o: Obr) => `${esc(o.popisek)}.<br>${o.autor ? `${esc(o.autor)}, ` : ''}${o.licenceUrl ? `<a href="${o.licenceUrl}" target="_blank" rel="noopener license">${esc(o.licence)}</a>` : esc(o.licence)}, <a href="${o.zdroj}" target="_blank" rel="noopener">Wikimedia Commons</a>`;
+    const dejObrazek = (img: HTMLImageElement, id: string) => { const o = OBR[id]; img.width = o.w; img.height = o.h; img.src = `/historie/${id}.webp`; img.alt = o.popisek; };
     let kartaPro: HTMLElement | null = null;
-    const otevriKartu = (nadpis: string, titul: string, text: string, akce: { text: string; href?: string; rok?: number }[], odkud?: HTMLElement) => {
+    const otevriKartu = (nadpis: string, titul: string, text: string, akce: { text: string; href?: string; rok?: number }[], obr?: string) => {
       $('[data-hk-nadpis]').textContent = nadpis;
       $('[data-hk-titul]').textContent = titul;
       $('[data-hk-text]').innerHTML = text;
+      $('[data-hk-obrazek]').hidden = !obr;
+      karta.classList.toggle('je-obrazek', !text);
+      if (obr) { dejObrazek($('[data-hk-img]'), obr); $('[data-hk-popisek]').innerHTML = odkazy(OBR[obr]); }
       const ak = $('[data-hk-akce]');
       ak.replaceChildren();
       for (const a of akce) {
@@ -561,13 +502,14 @@ const IKONA_KORUNA = 'M12 6l4 6 5-4-2 10H5L3 8l5 4z';
         } else if (a.rok !== undefined) {
           const e = el('button', 'hk__rok', esc(a.text));
           e.setAttribute('type', 'button');
-          e.addEventListener('click', () => { nastavRok(a.rok!, true); zavriKartu(); });
+          e.addEventListener('click', () => { vlastniCesta(); nastavRok(a.rok!); zavriKartu(); });
           ak.append(e);
         }
       }
-      karta.hidden = false;
+      pauza();
+      kartaPro = document.activeElement as HTMLElement | null;
+      karta.hidden = false; karta.scrollTop = 0;
       requestAnimationFrame(() => karta.classList.add('je-otevrena'));
-      kartaPro = odkud ?? (document.activeElement as HTMLElement | null);
       $<HTMLButtonElement>('[data-hk-zavrit]').focus({ preventScroll: true });
     };
     const zavriKartu = () => {
@@ -577,117 +519,219 @@ const IKONA_KORUNA = 'M12 6l4 6 5-4-2 10H5L3 8l5 4z';
       kartaPro?.focus?.({ preventScroll: true });
     };
     $('[data-hk-zavrit]').addEventListener('click', zavriKartu);
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') zavriKartu(); });
-
     const kartaVladce = (v: Vladce) => otevriKartu(
       `${v.titul} · ${RODY[v.rod].nazev}`, v.jmeno,
-      `<p class="hk__roky">${v.od}–${v.do > ROK_DO ? 'dosud' : v.do}${v.sidlo ? ` · sídlo ${esc(v.sidlo)}` : ''}</p><p>${esc(v.text)}</p>`,
-      [{ text: 'Více na Wikipedii', href: wikiUrl(v.wiki) }, ...(rok < v.od || rok > v.do ? [{ text: `Přejít na rok ${v.od}`, rok: v.od }] : [])],
+      `<p class="hk__roky">${v.id === 'bezvladi' ? '' : 'Vládl'}${v.id === 'marie-terezie' ? 'a' : ''} ${roky(v)}${v.sidlo ? ` · sídlo ${esc(v.sidlo)}` : ''}</p><p>${esc(v.text)}</p>`,
+      [{ text: 'Více na Wikipedii', href: wikiUrl(v.wiki) }, ...(rok < v.od || rok > v.do ? [{ text: `Přejít na rok ${v.od}`, rok: v.od }] : [])], obrVladce(v),
     );
     const kartaOsoby = (o: Osoba) => otevriKartu(
       `Osobnost · ${o.zil}`, o.jmeno, `<p class="hk__roky">${esc(o.misto)}</p><p>${esc(o.text)}</p>`,
-      [{ text: 'Více na Wikipedii', href: wikiUrl(o.wiki) }],
+      [{ text: 'Více na Wikipedii', href: wikiUrl(o.wiki) }], obrOsoby(o),
     );
     const kartaUdalosti = (u: Udalost) => otevriKartu(
       `${TYPY[u.typ]} · ${u.od}${u.do && u.do !== u.od ? `–${u.do}` : ''}`, u.nazev,
       `${u.misto ? `<p class="hk__roky">${esc(u.misto)}</p>` : ''}<p>${esc(u.text)}</p>`,
-      [{ text: 'Více na Wikipedii', href: wikiUrl(u.wiki) }, ...(rok !== u.od ? [{ text: `Přejít na rok ${u.od}`, rok: u.od }] : [])],
+      [{ text: 'Více na Wikipedii', href: wikiUrl(u.wiki) }, ...(rok !== u.od ? [{ text: `Přejít na rok ${u.od}`, rok: u.od }] : [])], obrUdalosti(u),
     );
     vladceBtn.addEventListener('click', () => { const h = vladciProRok(rok).hlavni; if (h) kartaVladce(h); });
     $('[data-hc-zdroje]').addEventListener('click', () => otevriKartu('Zdroje', 'Jak mapa vznikla',
       `<p>Území podle Akademického atlasu českých dějin (územní vývoj, mapy 1Aa–1D), stejně jako ve videu České dějiny na mapě, doplněné o 20. století. Hranice jsou složené z dnešních obcí a okresů, proto jsou u starších období přibližné.</p>
-       <p>Obyvatelé na území dnešního Česka: ${esc(ZDROJ_OBYVATEL.nazev)} (do roku 1850 odhady, pak sčítání lidu). Panovníci podle seznamu českých panovníků, letopočty českých dějin.</p>
+       <p>Obyvatelé na území dnešního Česka: ${esc(ZDROJ_OBYVATEL.nazev)} (do roku 1850 odhady, pak sčítání lidu). Roky vlády podle přehledu Panovníci českých zemí (Pedagogická fakulta UK).</p>
+       <p>Obrázky jsou z Wikimedia Commons, autor a licence jsou u každého z nich.</p>
        <p class="hk__male">Mapové podklady: obce ČR (ČÚZK, RÚIAN), powiaty Polska (GUGiK), okresy Rakouska (Statistik Austria, CC BY 4.0), Natural Earth, hranice 1938 historical-basemaps (A. Ourednik).</p>`,
       [{ text: 'Akademický atlas českých dějin', href: 'https://cha.fsv.cvut.cz/' }, { text: 'Video České dějiny na mapě', href: '/videa/#q=ceske-dejiny' }]));
 
     // ---------------------------------------------------------------- rok
-    let casHash = 0;
-    const nastavRok = (r: number, kamera = true) => {
+    // osa a velké číslo (levné, může běžet každý snímek)
+    let pasJede = false, grafSirka = 0;
+    const ukazRok = (r: number, hybejPasem = true) => {
+      const c = Math.round(r), t = String(c);
+      if (rokEl.textContent !== t) { rokEl.textContent = t; jezdecRok.textContent = t; ukazatel.textContent = t; }
+      const k = (r - ROK_OD) / (ROK_DO - ROK_OD);
+      if (uzke.matches) { if (hybejPasem) pas.scrollLeft = (r - ROK_OD) * PX; }
+      else jezdec.style.left = `${k * 100}%`;
+      grafRok.style.transform = `translateX(${(k * grafSirka).toFixed(1)}px)`;
+    };
+    let casHash = 0, casLetu = 0, obsahKlic = '', maLetet = false;
+    type Zpusob = { kamera?: 'hned' | 'klid'; doba?: number; cislo?: boolean; pas?: boolean; vzdyLet?: boolean };
+    // kamera 'klid': při rychlém listování se území jen prolne a mapa se přesune, až se listování zastaví
+    const nastavRok = (r: number, { kamera = 'hned', doba = 950, cislo = true, pas: hybejPasem = true, vzdyLet = false }: Zpusob = {}) => {
       r = omez(r);
-      const novy = stavProRok(r);
-      const zmenaStavu = novy !== stav;
-      const predchozi = stav;
+      const novy = stavProRok(r), zmenaStavu = novy !== stav, prvni = !stav;
       rok = r; stav = novy;
+      if (cislo) { zastavCislo(); ukazRok(r, hybejPasem); }
       const vladci = vladciProRok(r), osoby = osobyProRok(r), udalosti = udalostiProRok(r);
-      if (zmenaStavu) vykresliUzemi(novy, predchozi);
-      vykresliHlavu(novy, r);
+      const klic = `${novy.id}|${vladci.hlavni?.id}|${vladci.vedlejsi?.id}|${osoby.map((o) => o.id)}|${udalosti.map((u) => u.id)}|${mestaProRok(r)}|${sousedeProRok(r, novy).map((n) => n.t + n.od)}`;
+      const jinyObsah = klic !== obsahKlic;
+      obsahKlic = klic;
       vykresliPanel(novy, r, vladci, osoby, udalosti);
-      vykresliVrstvu(novy, r, vladci, osoby, udalosti);
-      posuvnik.value = String(r);
-      posuvnik.setAttribute('aria-valuetext', `${r}, ${novy.titul}`);
-      const pr = ((r - ROK_OD) / (ROK_DO - ROK_OD)) * 100;
-      jezdec.style.left = `${pr}%`; jezdecRok.textContent = String(r);
-      if (zmenaStavu && kamera && !posunutoRucne) letKamery(cilKamery(novy), predchozi ? 950 : 0);
-      else if (zmenaStavu && kamera && posunutoRucne) naStred();
+      if (jinyObsah) popisky.nastav(sestavPopisky(novy, r, vladci, osoby, udalosti));
+      if (zmenaStavu || vzdyLet) {
+        if (posunutoRucne && kamera === 'hned') { posunutoRucne = false; stredButton.hidden = true; }
+        if (kamera === 'klid' && !prvni) let_(novy, mapa.cil, 220);
+        else let_(novy, cilKamery(novy), prvni ? 0 : doba);
+      } else if (jinyObsah) { popisky.rozmisti(mapa.cil); popisky.umisti({ ...mapa.kamera }); }
+      clearTimeout(casLetu);
+      if (kamera === 'klid') { maLetet ||= zmenaStavu; if (maLetet) casLetu = window.setTimeout(() => { maLetet = false; naStred(800); }, 260); } else maLetet = false;
       clearTimeout(casHash);
-      casHash = window.setTimeout(() => history.replaceState(null, '', `#rok=${r}`), 250);
+      casHash = window.setTimeout(() => {
+        posuvnik.value = String(r); posuvnik.setAttribute('aria-valuetext', `${r}, ${novy.titul}`);
+        cteni.textContent = `${r}, ${novy.titul}`;
+        history.replaceState(null, '', `#rok=${r}`);
+      }, 260);
     };
 
-    posuvnik.addEventListener('input', () => { zastavPrehravani(); nastavRok(Number(posuvnik.value)); });
-    hc.querySelectorAll<HTMLButtonElement>('[data-hc-rok-krok]').forEach((b) => {
+    posuvnik.addEventListener('input', () => { vlastniCesta(); nastavRok(Number(posuvnik.value), { kamera: 'klid' }); });
+    $$<HTMLButtonElement>('[data-hc-rok-krok]').forEach((b) => {
       let opak = 0, rych = 0;
-      const krok = () => nastavRok(rok + Number(b.dataset.hcRokKrok));
+      const krok = () => nastavRok(rok + Number(b.dataset.hcRokKrok), { kamera: 'klid' });
       b.addEventListener('pointerdown', () => {
-        zastavPrehravani(); krok();
+        vlastniCesta(); krok();
         rych = window.setTimeout(() => { opak = window.setInterval(krok, 70); }, 380);
       });
       const stop = () => { clearTimeout(rych); clearInterval(opak); };
       b.addEventListener('pointerup', stop); b.addEventListener('pointerleave', stop); b.addEventListener('pointercancel', stop);
-      b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); krok(); } });
+      b.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); vlastniCesta(); krok(); } });
     });
     const skok = (smer: number) => {
       const cil = smer > 0 ? MILNIKY.find((m) => m > rok) : [...MILNIKY].reverse().find((m) => m < rok);
-      if (cil !== undefined) nastavRok(cil);
+      if (cil !== undefined) prejdi(cil);
     };
-    hc.querySelectorAll<HTMLButtonElement>('[data-ho-skok]').forEach((b) => b.addEventListener('click', () => { zastavPrehravani(); skok(Number(b.dataset.hoSkok)); }));
-    hc.querySelectorAll<HTMLAnchorElement>('[data-ho-rok]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); zastavPrehravani(); nastavRok(Number(a.dataset.hoRok)); }));
-    // klávesy: šipky po roce, Shift o deset let, PageUp/PageDown po milnících
+    $$<HTMLButtonElement>('[data-ho-skok]').forEach((b) => b.addEventListener('click', () => skok(Number(b.dataset.hoSkok))));
+    $$<HTMLAnchorElement>('[data-ho-rok]').forEach((a) => a.addEventListener('click', (e) => { e.preventDefault(); prejdi(Number(a.dataset.hoRok)); }));
+
+    // pás na telefonu: posouvá ho přímo prohlížeč (i se setrvačností), rok se jen čte z jeho polohy
+    pas.addEventListener('scroll', () => {
+      if (pasJede || !uzke.matches) return;
+      const r = omez(ROK_OD + pas.scrollLeft / PX);
+      if (r !== rok) { vlastniCesta(); nastavRok(r, { kamera: 'klid', pas: false }); }
+    }, { passive: true });
+    for (const u of ['pointerdown', 'touchstart', 'wheel'] as const) pas.addEventListener(u, () => { zastavCislo(); vlastniCesta(); }, { passive: true });
+
+    // plynulý přechod čísla a osy na jiný rok (mapa přitom letí jednou, rovnou do cíle)
+    let animCislo = 0;
+    const zastavCislo = () => { cancelAnimationFrame(animCislo); animCislo = 0; pasJede = false; };
+    const prejdi = (cil: number, doba = 950, vzdyLet = false) => {
+      const od = Number(rokEl.textContent);
+      zastavCislo();
+      nastavRok(cil, { doba, cislo: false, vzdyLet });
+      if (klid || od === cil) { ukazRok(cil); return; }
+      const t0 = performance.now();
+      pasJede = true;
+      const beh = (t: number) => {
+        const k = Math.min(1, Math.max(0, (t - t0) / doba)), e = 1 - Math.pow(1 - k, 3);
+        ukazRok(od + (cil - od) * e);
+        if (k < 1) animCislo = requestAnimationFrame(beh);
+        else { animCislo = 0; requestAnimationFrame(() => { pasJede = false; }); }
+      };
+      animCislo = requestAnimationFrame(beh);
+    };
+
+    // ---------------------------------------------------------------- Příběh: 25 zastavení
+    const DOBA_ZASTAVENI = 6500, DOBA_PRECHODU = 1200;
+    const pribeh = $('[data-pr]'), prCara = $('[data-pr-cara]'), prHrat = $('[data-pr-hrat]'), prImg = $<HTMLImageElement>('[data-pr-img]');
+    let zastaveni = -1, hraje = false, rychlost = 1, casovac: Animation | null = null;
+    const ikonaHry = () => {
+      prHrat.setAttribute('aria-label', hraje ? 'Pozastavit' : 'Pokračovat');
+      prHrat.querySelector('[data-ikona-hraj]')!.toggleAttribute('hidden', hraje);
+      prHrat.querySelector('[data-ikona-pauza]')!.toggleAttribute('hidden', !hraje);
+    };
+    const pauza = () => { if (!hraje) return; hraje = false; casovac?.pause(); ikonaHry(); };
+    const hraj = () => {
+      if (hraje) return;
+      hraje = true; ikonaHry();
+      if (casovac?.playState === 'finished') { if (zastaveni >= PRIBEH.length - 1) zastav(0); else zastav(zastaveni + 1); } else casovac?.play();
+    };
+    const zastav = (i: number) => {
+      zastaveni = Math.min(PRIBEH.length - 1, Math.max(0, i));
+      const z = PRIBEH[zastaveni];
+      $('[data-pr-pocet]').textContent = `${zastaveni + 1} z ${PRIBEH.length}`;
+      $('[data-pr-nadpis]').textContent = z.nadpis;
+      $('[data-pr-text]').textContent = z.text;
+      $('[data-pr-obrazek]').hidden = !z.obr;
+      if (z.obr) { dejObrazek(prImg, z.obr); $('[data-pr-popisek]').innerHTML = odkazy(OBR[z.obr]); }
+      const dalsiObr = PRIBEH[zastaveni + 1]?.obr;
+      if (dalsiObr) new Image().src = `/historie/${dalsiObr}.webp`;
+      $<HTMLButtonElement>('[data-pr-krok="-1"]').disabled = zastaveni === 0;
+      $<HTMLButtonElement>('[data-pr-krok="1"]').disabled = zastaveni === PRIBEH.length - 1;
+      const m = z.misto ? projekt(z.misto) : null;
+      mistoNavic = m ? [[m[0] - 12, m[1] - 12], [m[0] + 12, m[1] + 12]] : [];
+      prejdi(z.rok, DOBA_PRECHODU, true);
+      // čára nahoře je zároveň časovač: po doběhnutí přijde další zastavení
+      if (casovac) { casovac.onfinish = null; casovac.cancel(); }
+      casovac = prCara.animate([{ transform: 'scaleX(0)' }, { transform: 'scaleX(1)' }], { duration: DOBA_ZASTAVENI + DOBA_PRECHODU, fill: 'both' });
+      casovac.playbackRate = rychlost;
+      if (!hraje) casovac.pause();
+      casovac.onfinish = () => { if (zastaveni < PRIBEH.length - 1) zastav(zastaveni + 1); else { hraje = false; ikonaHry(); } };
+    };
+    const rezim = (p: boolean) => {
+      if (vPribehu === p) return;
+      vPribehu = p;
+      hc.classList.toggle('je-pribeh', p);
+      pribeh.hidden = !p; panel.hidden = p;
+      $('[data-ho-volne]').hidden = p; $('[data-ho-prehravac]').hidden = !p; $('[data-ho-rychle]').hidden = p;
+      velikost(); // na telefonu má příběh jinou výšku než sloupec, mapa se přizpůsobí hned, ne až uprostřed letu
+    };
+    // návštěvník sáhl na mapu nebo osu: příběh skončí a zůstane tam, kde je
+    const vlastniCesta = () => {
+      if (!vPribehu) return;
+      hraje = false; casovac?.pause(); mistoNavic = [];
+      $('[data-ho-pribeh-text]').textContent = zastaveni < PRIBEH.length - 1 ? 'Pokračovat' : 'Přehrát znovu';
+      rezim(false);
+    };
+    $('[data-ho-pribeh]').addEventListener('click', () => {
+      zavriKartu();
+      rezim(true); hraje = true; ikonaHry();
+      posunutoRucne = false; stredButton.hidden = true;
+      zastav(zastaveni < 0 || zastaveni >= PRIBEH.length - 1 ? 0 : zastaveni);
+      prHrat.focus({ preventScroll: true });
+    });
+    prHrat.addEventListener('click', () => (hraje ? pauza() : hraj()));
+    $$<HTMLButtonElement>('[data-pr-krok]').forEach((b) => b.addEventListener('click', () => zastav(zastaveni + Number(b.dataset.prKrok))));
+    const rychlosti = $$<HTMLButtonElement>('[data-pr-rychlost]');
+    rychlosti.forEach((b) => b.addEventListener('click', () => {
+      rychlost = Number(b.dataset.prRychlost);
+      if (casovac) casovac.playbackRate = rychlost;
+      for (const x of rychlosti) x.setAttribute('aria-pressed', String(x === b));
+    }));
+    $('[data-pr-konec]').addEventListener('click', () => { vlastniCesta(); $('[data-ho-pribeh]').focus({ preventScroll: true }); });
+    $('[data-pr-zvetsit]').addEventListener('click', () => { const z = PRIBEH[zastaveni]; if (z?.obr) otevriKartu(String(z.rok), z.nadpis, '', [], z.obr); });
+    // přepnutí na jinou kartu prohlížeče příběh pozastaví
+    document.addEventListener('visibilitychange', () => { if (document.hidden) pauza(); });
+
+    // klávesy: šipky po roce, Shift o deset let, PageUp a PageDown po milnících; v příběhu šipky po zastaveních
     document.addEventListener('keydown', (e) => {
       const t = e.target as HTMLElement;
+      if (e.key === 'Escape') { if (!karta.hidden) zavriKartu(); else vlastniCesta(); return; }
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
       if (t.closest('input, textarea, select, [contenteditable]') && t !== posuvnik) return;
+      if (vPribehu && (e.key === 'ArrowRight' || e.key === 'ArrowLeft')) { e.preventDefault(); const i = zastaveni + (e.key === 'ArrowRight' ? 1 : -1); if (PRIBEH[i]) zastav(i); return; }
       if (t === posuvnik && (e.key === 'ArrowLeft' || e.key === 'ArrowRight')) return; // posuvník si poradí sám
-      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); zastavPrehravani(); nastavRok(rok + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 10 : 1)); }
-      if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); zastavPrehravani(); skok(e.key === 'PageDown' ? 1 : -1); }
-    });
-
-    // přehrávání: od milníku k milníku, rok mezi nimi plynule naskakuje
-    const hrat = $<HTMLButtonElement>('[data-ho-hrat]');
-    let hraje = false, animHra = 0;
-    const ikonaHry = () => {
-      hrat.setAttribute('aria-pressed', String(hraje));
-      hrat.setAttribute('aria-label', hraje ? 'Zastavit' : 'Přehrát dějiny');
-      hrat.querySelector('[data-ikona-hraj]')!.toggleAttribute('hidden', hraje);
-      hrat.querySelector('[data-ikona-pauza]')!.toggleAttribute('hidden', !hraje);
-    };
-    const zastavPrehravani = () => { if (!hraje) return; hraje = false; cancelAnimationFrame(animHra); clearTimeout(animHra); ikonaHry(); };
-    const dalsiKrok = () => {
-      if (!hraje) return;
-      const cil = MILNIKY.find((m) => m > rok);
-      if (cil === undefined) { zastavPrehravani(); return; }
-      const od = rok, t0 = performance.now(), doba = Math.min(1400, 250 + (cil - od) * 12);
-      const beh = (t: number) => {
-        if (!hraje) return;
-        const k = Math.min(1, (t - t0) / doba);
-        const r = Math.round(od + (cil - od) * k);
-        if (r !== rok) nastavRok(r);
-        if (k < 1) animHra = requestAnimationFrame(beh);
-        else animHra = window.setTimeout(dalsiKrok, 1900);
-      };
-      animHra = requestAnimationFrame(beh);
-    };
-    hrat.addEventListener('click', () => {
-      if (hraje) { zastavPrehravani(); return; }
-      hraje = true; ikonaHry();
-      if (rok >= ROK_DO) nastavRok(ROK_OD);
-      posunutoRucne = false; stredButton.hidden = true;
-      dalsiKrok();
+      if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') { e.preventDefault(); nastavRok(rok + (e.key === 'ArrowRight' ? 1 : -1) * (e.shiftKey ? 10 : 1), { kamera: 'klid' }); }
+      if (e.key === 'PageDown' || e.key === 'PageUp') { e.preventDefault(); vlastniCesta(); skok(e.key === 'PageDown' ? 1 : -1); }
     });
 
     // rok z adresy (#rok=1348), i když se změní později (odkaz z menu na stejné stránce)
     const zAdresy = () => { const m = location.hash.match(/rok=(\d{3,4})/); return m ? omez(Number(m[1])) : null; };
-    addEventListener('hashchange', () => { const r = zAdresy(); if (r !== null && r !== rok) { zastavPrehravani(); nastavRok(r); } });
-    new ResizeObserver(() => { if (!posunutoRucne && stav) letKamery(cilKamery(stav), 0); else polohy(); }).observe(mapa);
+    addEventListener('hashchange', () => { const r = zAdresy(); if (r !== null && r !== rok) { vlastniCesta(); prejdi(r); } });
+
+    const zmerit = () => { grafSirka = grafRok.parentElement!.clientWidth; };
+    let rozmer = '';
+    const velikost = () => {
+      const r = `${mapaEl.clientWidth}×${mapaEl.clientHeight}`;
+      if (r === rozmer || !mapaEl.clientWidth) return;
+      rozmer = r; zmerit();
+      mapa.prizpusob();
+      if (!stav) return;
+      obsahKlic = ''; ukazRok(rok);
+      popisky.nastav(sestavPopisky(stav, rok, vladciProRok(rok), osobyProRok(rok), udalostiProRok(rok)));
+      let_(stav, posunutoRucne ? mapa.kamera : cilKamery(stav), 0);
+    };
+    rozmer = `${mapaEl.clientWidth}×${mapaEl.clientHeight}`; zmerit();
     nastavRok(zAdresy() ?? rok);
+    new ResizeObserver(velikost).observe(mapaEl);
+    // až se načte písmo webu, šířky popisků se změří znovu
+    document.fonts?.ready.then(() => { zapomenSirky(); popisky.rozmisti(mapa.cil); popisky.umisti({ ...mapa.kamera }); });
     hc.classList.add('je-pripraveno');
   }
 </script>
@@ -701,123 +745,108 @@ const IKONA_KORUNA = 'M12 6l4 6 5-4-2 10H5L3 8l5 4z';
 
   .hc {
     --hc-more: #CBD8E2; --hc-souse: #F4EFE5; --hc-hranice: #DCD3C2; --hc-jadro: #1B2A4A; --hc-koruna: #6C7EA6; --hc-unie: #F7D5B2; --hc-unie-s: #F08829;
-    --hc-pribl: #DCDEE5; --hc-pribl-s: #3B4A6B; --hc-cizi: #ECDCCB; --hc-cizi-s: #8C5A3C; --hc-ricce: #D2CBBE; --hc-ztrata: #EFE4D8; --hc-ztrata-s: #B4572F;
-    --hc-hrana: rgba(243, 239, 230, 0.85); --hc-text: #1B2A4A; --hc-karta: rgba(255, 255, 255, 0.92);
-    position: relative; height: 100%; overflow: hidden; background: var(--hc-more); color: var(--hc-text);
+    --hc-pribl: #DCDEE5; --hc-pribl-s: #3B4A6B; --hc-cizi: #ECDCCB; --hc-cizi-s: #8C5A3C; --hc-ricce: #D2CBBE; --hc-ricce-h: #A8A298; --hc-ztrata: #EFE4D8; --hc-ztrata-s: #B4572F;
+    --hc-hrana: rgba(243, 239, 230, 0.85); --hc-text: #1B2A4A; --hc-na-tmavem: #F7F2E8;
+    --hc-halo: 0 0 3px var(--hc-souse), 0 0 3px var(--hc-souse), 0 0 6px var(--hc-souse); --hc-stinek: 0 0 3px rgba(14, 22, 40, 0.75), 0 0 5px rgba(14, 22, 40, 0.45);
+    --sloupec: clamp(330px, 28vw, 430px); --osa-v: 104px;
+    position: relative; height: 100%; overflow: hidden; background: var(--cream); color: var(--hc-text);
     -webkit-user-select: none; user-select: none;
   }
   :global(html[data-tema='tmavy']) .hc {
     --hc-more: #0B1322; --hc-souse: #172340; --hc-hranice: #26355A; --hc-jadro: #F0A65A; --hc-koruna: #A9773F; --hc-unie: #3A2E25; --hc-unie-s: #F0882A;
-    --hc-pribl: #24304D; --hc-pribl-s: #8FA0C4; --hc-cizi: #33281F; --hc-cizi-s: #C08A60; --hc-ricce: #2A3550; --hc-ztrata: #1E2843; --hc-ztrata-s: #E08A50;
-    --hc-hrana: rgba(11, 19, 34, 0.7); --hc-text: #F2EDE3; --hc-karta: rgba(22, 33, 57, 0.94);
+    --hc-pribl: #24304D; --hc-pribl-s: #8FA0C4; --hc-cizi: #33281F; --hc-cizi-s: #C08A60; --hc-ricce: #2A3550; --hc-ricce-h: #212A40; --hc-ztrata: #1E2843; --hc-ztrata-s: #E08A50;
+    --hc-hrana: rgba(11, 19, 34, 0.7); --hc-text: #F2EDE3; --hc-na-tmavem: #1B2A4A; --hc-stinek: none;
   }
-  .hc__h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .hc [hidden] { display: none !important; }
+  .hc__h1 { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-  /* ---------------- mapa ---------------- */
-  .hc__mapa { position: absolute; inset: 0; touch-action: none; cursor: grab; }
+  /* ---------------- mapa: vpravo a dole přechází krémovým závojem do stránky ---------------- */
+  .hc__mapa { position: absolute; inset: 0 calc(var(--sloupec) - 30px) calc(var(--osa-v) - 34px) 0; overflow: hidden; touch-action: none; cursor: grab; background: var(--hc-souse); }
   .hc__mapa:active { cursor: grabbing; }
-  .hc__svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-  .hc__more { fill: var(--hc-more); }
-  .hc__souse path { fill: var(--hc-souse); stroke: var(--hc-hranice); stroke-width: 0.8px; }
-  .hc__jezera path { fill: var(--hc-more); }
-  .hc-a { fill: transparent; stroke: transparent; stroke-width: 0.7px; opacity: 0; transition: fill 0.6s ease, opacity 0.6s ease, stroke 0.6s ease; }
-  .hc-a.hc-d-jadro { fill: var(--hc-jadro); stroke: var(--hc-hrana); opacity: 1; }
-  .hc-a.hc-d-koruna { fill: var(--hc-koruna); stroke: var(--hc-hrana); opacity: 1; }
-  .hc-a.hc-d-unie { fill: var(--hc-unie); stroke: var(--hc-hrana); opacity: 1; }
-  .hc-a.hc-d-priblizne { fill: var(--hc-pribl); stroke: var(--hc-hrana); opacity: 1; }
-  .hc-a.hc-d-cizi { fill: var(--hc-cizi); stroke: var(--hc-hrana); opacity: 1; }
-  .hc-a.hc-d-ricce { fill: var(--hc-ricce); stroke: color-mix(in srgb, var(--hc-ricce) 80%, #000); opacity: 1; }
-  .hc-a.hc-d-ztrata { fill: var(--hc-ztrata); stroke: var(--hc-ztrata-s); stroke-width: 1.3px; stroke-dasharray: 5 4; opacity: 1; }
-  .hc-a.je-nove { stroke: var(--orange); stroke-width: 2.6px; animation: hc-nove 2.8s ease-out 0.4s forwards; }
-  @keyframes hc-nove { to { stroke: var(--hc-hrana); stroke-width: 0.7px; } }
-  .hc-s { fill: none; opacity: 0; transition: opacity 0.6s ease; pointer-events: none; }
-  .hc-s.hc-d-unie { fill: url(#hc-sr-unie); opacity: 0.9; }
-  .hc-s.hc-d-priblizne { fill: url(#hc-sr-pribl); opacity: 0.55; }
-  .hc-s.hc-d-cizi { fill: url(#hc-sr-cizi); opacity: 0.8; }
-  :global(.hc-vz-unie) { fill: var(--hc-unie-s); } :global(.hc-vz-unie-p) { fill: var(--hc-unie); }
-  :global(.hc-vz-pribl) { fill: var(--hc-pribl-s); } :global(.hc-vz-pribl-p) { fill: var(--hc-pribl); }
-  :global(.hc-vz-cizi) { fill: var(--hc-cizi-s); } :global(.hc-vz-cizi-p) { fill: var(--hc-cizi); }
-  .hc__dnes { fill: none; stroke: var(--orange); stroke-width: 1.6px; stroke-dasharray: 6 4; opacity: 0.9; pointer-events: none; }
-  @media (prefers-reduced-motion: reduce) { .hc-a, .hc-s { transition: none; } .hc-a.je-nove { animation: none; stroke: var(--hc-hrana); } }
+  .hc__platno { position: absolute; left: 0; top: 0; transform-origin: 0 0; will-change: transform, opacity; pointer-events: none; }
+  .hc__mapa::before, .hc__mapa::after { content: ''; position: absolute; z-index: 4; pointer-events: none; }
+  .hc__mapa::before { inset: 0 0 0 auto; width: 150px; background: linear-gradient(90deg, transparent, var(--cream) 92%); }
+  .hc__mapa::after { inset: auto 0 0; height: 64px; background: linear-gradient(180deg, transparent, var(--cream) 92%); }
+  /* hodně široké okno: mapa by jinak musela být zvětšená tak, že se do ní nevejde výška */
+  @media (min-aspect-ratio: 21/9) and (min-width: 1500px) { .hc__mapa { left: calc(100% - var(--sloupec) + 30px - (100dvh - 140px) * 2); } }
 
-  /* popisky a značky nad mapou */
-  .hc__vrstva { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-  .hc__vrstva > :global(*) { position: absolute; left: 0; top: 0; will-change: transform; }
-  .hc__vrstva :global(.hv-soused) {
-    translate: -50% -50%; font-size: var(--t-graf); font-weight: 700; color: color-mix(in srgb, var(--hc-text) 38%, transparent); white-space: nowrap;
-  }
-  .hc__vrstva :global(.hv-mesto) { display: flex; align-items: center; gap: 4px; translate: -4px -50%; font-size: var(--t-graf); font-weight: 700; color: color-mix(in srgb, var(--hc-text) 75%, transparent); white-space: nowrap; text-shadow: 0 0 3px var(--hc-souse), 0 0 3px var(--hc-souse); }
-  .hc__vrstva :global(.hv-mesto i) { width: 7px; height: 7px; border-radius: var(--r-3); background: var(--hc-text); box-shadow: 0 0 0 2px var(--hc-souse); }
-  .hc__vrstva :global(.hv-mesto--praha i) { width: 9px; height: 9px; background: var(--orange); }
-  .hc__vrstva :global(.hv-mesto--praha) { font-weight: 900; color: var(--hc-text); }
-  .hc__vrstva :global(.hv-mesto--svetle) { color: #F2EDE3; text-shadow: 0 1px 3px rgba(14, 22, 40, 0.7); }
-  .hc__vrstva :global(.hv-mesto--svetle i) { background: #F2EDE3; box-shadow: 0 0 0 2px rgba(27, 42, 74, 0.6); }
-  .hc__vrstva :global(.hv-mesto--svetle.hv-mesto--praha i) { background: var(--orange); }
-  :global(html[data-tema='tmavy']) .hc__vrstva :global(.hv-mesto--svetle) { color: #1B2A4A; text-shadow: none; }
-  :global(html[data-tema='tmavy']) .hc__vrstva :global(.hv-mesto--svetle i) { background: #1B2A4A; box-shadow: none; }
-  .hc__vrstva :global(.hv-zeme) { display: flex; flex-direction: column; align-items: center; translate: -50% -50%; text-align: center; white-space: nowrap; }
-  .hc__vrstva :global(.hv-zeme b) { font-size: var(--t-6); font-weight: 800; color: var(--hc-text); text-shadow: 0 0 4px var(--hc-souse); }
-  .hc__vrstva :global(.hv-zeme small) { font-size: var(--t-graf); font-weight: 800; color: var(--orange-text); text-shadow: 0 0 4px var(--hc-souse); }
+  /* ---------------- popisky a značky nad mapou ---------------- */
+  .hc__vrstva { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+  .hc__vrstva > :global(*) { position: absolute; left: 0; top: 0; transition: opacity 0.25s ease; }
+  .hc__vrstva > :global(.je-skryty) { opacity: 0 !important; visibility: hidden; }
+  .hc__vrstva :global(.hv-soused) { translate: -50% -50%; font-size: var(--t-graf); font-weight: 700; color: color-mix(in srgb, var(--hc-text) 42%, transparent); white-space: nowrap; }
+  .hc__vrstva :global(.hv-soused.je-svetly) { color: color-mix(in srgb, var(--hc-na-tmavem) 70%, transparent); }
+  .hc__vrstva :global(.hv-mesto) { display: flex; align-items: center; gap: 4px; translate: -3px -50%; font-size: var(--t-graf); line-height: 16px; font-weight: 700; color: color-mix(in srgb, var(--hc-text) 82%, transparent); white-space: nowrap; text-shadow: var(--hc-halo); }
+  .hc__vrstva :global(.hv-mesto.je-vlevo) { flex-direction: row-reverse; translate: calc(-100% + 3px) -50%; }
+  .hc__vrstva :global(.hv-mesto i) { flex: none; width: 7px; height: 7px; border-radius: var(--r-3); background: var(--hc-text); }
+  .hc__vrstva :global(.hv-mesto.je-svetly) { color: var(--hc-na-tmavem); text-shadow: var(--hc-stinek); }
+  .hc__vrstva :global(.hv-mesto.je-svetly i) { background: var(--hc-na-tmavem); }
+  .hc__vrstva :global(.hv-mesto--praha) { font-weight: 900; }
+  .hc__vrstva :global(.hv-mesto--praha i), .hc__vrstva :global(.hv-mesto--praha.je-svetly i) { width: 9px; height: 9px; background: var(--orange); }
+  :global(html[data-tema='tmavy']) .hc__vrstva :global(.hv-mesto--praha i) { background: #1B2A4A; }
+  .hc__vrstva :global(.hv-mesto.je-bez-textu span) { display: none; }
+  .hc__vrstva :global(.hv-zeme) { display: flex; flex-direction: column; align-items: center; translate: -50% -50%; text-align: center; white-space: nowrap; line-height: 1.25; text-shadow: var(--hc-halo); }
+  .hc__vrstva :global(.hv-zeme b) { font-size: var(--t-6); font-weight: 800; }
   .hc__vrstva :global(.hv-zeme--maly b) { font-size: var(--t-graf); }
-  .hc__vrstva :global(.hv-zeme--svetly b) { color: #F7F2E8; text-shadow: 0 1px 3px rgba(14, 22, 40, 0.6); }
-  .hc__vrstva :global(.hv-zeme--svetly small) { color: #F6C08C; text-shadow: 0 1px 3px rgba(14, 22, 40, 0.6); }
-  :global(html[data-tema='tmavy']) .hc__vrstva :global(.hv-zeme--svetly b) { color: #1B2A4A; text-shadow: none; }
-  :global(html[data-tema='tmavy']) .hc__vrstva :global(.hv-zeme--svetly small) { color: #1B2A4A; text-shadow: none; }
+  .hc__vrstva :global(.hv-zeme small) { font-size: var(--t-graf); font-weight: 800; color: var(--orange-text); }
+  .hc__vrstva :global(.hv-zeme.je-svetly) { color: var(--hc-na-tmavem); text-shadow: var(--hc-stinek); }
+  .hc__vrstva :global(.hv-zeme.je-svetly small) { color: #F6C08C; }
+  :global(html[data-tema='tmavy']) .hc__vrstva :global(.hv-zeme.je-svetly small) { color: #1B2A4A; }
   .hc__vrstva :global(.hv-zeme--ztrata b) { font-size: var(--t-graf); font-weight: 700; font-style: italic; color: var(--hc-ztrata-s); }
 
-  .hc__vrstva :global(.hv-znacka) {
-    pointer-events: auto; display: flex; align-items: center; gap: 4px; translate: -17px -50%; padding: 0; border: 0; background: none; cursor: pointer;
-    font: inherit; color: var(--hc-text); animation: hv-objev 0.35s var(--ease-out) both;
-  }
-  @keyframes hv-objev { from { opacity: 0; scale: 0.6; } }
+  .hc__vrstva :global(.hv-znacka) { pointer-events: auto; display: block; width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: var(--hc-text); }
   .hc__vrstva :global(.hv-med) {
-    display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-3); background: var(--hc-karta); color: var(--hc-text);
-    box-shadow: 0 0 0 2px var(--hc-souse), 0 4px 12px -4px rgba(14, 22, 40, 0.5); font-size: var(--t-graf); font-weight: 800;
-    transition: transform var(--stisk) var(--ease-out);
+    position: absolute; left: 0; top: 0; translate: -50% -50%; display: grid; place-items: center; width: 34px; height: 34px; border-radius: var(--r-3); overflow: hidden;
+    background: var(--cream); color: var(--hc-text); outline: 2px solid var(--hc-souse); font-size: var(--t-graf); font-weight: 800; transition: transform var(--stisk) var(--ease-out);
   }
-  .hc__vrstva :global(.hv-znacka:hover .hv-med), .hc__vrstva :global(.hv-znacka:focus-visible .hv-med) { transform: scale(1.12); }
-  .hc__vrstva :global(.hv-znacka--vladce .hv-med) { width: 44px; height: 44px; background: var(--rod); color: #FFF8EE; box-shadow: 0 0 0 3px var(--hc-souse), 0 0 0 5px var(--rod), 0 6px 16px -4px rgba(14, 22, 40, 0.55); }
-  .hc__vrstva :global(.hv-znacka--vladce) { translate: -22px -50%; z-index: 3; }
-  .hc__vrstva :global(.hv-znacka--udalost) { translate: -15px -50%; }
-  .hc__vrstva :global(.hv-znacka--protikral) { translate: -18px -50%; }
-  .hc__vrstva :global(.hv-znacka--protikral .hv-med) { width: 36px; height: 36px; opacity: 0.9; }
+  .hc__vrstva :global(.hv-med img) { width: 100%; height: 100%; object-fit: cover; }
+  .hc__vrstva :global(.hv-znacka::before) { content: ''; position: absolute; inset: -20px; border-radius: var(--r-3); }
+  .hc__vrstva :global(.hv-znacka:hover .hv-med) { transform: scale(1.1); }
+  .hc__vrstva :global(.hv-znacka:focus-visible) { outline: none; }
+  .hc__vrstva :global(.hv-znacka:focus-visible .hv-med) { outline: 3px solid var(--orange); outline-offset: 2px; }
+  .hc__vrstva :global(.hv-znacka--vladce) { z-index: 3; }
+  .hc__vrstva :global(.hv-znacka--vladce .hv-med) { width: 44px; height: 44px; background: var(--rod); color: #FFF8EE; }
+  .hc__vrstva :global(.hv-znacka--protikral .hv-med) { width: 30px; height: 30px; }
   .hc__vrstva :global(.hv-znacka--udalost .hv-med) { width: 30px; height: 30px; background: var(--hc-text); color: var(--hc-souse); }
   .hc__vrstva :global(.hv-typ--valka .hv-med), .hc__vrstva :global(.hv-typ--bitva .hv-med) { background: #B23126; color: #FFF; }
   .hc__vrstva :global(.hv-typ--mor .hv-med), .hc__vrstva :global(.hv-typ--hladomor .hv-med) { background: #5E5A55; color: #FFF; }
   .hc__vrstva :global(.hv-typ--povoden .hv-med) { background: #3F7FBF; color: #FFF; }
   .hc__vrstva :global(.hv-typ--kultura .hv-med), .hc__vrstva :global(.hv-typ--stavba .hv-med), .hc__vrstva :global(.hv-typ--veda .hv-med) { background: var(--orange); color: #1B2A4A; }
-  .hc__vrstva :global(.hv-jmeno) {
-    padding: 2px 7px; border-radius: var(--r-3); background: var(--hc-karta); box-shadow: 0 2px 8px -4px rgba(14, 22, 40, 0.45);
-    font-size: var(--t-graf); font-weight: 700; white-space: nowrap; max-width: 180px; overflow: hidden; text-overflow: ellipsis;
+  .hc__vrstva :global(.hv-jmeno) { position: absolute; left: 21px; top: 0; translate: 0 -50%; font-size: var(--t-graf); line-height: 16px; font-weight: 700; white-space: nowrap; text-shadow: var(--hc-halo); }
+  .hc__vrstva :global(.hv-znacka--udalost .hv-jmeno), .hc__vrstva :global(.hv-znacka--protikral .hv-jmeno) { left: 20px; }
+  .hc__vrstva :global(.hv-znacka--vladce:not(.hv-znacka--protikral) .hv-jmeno) { left: 27px; }
+  .hc__vrstva :global(.hv-znacka.je-vlevo .hv-jmeno) { left: auto; right: 21px; }
+  .hc__vrstva :global(.hv-znacka--vladce.je-vlevo:not(.hv-znacka--protikral) .hv-jmeno) { right: 27px; }
+  .hc__vrstva :global(.hv-znacka.je-svetly .hv-jmeno) { color: var(--hc-na-tmavem); text-shadow: var(--hc-stinek); }
+  .hc__vrstva :global(.hv-znacka.je-nad .hv-jmeno), .hc__vrstva :global(.hv-znacka--shluk.je-bez-textu .hv-jmeno) { left: 0; right: auto; top: -30px; translate: -50% -50%; }
+  /* jméno, které leží napůl na tmavém a napůl na světlém území, má krémový podklad */
+  .hc__vrstva :global(.hv-znacka.je-stitek .hv-jmeno) { padding: 0 5px; margin: 0 -3px; border-radius: var(--r-1); background: var(--cream); text-shadow: none; }
+  .hc__vrstva :global(.je-bez-textu .hv-jmeno) { opacity: 0; }
+  @media (hover: hover) and (pointer: fine) {
+    .hc__vrstva :global(.hv-znacka:hover) { z-index: 5; }
+    .hc__vrstva :global(.hv-znacka.je-bez-textu:hover .hv-jmeno), .hc__vrstva :global(.hv-znacka.je-bez-textu:focus-visible .hv-jmeno) { opacity: 1; padding: 0 6px; border-radius: var(--r-1); background: var(--cream); color: var(--hc-text); }
   }
-  .hc__vrstva :global(.hv-znacka.hv-znacka--shluk) { translate: -50% -50%; }
-  .hc__vrstva :global(.hv-znacka--shluk .hv-jmeno) { position: absolute; bottom: calc(100% + 3px); opacity: 0; transition: opacity 0.15s ease; pointer-events: none; }
-  .hc__vrstva :global(.hv-znacka--shluk:hover), .hc__vrstva :global(.hv-znacka--shluk:focus-visible) { z-index: 5; }
-  .hc__vrstva :global(.hv-znacka--shluk:hover .hv-jmeno), .hc__vrstva :global(.hv-znacka--shluk:focus-visible .hv-jmeno), .hc__vrstva :global(.hv-znacka--vladce.hv-znacka--shluk .hv-jmeno) { opacity: 1; }
-  .hc__vrstva :global(.hv-stred) { width: 8px; height: 8px; translate: -50% -50%; border-radius: var(--r-3); background: var(--orange); box-shadow: 0 0 0 2px var(--hc-souse); }
+  .hc__vrstva :global(.hv-stred) { width: 8px; height: 8px; translate: -50% -50%; border-radius: var(--r-3); background: var(--orange); }
 
-  .hc__mapa-tlacitka { position: absolute; z-index: 4; display: flex; flex-direction: column; gap: 6px; }
-  .hc__kulate {
-    display: grid; place-items: center; width: 38px; height: 38px; padding: 0; border: 0; border-radius: var(--r-3); background: var(--hc-karta); color: var(--hc-text);
-    box-shadow: var(--stin-maly); cursor: pointer; transition: transform var(--stisk) var(--ease-out);
+  .hc__mapa-tlacitka { position: absolute; z-index: 5; right: calc(var(--sloupec) + 14px); top: 20px; display: flex; flex-direction: column; gap: 8px; }
+  .hc__kulate, .hc__krok {
+    display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--r-3); background: var(--cream); color: var(--hc-text);
+    cursor: pointer; touch-action: manipulation; transition: transform var(--stisk) var(--ease-out);
   }
-  .hc__kulate:active { transform: scale(0.92); }
+  .hc__kulate { background: var(--bezova); box-shadow: var(--stin-plovouci); }
+  .hc__kulate:active, .hc__krok:active { transform: scale(0.92); }
 
-  /* ---------------- hlavička: rok, titul, legenda ---------------- */
-  .hc__hlava {
-    position: absolute; z-index: 5; top: 14px; left: 14px; display: flex; flex-direction: column; gap: 0.15rem; max-width: min(540px, calc(100% - 28px));
-    padding: 0.55rem 0.9rem 0.6rem 0.6rem; border-radius: var(--r-2); background: var(--hc-karta); box-shadow: var(--stin-velky);
-    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); pointer-events: none;
-  }
-  .hc__hlava > * { pointer-events: auto; }
-  .hc__rok-radek { display: flex; align-items: center; gap: 0.35rem; width: fit-content; }
-  .hc__rok { font-family: var(--f-titulky); font-size: var(--t-1); font-weight: 900; line-height: 1; color: var(--orange); font-variant-numeric: tabular-nums; min-width: 4.2ch; text-align: center; }
-  .hc__krok { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: var(--r-3); background: var(--hc-karta); color: var(--hc-text); box-shadow: var(--stin-maly); cursor: pointer; touch-action: manipulation; }
-  .hc__krok:active { transform: scale(0.92); }
-  .hc__titul { margin: 0.1rem 0 0 0.3rem; font-size: var(--t-4); font-weight: 800; text-wrap: balance; }
-  .hc__legenda { display: flex; flex-wrap: wrap; gap: 0.2rem 0.75rem; list-style: none; margin: 0.3rem 0 0 0.3rem; padding: 0; font-size: var(--t-graf); font-weight: 700; color: color-mix(in srgb, var(--hc-text) 80%, transparent); }
-  .hc__legenda :global(li) { display: inline-flex; align-items: center; gap: 0.3rem; }
-  :global(.hc-l) { display: inline-block; width: 14px; height: 10px; border-radius: var(--r-1); }
+  /* ---------------- velký rok, období a legenda přímo na mapě ---------------- */
+  .hc__hlava { position: absolute; z-index: 5; top: 16px; left: 32px; max-width: 460px; pointer-events: none; }
+  .hc__hlava > * { text-shadow: var(--hc-halo); }
+  .hc__rok-radek { display: flex; align-items: center; gap: 8px; }
+  .hc__rok-radek > button { pointer-events: auto; }
+  .hc__rok { min-width: 2.9ch; font-family: var(--f-titulky); font-size: var(--t-1); font-weight: 900; line-height: 1; color: var(--orange); font-variant-numeric: tabular-nums; }
+  .hc__krok { width: 34px; height: 34px; background: color-mix(in srgb, var(--cream) 80%, transparent); }
+  .hc__titul { margin: 4px 0 0; font-size: var(--t-4); font-weight: 800; }
+  .hc__legenda { position: absolute; z-index: 5; left: 32px; bottom: calc(var(--osa-v) - 4px); display: flex; gap: 4px 16px; list-style: none; margin: 0; padding: 0; pointer-events: none; text-shadow: var(--hc-halo); font-size: var(--t-graf); font-weight: 700; }
+  .hc__legenda :global(li) { display: inline-flex; align-items: center; gap: 5px; }
+  :global(.hc-l) { display: inline-block; width: 14px; height: 10px; border-radius: 0; }
   :global(.hc-l--jadro) { background: var(--hc-jadro); }
   :global(.hc-l--koruna) { background: var(--hc-koruna); }
   :global(.hc-l--unie) { background: repeating-linear-gradient(45deg, var(--hc-unie-s) 0 2px, var(--hc-unie) 2px 5px); }
@@ -825,214 +854,232 @@ const IKONA_KORUNA = 'M12 6l4 6 5-4-2 10H5L3 8l5 4z';
   :global(.hc-l--cizi) { background: repeating-linear-gradient(45deg, var(--hc-cizi-s) 0 2px, var(--hc-cizi) 2px 5px); }
   :global(.hc-l--ricce) { background: var(--hc-ricce); }
   :global(.hc-l--ztrata) { border: 1.5px dashed var(--hc-ztrata-s); }
-  :global(.hc-l--dnes) { height: 0; border-top: 2px dashed var(--orange); border-radius: 0; }
+  :global(.hc-l--dnes) { height: 0; border-top: 2px dashed var(--orange); }
 
-  /* ---------------- panel ---------------- */
-  .hc__panel {
-    position: absolute; z-index: 5; top: 14px; right: 14px; bottom: 112px; width: min(360px, 32vw);
-    display: flex; flex-direction: column; gap: 0.7rem; padding: 0.9rem 1rem 0.8rem; border-radius: var(--r-2); overflow: hidden;
-    background: var(--hc-karta); box-shadow: var(--stin-velky); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-    -webkit-user-select: text; user-select: text;
-  }
-  .hp__nadpis { display: block; margin-bottom: 0.25rem; font-size: var(--t-7); font-weight: 700; color: var(--muted); }
-  .hp__vladce {
-    display: flex; align-items: center; gap: 0.75rem; width: 100%; padding: 0.55rem 0.6rem; border: 0; border-radius: var(--r-2); text-align: left;
-    background: color-mix(in srgb, var(--rod) 14%, transparent); color: var(--hc-text); font: inherit; cursor: pointer; transition: background-color 0.4s ease;
-  }
+  /* ---------------- sloupec bez rámečku ---------------- */
+  .hc__panel, .hc__pribeh { position: absolute; z-index: 5; top: 24px; right: 32px; bottom: var(--osa-v); width: calc(var(--sloupec) - 56px); display: flex; flex-direction: column; }
+  .hc__panel { gap: 16px; overflow: hidden; -webkit-user-select: text; user-select: text; }
+  .hp__nadpis { margin: 0 0 4px; font-family: var(--f-text); font-size: var(--t-7); font-weight: 700; color: var(--muted); }
+  .hp__vladce { display: flex; align-items: center; gap: 12px; padding: 0; border: 0; background: none; color: var(--hc-text); font: inherit; text-align: left; cursor: pointer; }
   .hp__vladce:disabled { cursor: default; }
-  @media (hover: hover) and (pointer: fine) { .hp__vladce:not(:disabled):hover { background: color-mix(in srgb, var(--rod) 22%, transparent); } }
-  .hp__medailon { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: var(--r-3); background: var(--rod); color: #FFF8EE; box-shadow: 0 0 0 3px color-mix(in srgb, var(--rod) 30%, transparent); transition: background-color 0.4s ease; }
-  .hp__vladce-text { display: flex; flex-direction: column; min-width: 0; flex: 1; }
-  .hp__vladce-text small { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
-  .hp__vladce-text b { font-size: var(--t-4); font-weight: 800; line-height: 1.15; }
-  .hp__rod { display: inline-flex; align-items: center; gap: 0.3rem; font-size: var(--t-7); font-weight: 700; }
-  .hp__rod i { width: 8px; height: 8px; border-radius: var(--r-3); background: var(--rod); }
-  .hp__info { flex: none; color: var(--muted); }
-  .hp__protikral { margin: -0.4rem 0 0; font-size: var(--t-7); font-weight: 600; color: var(--muted); }
+  @media (hover: hover) and (pointer: fine) { .hp__vladce:not(:disabled):hover b { text-decoration: underline; text-underline-offset: 3px; } }
+  .hp__medailon { display: grid; place-items: center; flex: none; width: 60px; height: 60px; border-radius: var(--r-3); overflow: hidden; background: var(--rod); color: #FFF8EE; }
+  .hp__medailon :global(img) { width: 100%; height: 100%; object-fit: cover; }
+  .hp__vladce-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .hp__vladce-text b { font-family: var(--f-titulky); font-size: var(--t-3); font-weight: 900; line-height: 1.15; }
+  .hp__vladce-text small { font-size: var(--t-6); font-weight: 600; color: var(--muted); }
+  .hp__vladce-text .hp__rod { display: flex; align-items: center; gap: 6px; font-weight: 700; color: var(--hc-text); }
+  .hp__rod i { flex: none; width: 9px; height: 9px; border-radius: var(--r-3); background: var(--rod); }
+  .hp__protikral { margin: -8px 0 0; font-size: var(--t-7); font-weight: 600; color: var(--muted); }
   .hp__protikral :global(button) { padding: 0; border: 0; background: none; font: inherit; font-weight: 800; color: var(--hc-text); text-decoration: underline; cursor: pointer; }
 
-  .hp__obyv-radek { display: flex; align-items: flex-end; gap: 0.75rem; }
-  .hp__cislo { font-family: var(--f-titulky); font-size: var(--t-3); font-weight: 900; white-space: nowrap; font-variant-numeric: tabular-nums; }
-  .hp__graf { flex: 1; height: 34px; min-width: 60px; overflow: visible; }
-  .hp__graf :global(.hp-g-plocha) { fill: color-mix(in srgb, var(--hc-koruna) 22%, transparent); }
+  .hp__obyv-radek { display: flex; align-items: flex-end; gap: 16px; }
+  .hp__cisla { display: flex; gap: 16px; list-style: none; margin: 0; padding: 0; }
+  .hp__cisla :global(li) { display: flex; flex-direction: column; }
+  .hp__cisla :global(b) { font-size: var(--t-4); font-weight: 800; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .hp__cisla :global(small) { font-size: var(--t-7); font-weight: 600; color: var(--muted); }
+  .hp__graf { position: relative; flex: 1; height: 38px; min-width: 40px; }
+  .hp__graf svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+  .hp__graf i { position: absolute; left: -1px; top: 0; bottom: 0; width: 2px; background: var(--orange); }
+  .hp__graf :global(.hp-g-plocha) { fill: color-mix(in srgb, var(--hc-koruna) 24%, transparent); }
   .hp__graf :global(.hp-g-cara) { fill: none; stroke: var(--hc-koruna); stroke-width: 1.5px; }
-  .hp__graf :global(.hp-g-rok) { stroke: var(--orange); stroke-width: 2px; }
-  .hp__pozn { font-size: var(--t-7); font-weight: 600; color: var(--muted); }
+  .hp__pozn { display: block; margin-top: 4px; font-size: var(--t-7); font-weight: 600; color: var(--muted); }
 
-  .hp__popis { margin: 0; font-size: var(--t-7); line-height: 1.45; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
-  .hp__zmeny { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; margin: 0.4rem 0 0; padding: 0; }
-  .hp__zmeny :global(li) { padding: 0.15rem 0.5rem; border-radius: var(--r-3); font-size: var(--t-7); font-weight: 700; }
-  .hp__zmeny :global(.je-plus) { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange-text); }
-  .hp__zmeny :global(.je-minus) { background: color-mix(in srgb, var(--hc-text) 8%, transparent); color: var(--muted); }
+  .hp__popis { margin: 0; font-size: var(--t-6); line-height: 1.5; }
+  .hp__zmeny { display: flex; flex-wrap: wrap; gap: 0 12px; list-style: none; margin: 4px 0 0; padding: 0; }
+  .hp__zmeny :global(li) { font-size: var(--t-7); font-weight: 700; }
+  .hp__zmeny :global(.je-plus) { color: var(--orange-text); }
+  .hp__zmeny :global(.je-minus) { color: var(--muted); }
 
-  .hp__deje { min-height: 0; }
-  .hp__udalosti { display: flex; flex-direction: column; gap: 0.3rem; list-style: none; margin: 0; padding: 0; }
-  .hp__udalosti :global(.hp-u__btn) { display: flex; align-items: center; gap: 0.6rem; width: 100%; padding: 0.35rem 0.4rem; border: 0; border-radius: var(--r-1); background: none; text-align: left; font: inherit; color: var(--hc-text); cursor: pointer; }
+  .hp__udalosti { display: flex; flex-direction: column; gap: 4px; list-style: none; margin: 0 -8px; padding: 0; }
+  .hp__udalosti :global(.hp-u__btn) { display: flex; align-items: center; gap: 10px; width: 100%; padding: 4px 8px; border: 0; border-radius: var(--r-1); background: none; text-align: left; font: inherit; color: var(--hc-text); cursor: pointer; }
   @media (hover: hover) and (pointer: fine) { .hp__udalosti :global(.hp-u__btn:hover) { background: var(--hover); } }
-  .hp__udalosti :global(.hp-u__ikona) { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: var(--r-1); background: var(--hc-text); color: var(--hc-souse); }
+  .hp__udalosti :global(.hp-u__ikona) { display: grid; place-items: center; flex: none; width: 30px; height: 30px; border-radius: var(--r-3); background: var(--hc-text); color: var(--hc-souse); }
   .hp__udalosti :global(.hv-typ--valka .hp-u__ikona), .hp__udalosti :global(.hv-typ--bitva .hp-u__ikona) { background: #B23126; color: #FFF; }
   .hp__udalosti :global(.hv-typ--mor .hp-u__ikona), .hp__udalosti :global(.hv-typ--hladomor .hp-u__ikona) { background: #5E5A55; color: #FFF; }
   .hp__udalosti :global(.hv-typ--povoden .hp-u__ikona) { background: #3F7FBF; color: #FFF; }
   .hp__udalosti :global(.hv-typ--kultura .hp-u__ikona), .hp__udalosti :global(.hv-typ--stavba .hp-u__ikona), .hp__udalosti :global(.hv-typ--veda .hp-u__ikona) { background: var(--orange); color: #1B2A4A; }
   .hp__udalosti :global(.hp-u__text) { display: flex; flex-direction: column; min-width: 0; }
-  .hp__udalosti :global(.hp-u__text b) { font-size: var(--t-6); font-weight: 700; line-height: 1.2; }
-  .hp__udalosti :global(.hp-u__text small) { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
-  .hp__udalosti :global(.hp-u--prazdno) { font-size: var(--t-7); font-weight: 600; color: var(--muted); }
-  .hp__udalosti :global(.hp-u--prazdno button) { padding: 0; border: 0; background: none; font: inherit; font-weight: 800; color: var(--orange-text); cursor: pointer; }
-  .hp__rodina-seznam { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; margin: 0; padding: 0; }
-  .hp__rodina-seznam :global(.hp-r) { padding: 0.2rem 0.55rem; border: 0; border-radius: var(--r-3); background: color-mix(in srgb, var(--hc-text) 6%, transparent); color: var(--hc-text); font: inherit; font-size: var(--t-7); font-weight: 700; cursor: pointer; }
-  .hp__rodina-seznam :global(.hp-r small) { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
-  .hp__rodina-seznam :global(.hp-r.je-ted) { background: var(--rod-ted, var(--orange)); color: #1B2A4A; }
-  .hp__rodina-seznam :global(.hp-r.je-ted small) { color: #1B2A4A; }
-  @media (hover: hover) and (pointer: fine) { .hp__rodina-seznam :global(.hp-r:not(.je-ted):hover) { background: color-mix(in srgb, var(--orange) 18%, transparent); } }
-  .hp__lide { display: flex; flex-wrap: wrap; gap: 0.3rem; list-style: none; margin: 0; padding: 0; }
-  .hp__lide :global(.hp-o) { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.2rem 0.6rem 0.2rem 0.2rem; border: 0; border-radius: var(--r-3); background: color-mix(in srgb, var(--hc-text) 7%, transparent); color: var(--hc-text); font: inherit; font-size: var(--t-7); font-weight: 700; cursor: pointer; }
-  .hp__lide :global(.hp-o i) { display: grid; place-items: center; width: 22px; height: 22px; border-radius: var(--r-3); background: var(--hc-karta); font-size: var(--t-7); font-style: normal; font-weight: 800; }
-  .hp__zdroje { margin-top: auto; align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; font-size: var(--t-7); font-weight: 700; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .hp__udalosti :global(.hp-u__text b) { font-size: var(--t-6); font-weight: 700; line-height: 1.25; }
+  .hp__udalosti :global(.hp-u__text small) { font-size: var(--t-7); font-weight: 600; color: var(--muted); }
+  .hp__udalosti :global(.hp-u--prazdno) { padding: 0 8px; font-size: var(--t-6); color: var(--muted); }
+  .hp__udalosti :global(.hp-u--prazdno button) { padding: 0; border: 0; background: none; font: inherit; font-weight: 800; color: var(--orange-text); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .hp__rodina-seznam, .hp__lide { display: flex; flex-wrap: wrap; gap: 4px 14px; list-style: none; margin: 0; padding: 0; }
+  .hp__rodina-seznam :global(.hp-r) { padding: 0; border: 0; background: none; color: var(--hc-text); font: inherit; font-size: var(--t-7); font-weight: 600; cursor: pointer; }
+  .hp__rodina-seznam :global(.hp-r small) { font-size: var(--t-7); font-weight: 600; color: var(--muted); }
+  .hp__rodina-seznam :global(.hp-r.je-ted) { font-weight: 900; }
+  @media (hover: hover) and (pointer: fine) { .hp__rodina-seznam :global(.hp-r:hover), .hp__lide :global(.hp-o:hover) { text-decoration: underline; text-underline-offset: 3px; } }
+  .hp__lide :global(.hp-o) { display: inline-flex; align-items: center; gap: 6px; padding: 0; border: 0; background: none; color: var(--hc-text); font: inherit; font-size: var(--t-6); font-weight: 700; cursor: pointer; }
+  .hp__lide :global(.hp-o i) { display: grid; place-items: center; width: 28px; height: 28px; border-radius: var(--r-3); overflow: hidden; background: color-mix(in srgb, var(--hc-text) 10%, transparent); font-size: var(--t-graf); font-style: normal; font-weight: 800; }
+  .hp__lide :global(.hp-o img) { width: 100%; height: 100%; object-fit: cover; }
+  .hp__zdroje { margin-top: auto; align-self: flex-start; padding: 0; border: 0; background: none; font: inherit; font-size: var(--t-7); font-weight: 600; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-  /* ---------------- časová osa ---------------- */
-  .hc__osa {
-    position: absolute; z-index: 6; left: 14px; right: 14px; bottom: 14px; display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 1rem; row-gap: 0.35rem;
-    padding: 0.6rem 1rem 0.55rem 0.7rem; border-radius: var(--r-2); background: var(--hc-karta); box-shadow: var(--stin-velky); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
-  }
-  .ho__tlacitka { grid-row: 1 / span 2; display: flex; align-items: center; gap: 0.3rem; }
-  .ho__hrat, .ho__skok { display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--r-3); cursor: pointer; transition: transform var(--stisk) var(--ease-out); }
+  /* ---------------- Příběh ---------------- */
+  .hc__pribeh { gap: 12px; }
+  .pr__pocet { display: flex; align-items: center; gap: 12px; margin: 0; font-size: var(--t-6); font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .pr__cara { flex: 1; height: 3px; overflow: hidden; border-radius: var(--r-3); background: color-mix(in srgb, var(--hc-text) 12%, transparent); }
+  .pr__cara i { display: block; height: 100%; background: var(--hc-text); transform: scaleX(0); transform-origin: 0 50%; }
+  .pr__nadpis { margin: 0; font-size: var(--t-3); font-weight: 900; line-height: 1.2; text-wrap: balance; }
+  .pr__text { margin: 8px 0 0; font-size: var(--t-5); line-height: 1.5; }
+  .pr__obrazek { display: flex; flex-direction: column; min-height: 0; margin: 4px 0 0; }
+  .pr__obrazek button { display: flex; min-height: 0; padding: 0; border: 0; background: none; cursor: zoom-in; }
+  .pr__obrazek img { display: block; width: auto; height: auto; max-width: 100%; max-height: min(320px, 36dvh); border-radius: var(--r-2); }
+  .pr__obrazek figcaption, .hk__obrazek figcaption { margin-top: 8px; font-size: var(--t-7); line-height: 1.4; color: var(--muted); -webkit-user-select: text; user-select: text; }
+  .hc figcaption :global(a) { color: inherit; text-underline-offset: 2px; }
+
+  /* ---------------- časová osa bez boxu ---------------- */
+  .hc__osa { position: absolute; z-index: 6; left: 32px; right: 32px; bottom: 12px; display: grid; grid-template-columns: auto minmax(0, 1fr); column-gap: 24px; row-gap: 4px; align-items: center; }
+  .ho__tlacitka { grid-row: 1 / span 2; display: flex; align-items: center; gap: 8px; }
+  .ho__pribeh { display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 20px 0 14px; border: 0; border-radius: var(--r-3); background: var(--orange); color: #1B2A4A; font: inherit; font-size: var(--t-5); font-weight: 800; white-space: nowrap; cursor: pointer; transition: transform var(--stisk) var(--ease-out); }
+  .jen-mobil { display: none; }
+  .ho__hrat, .ho__skok { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: var(--r-3); cursor: pointer; touch-action: manipulation; transition: transform var(--stisk) var(--ease-out); }
   .ho__hrat { width: 46px; height: 46px; background: var(--orange); color: #1B2A4A; }
   .ho__skok { background: color-mix(in srgb, var(--hc-text) 8%, transparent); color: var(--hc-text); }
-  .ho__hrat:active, .ho__skok:active { transform: scale(0.92); }
-  .ho__draha { position: relative; height: 42px; }
-  .ho__useky { position: absolute; left: 0; right: 0; top: 14px; height: 10px; border-radius: var(--r-3); overflow: hidden; background: color-mix(in srgb, var(--hc-text) 10%, transparent); }
+  .ho__skok:disabled { opacity: 0.35; cursor: default; }
+  .ho__pribeh:active, .ho__hrat:active, .ho__skok:not(:disabled):active { transform: scale(0.94); }
+  .ho__rychlost { display: flex; margin-left: 8px; }
+  .ho__rychlost button { min-width: 42px; height: 40px; padding: 0; border: 0; border-radius: var(--r-3); background: none; color: var(--muted); font: inherit; font-size: var(--t-6); font-weight: 700; cursor: pointer; }
+  .ho__rychlost button[aria-pressed='true'] { background: color-mix(in srgb, var(--hc-text) 10%, transparent); color: var(--hc-text); font-weight: 800; }
+  .ho__konec { height: 40px; padding: 0 8px; border: 0; background: none; color: var(--muted); font: inherit; font-size: var(--t-6); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .ho__draha { position: relative; height: 46px; }
+  .ho__body i { position: absolute; top: 5px; width: 5px; height: 5px; margin-left: -2.5px; border-radius: var(--r-3); background: color-mix(in srgb, var(--hc-text) 55%, transparent); }
+  .ho__useky { position: absolute; left: 0; right: 0; top: 16px; height: 10px; border-radius: var(--r-3); overflow: hidden; }
   .ho__useky i { position: absolute; top: 0; bottom: 0; }
-  .ho__milniky i { position: absolute; top: 25px; width: 2px; height: 5px; margin-left: -1px; border-radius: var(--r-1); background: color-mix(in srgb, var(--hc-text) 40%, transparent); }
   .ho__stoleti span { position: absolute; top: 31px; translate: -50% 0; font-size: var(--t-graf); font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
   .ho__posuvnik { position: absolute; inset: 0 -12px; width: calc(100% + 24px); height: 100%; margin: 0; opacity: 0; cursor: pointer; touch-action: none; }
   .ho__posuvnik:focus-visible + .ho__jezdec span { outline: 3px solid var(--orange); outline-offset: 2px; }
-  .ho__jezdec { position: absolute; top: 6px; translate: -50% 0; pointer-events: none; transition: left 0.15s ease-out; }
-  .ho__jezdec span {
-    display: block; padding: 0.12rem 0.45rem; border-radius: var(--r-3); background: #1B2A4A; color: #FFF; font-size: var(--t-7); font-weight: 800; font-variant-numeric: tabular-nums;
-    box-shadow: 0 0 0 3px var(--hc-karta), 0 4px 10px -4px rgba(14, 22, 40, 0.6);
-  }
-  :global(html[data-tema='tmavy']) .ho__jezdec span { background: var(--orange); color: #1B2A4A; }
-  .ho__rychle { display: flex; gap: 0.3rem; overflow-x: auto; list-style: none; margin: 0; padding: 0; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 92%, transparent); }
+  .ho__jezdec { position: absolute; top: 9px; translate: -50% 0; pointer-events: none; }
+  .ho__jezdec span, .ho__ukazatel { display: block; padding: 2px 8px; border-radius: var(--r-3); background: #1B2A4A; color: #FFF; font-size: var(--t-7); line-height: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+  :global(html[data-tema='tmavy']) .ho__jezdec span, :global(html[data-tema='tmavy']) .ho__ukazatel { background: var(--orange); color: #1B2A4A; }
+  .ho__pasmo { display: none; }
+  .ho__rychle { grid-column: 2; display: flex; gap: 20px; overflow-x: auto; list-style: none; margin: 0; padding: 0; scrollbar-width: none; mask-image: linear-gradient(90deg, #000 94%, transparent); }
   .ho__rychle::-webkit-scrollbar { display: none; }
-  .ho__rychle a { display: inline-flex; align-items: center; gap: 0.3rem; padding: 0.15rem 0.55rem; border-radius: var(--r-3); background: color-mix(in srgb, var(--hc-text) 6%, transparent); color: var(--hc-text); font-size: var(--t-7); font-weight: 700; text-decoration: none; white-space: nowrap; }
-  .ho__rychle a b { color: var(--orange-text); font-weight: 900; }
-  @media (hover: hover) and (pointer: fine) { .ho__rychle a:hover { background: color-mix(in srgb, var(--orange) 18%, transparent); } }
+  .ho__rychle a { display: inline-flex; gap: 5px; padding: 4px 0; color: var(--hc-text); font-size: var(--t-7); font-weight: 600; text-decoration: none; white-space: nowrap; }
+  .ho__rychle a b { font-weight: 800; font-variant-numeric: tabular-nums; }
+  @media (hover: hover) and (pointer: fine) { .ho__rychle a:hover { text-decoration: underline; text-underline-offset: 3px; } }
+  .hc.je-pribeh .ho__draha { grid-row: 1 / span 2; }
+  /* v příběhu stačí na mapě velký rok, nadpis je ve sloupci */
+  .hc.je-pribeh .hc__titul, .hc.je-pribeh .hc__krok { display: none; }
 
-  /* ---------------- karta ---------------- */
+  /* ---------------- karta s detailem (plave nad mapou) ---------------- */
   .hc__karta {
-    position: absolute; z-index: 8; left: 18px; bottom: 124px; width: min(380px, calc(100% - 36px)); padding: 1rem 1.1rem 1rem; border-radius: var(--r-2);
-    background: var(--hc-karta); box-shadow: var(--stin-velky); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
-    opacity: 0; transform: translateY(10px) scale(0.98); transition: opacity 0.2s ease, transform 0.25s var(--ease-out); -webkit-user-select: text; user-select: text;
+    position: absolute; z-index: 8; left: 32px; bottom: calc(var(--osa-v) + 8px); width: min(400px, calc(100% - 64px)); max-height: calc(100% - var(--osa-v) - 32px); overflow-y: auto; padding: 20px; border-radius: var(--r-2);
+    background: var(--cream); box-shadow: var(--stin-plovouci); opacity: 0; transform: translateY(8px); transition: opacity 0.2s ease, transform 0.25s var(--ease-out); -webkit-user-select: text; user-select: text;
   }
   .hc__karta.je-otevrena { opacity: 1; transform: none; }
-  .hk__zavrit { position: absolute; top: 0.5rem; right: 0.5rem; display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 0; border-radius: var(--r-3); background: color-mix(in srgb, var(--hc-text) 8%, transparent); color: var(--hc-text); font-size: var(--t-3); line-height: 1; cursor: pointer; }
-  .hk__nadpis { display: block; padding-right: 2.2rem; font-size: var(--t-7); font-weight: 700; color: var(--orange-text); }
-  .hk__titul { margin: 0.2rem 0 0.4rem; padding-right: 2rem; font-family: var(--f-titulky); font-size: var(--t-3); font-weight: 900; line-height: 1.15; }
-  .hk__text { font-size: var(--t-6); line-height: 1.5; }
-  .hk__text :global(p) { margin: 0 0 0.45rem; }
-  .hk__text :global(.hk__roky) { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
+  .hk__zavrit { position: sticky; z-index: 1; top: 0; float: right; display: grid; place-items: center; width: 40px; height: 40px; margin: -8px -8px 0 8px; padding: 0; border: 0; border-radius: var(--r-3); background: var(--bezova); color: var(--hc-text); font-size: var(--t-3); line-height: 1; cursor: pointer; }
+  .hk__obrazek { margin: 0 0 16px; }
+  .hk__obrazek img { display: block; width: auto; height: auto; max-width: 100%; max-height: min(280px, 32dvh); border-radius: var(--r-2); }
+  .hc__karta.je-obrazek .hk__obrazek img { max-height: min(460px, 52dvh); }
+  .hk__titul { margin: 0; font-size: var(--t-3); font-weight: 900; line-height: 1.2; }
+  .hk__nadpis { margin: 4px 0 12px; font-size: var(--t-6); font-weight: 600; color: var(--muted); }
+  .hk__text { font-size: var(--t-5); line-height: 1.5; }
+  .hk__text :global(p) { margin: 0 0 8px; }
+  .hk__text :global(.hk__roky) { font-size: var(--t-6); font-weight: 700; }
   .hk__text :global(.hk__male) { font-size: var(--t-7); color: var(--muted); }
-  .hk__akce { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.5rem; }
-  .hk__akce :global(.hk__wiki), .hk__akce :global(.hk__rok) {
-    display: inline-flex; align-items: center; gap: 0.35rem; min-height: 38px; padding: 0 0.9rem; border: 0; border-radius: var(--r-3);
-    font: inherit; font-size: var(--t-7); font-weight: 700; text-decoration: none; cursor: pointer;
-  }
+  .hk__akce { display: flex; flex-wrap: wrap; gap: 8px; }
+  .hk__akce :global(.hk__wiki), .hk__akce :global(.hk__rok) { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; margin-top: 8px; padding: 0 16px; border: 0; border-radius: var(--r-3); font: inherit; font-size: var(--t-6); font-weight: 700; text-decoration: none; cursor: pointer; }
   .hk__akce :global(.hk__wiki) { background: #1B2A4A; color: #FFF; }
   :global(html[data-tema='tmavy']) .hk__akce :global(.hk__wiki) { background: var(--orange); color: #1B2A4A; }
   .hk__akce :global(.hk__rok) { background: color-mix(in srgb, var(--hc-text) 8%, transparent); color: var(--hc-text); }
-  .hc__bez-js { position: absolute; left: 1rem; right: 1rem; bottom: 1rem; padding: 1rem; border-radius: var(--r-2); background: var(--hc-karta); }
+  .hc__bez-js { position: absolute; left: 16px; right: 16px; bottom: 16px; padding: 16px; border-radius: var(--r-2); background: var(--cream); }
+  @media (prefers-reduced-motion: reduce) { .hc__karta, .hc__vrstva > :global(*) { transition: none; } }
 
-  /* ---------------- počítač: tlačítka mapy u panelu ---------------- */
-  @media (min-width: 900px) {
-    .hc__mapa-tlacitka { right: calc(min(360px, 32vw) + 28px); top: 14px; }
-  }
-  /* nízké okno: panel šetří místem */
-  @media (min-width: 900px) and (max-height: 760px) {
-    .hp__popis { -webkit-line-clamp: 3; }
-    .hp__osoby, .hp__rodina { display: none; }
-    .hc__panel { gap: 0.5rem; padding-block: 0.7rem; }
+  /* ---------------- počítač s nízkým oknem ---------------- */
+  @media (min-width: 900px) and (max-height: 780px) {
+    .hp__rodina { display: none; }
+    .hc__panel { gap: 12px; top: 16px; }
+    .hc__pribeh { top: 16px; }
+    .pr__obrazek img { max-height: 32dvh; }
   }
   @media (min-width: 900px) and (max-height: 640px) {
-    .hp__graf { display: none; }
-    .ho__rychle { display: none; }
-    .hc__panel { bottom: 88px; }
-    .hc__karta { bottom: 98px; }
+    .hp__osoby, .ho__rychle { display: none; }
+    .hc { --osa-v: 78px; }
+    .pr__obrazek img { max-height: 24dvh; }
   }
+  /* na užším počítači se nápis tlačítka a rychlé skoky zkrátí samy, osa dostane víc místa */
+  @media (min-width: 900px) and (max-width: 1150px) { .ho__tlacitka--pribeh .ho__konec { display: none; } .hc__osa { column-gap: 16px; } }
 
-  /* ---------------- telefon a úzký tablet: mapa nahoře, pod ní panel a osa ---------------- */
+  /* ---------------- telefon a úzký tablet: mapa nahoře, pod ní sloupec a osa ---------------- */
   @media (max-width: 899px) {
-    .hc { display: grid; grid-template-rows: minmax(0, 1fr) auto auto; }
-    .hc__mapa { position: relative; inset: auto; grid-row: 1; }
-    .hc__hlava { top: 8px; left: 8px; max-width: calc(100% - 62px); padding: 0.35rem 0.7rem 0.45rem 0.4rem; border-radius: var(--r-2); }
+    .hc { --dole: 198px; --osa-v: 114px; }
+    .hc.je-pribeh { --dole: 282px; }
+    .hc__mapa { inset: 0 0 calc(var(--dole) + var(--osa-v) - 10px) 0; }
+    .hc__mapa::before { display: none; }
+    .hc__mapa::after { height: 34px; }
+    .hc__hlava { top: 6px; left: 16px; }
     .hc__rok { font-size: var(--t-2); }
-    .hc__krok { width: 30px; height: 30px; }
-    .hc__titul { font-size: var(--t-6); }
-    .hc__legenda { font-size: var(--t-graf); gap: 0.1rem 0.5rem; }
-    .hc__vrstva :global(.hv-med) { width: 28px; height: 28px; font-size: var(--t-graf); }
-    .hc__vrstva :global(.hv-znacka--vladce .hv-med) { width: 34px; height: 34px; }
+    .hc__titul { margin: 2px 0 0; font-size: var(--t-6); }
+    .hc__legenda { display: none; }
+    .hc__krok { width: 40px; height: 40px; margin: -4px 0; background: none; }
+    .hc__krok + .hc__krok { margin-left: -8px; }
+    .hc__mapa-tlacitka { right: 10px; top: 8px; }
+    .hc__vrstva :global(.hv-med) { width: 28px; height: 28px; }
+    .hc__vrstva :global(.hv-znacka--vladce .hv-med) { width: 36px; height: 36px; }
+    .hc__vrstva :global(.hv-znacka--protikral .hv-med) { width: 28px; height: 28px; }
     .hc__vrstva :global(.hv-znacka--vladce .hv-med svg) { width: 15px; height: 15px; }
     .hc__vrstva :global(.hv-znacka--udalost .hv-med) { width: 26px; height: 26px; }
-    .hc__vrstva :global(.hv-jmeno) { font-size: var(--t-graf); padding: 1px 6px; }
-    .hc__vrstva :global(.hv-znacka) { translate: -14px -50%; }
-    .hc__vrstva :global(.hv-znacka--vladce) { translate: -17px -50%; }
-    .hc__vrstva :global(.hv-znacka--udalost) { translate: -13px -50%; }
     .hc__vrstva :global(.hv-zeme b) { font-size: var(--t-graf); }
-    .hc__vrstva :global(.hv-zeme--maly b) { font-size: var(--t-graf); }
-    .hc__vrstva :global(.hv-mesto) { font-size: var(--t-graf); }
-    .hc__vrstva :global(.hv-soused) { font-size: var(--t-graf); }
-    .hc__mapa-tlacitka { right: 10px; top: 10px; }
-    .hc__kulate { width: 34px; height: 34px; }
-    .hc__panel {
-      position: relative; inset: auto; grid-row: 2; width: auto; z-index: 6; margin: -14px 0 0; padding: 0.7rem 0.8rem 0.4rem;
-      border-radius: var(--r-2) var(--r-2) 0 0; gap: 0.45rem; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); align-items: start;
-    }
-    .hp__vladce { grid-column: 1; padding: 0.35rem 0.45rem; gap: 0.5rem; }
-    .hp__vladce-text small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .hp__pozn :global(.hp__jen-pc) { display: none; }
-    .hc__legenda { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; max-width: calc(100vw - 90px); }
-    .hc__legenda::-webkit-scrollbar { display: none; }
-    .hc__legenda :global(li) { flex: none; white-space: nowrap; }
-    .hp__medailon { width: 36px; height: 36px; }
-    .hp__medailon svg { width: 18px; height: 18px; }
-    .hp__vladce-text b { font-size: var(--t-5); }
+    .hc__vrstva :global(.hv-jmeno), .hc__vrstva :global(.hv-znacka--protikral .hv-jmeno) { left: 19px; }
+    .hc__vrstva :global(.hv-znacka--udalost .hv-jmeno) { left: 18px; }
+    .hc__vrstva :global(.hv-znacka--vladce:not(.hv-znacka--protikral) .hv-jmeno) { left: 23px; }
+    .hc__vrstva :global(.hv-znacka.je-nad .hv-jmeno), .hc__vrstva :global(.hv-znacka--shluk.je-bez-textu .hv-jmeno) { left: 0; top: -26px; }
+    .hc__vrstva :global(.hv-znacka.je-vlevo .hv-jmeno) { left: auto; right: 19px; }
+    .hc__vrstva :global(.hv-znacka--vladce.je-vlevo:not(.hv-znacka--protikral) .hv-jmeno) { right: 23px; }
+
+    .hc__panel, .hc__pribeh { top: auto; left: 16px; right: 16px; bottom: var(--osa-v); width: auto; height: var(--dole); }
+    .hc__panel { gap: 8px; }
+    .hp__nadpis, .hp__pozn, .hp__rodina, .hp__osoby, .hp__zdroje { display: none; }
+    .hp__medailon { width: 44px; height: 44px; }
+    .hp__vladce-text { gap: 0; }
+    .hp__vladce-text b { font-size: var(--t-4); }
     .hp__vladce-text small { font-size: var(--t-7); }
-    .hp__rod { font-size: var(--t-7); }
-    .hp__info { display: none; }
-    .hp__protikral { grid-column: 1 / -1; margin: 0; font-size: var(--t-7); }
-    .hp__obyv { grid-column: 2; grid-row: 1; }
-    .hp__obyv .hp__nadpis { margin-bottom: 0; font-size: var(--t-7); }
-    .hp__cislo { font-size: var(--t-5); }
-    .hp__graf { height: 22px; }
-    .hp__pozn { font-size: var(--t-7); }
-    .hp__uzemi { grid-column: 1 / -1; }
-    .hp__uzemi .hp__nadpis, .hp__deje .hp__nadpis { display: none; }
-    .hp__popis { font-size: var(--t-7); -webkit-line-clamp: 2; }
-    .hp__zmeny { margin-top: 0.25rem; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
-    .hp__zmeny :global(li) { white-space: nowrap; font-size: var(--t-7); }
-    .hp__deje { grid-column: 1 / -1; }
-    .hp__udalosti { flex-direction: row; overflow-x: auto; scrollbar-width: none; gap: 0.35rem; }
-    .hp__udalosti::-webkit-scrollbar, .hp__zmeny::-webkit-scrollbar { display: none; }
+    .hp__vladce-text [data-hp-vladce-titul] { display: none; }
+    .hp__protikral { margin: -4px 0 0; }
+    .hp__protikral:not([hidden]) ~ .hp__uzemi .hp__popis { -webkit-line-clamp: 1; }
+    .hp__graf { height: 30px; }
+    .hp__cisla :global(b) { font-size: var(--t-5); line-height: 1.2; }
+    .hp__popis { font-size: var(--t-6); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .hp__zmeny { display: none; }
+    .hp__udalosti { flex-direction: row; gap: 0; margin: 0 -16px; padding: 0 8px; overflow-x: auto; scrollbar-width: none; }
+    .hp__udalosti::-webkit-scrollbar { display: none; }
     .hp__udalosti :global(li) { flex: none; }
-    .hp__udalosti :global(.hp-u__btn) { padding: 0.25rem 0.6rem 0.25rem 0.25rem; border-radius: var(--r-3); background: color-mix(in srgb, var(--hc-text) 6%, transparent); }
-    .hp__udalosti :global(.hp-u__ikona) { width: 26px; height: 26px; border-radius: var(--r-3); }
-    .hp__udalosti :global(.hp-u__text b) { font-size: var(--t-7); white-space: nowrap; }
-    .hp__udalosti :global(.hp-u__text small) { font-size: var(--t-7); }
-    .hp__osoby, .hp__rodina, .hp__zdroje { display: none; }
-    .hc__osa {
-      position: relative; inset: auto; grid-row: 3; border-radius: 0; box-shadow: none; padding: 0.2rem 0.75rem calc(0.45rem + env(safe-area-inset-bottom)); column-gap: 0.5rem;
-      grid-template-columns: auto minmax(0, 1fr); border-top: 1px solid color-mix(in srgb, var(--hc-text) 8%, transparent);
-    }
-    .ho__draha { grid-column: 1 / -1; grid-row: 1; }
-    .ho__tlacitka { grid-column: 1; grid-row: 2; gap: 0.25rem; }
-    .ho__rychle { grid-column: 2; grid-row: 2; align-self: center; }
-    .ho__hrat { width: 38px; height: 38px; }
-    .ho__skok { width: 32px; height: 32px; }
-    .ho__stoleti span:nth-child(odd) { display: none; }
-    .hc__karta { left: 10px; right: 10px; width: auto; bottom: auto; top: 10px; max-height: calc(100% - 20px); overflow-y: auto; z-index: 9; }
+    .hp__udalosti :global(.hp-u__btn) { white-space: nowrap; }
+
+    .hc__pribeh { gap: 8px; }
+    .pr__nadpis { font-size: var(--t-4); }
+    .pr__text { margin-top: 4px; font-size: var(--t-6); line-height: 1.45; }
+    .pr__obrazek { flex-direction: row; gap: 12px; margin: 0; }
+    .pr__obrazek button { flex: none; }
+    .pr__obrazek img { max-width: 44vw; max-height: 116px; border-radius: var(--r-1); }
+    .pr__obrazek figcaption { margin: 0; }
+
+    .hc__osa { left: 16px; right: 16px; bottom: calc(8px + env(safe-area-inset-bottom)); grid-template-columns: auto minmax(0, 1fr); column-gap: 12px; row-gap: 6px; }
+    .hc.je-pribeh .ho__tlacitka { grid-column: 1 / -1; }
+    .ho__tlacitka { grid-row: 2; }
+    .ho__pribeh { height: 42px; padding: 0 16px 0 10px; font-size: var(--t-6); }
+    .jen-pc { display: none; }
+    .jen-mobil { display: inline; }
+    .ho__skok { width: 42px; height: 42px; }
+    .ho__tlacitka--pribeh { justify-content: space-between; }
+    .ho__rychlost { margin: 0; }
+    .ho__rychlost button { min-width: 38px; }
+    .ho__rychle { grid-column: 2; grid-row: 2; gap: 16px; }
+    .ho__rychle a { padding: 10px 0; }
+    /* posuvník zůstává pro čtečky a klávesnici, prstem se posouvá pás */
+    .ho__draha { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+    .ho__pasmo { grid-column: 1 / -1; grid-row: 1; position: relative; display: block; height: 52px; margin: 0 -16px; }
+    .ho__pas { height: 100%; overflow-x: scroll; overflow-y: hidden; scrollbar-width: none; overscroll-behavior: contain; touch-action: pan-x; -webkit-overflow-scrolling: touch; mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+    .ho__pas::-webkit-scrollbar { display: none; }
+    .ho__pas-obsah { position: relative; height: 100%; margin: 0 50vw; }
+    .ho__p-bod { position: absolute; top: 8px; width: 6px; height: 6px; margin-left: -3px; border-radius: var(--r-3); background: color-mix(in srgb, var(--hc-text) 60%, transparent); }
+    .ho__p-usek { position: absolute; top: 19px; height: 12px; }
+    .ho__pas-obsah span { position: absolute; top: 35px; translate: -50% 0; font-size: var(--t-graf); font-weight: 700; color: var(--muted); font-variant-numeric: tabular-nums; }
+    .ho__ukazatel { position: absolute; left: 50%; top: 13px; translate: -50% 0; pointer-events: none; }
+
+    .hc__karta { left: 10px; right: 10px; top: 10px; bottom: auto; width: auto; max-height: calc(100% - 20px); z-index: 9; }
   }
-  @media (max-width: 899px) and (max-height: 700px) {
-    .hp__popis { -webkit-line-clamp: 1; }
-    .hc__legenda { display: none; }
-  }
+  /* malý telefon: mapa má přednost před obrázkem */
+  @media (max-width: 899px) and (max-height: 700px) { .hc.je-pribeh { --dole: 252px; } .pr__obrazek img { max-height: 92px; } }
+  @media (max-width: 899px) and (max-height: 620px) { .hc.je-pribeh { --dole: 232px; } .pr__obrazek img { max-height: 56px; } .hc { --dole: 148px; } .hp__deje { display: none; } }
 </style>

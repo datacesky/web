@@ -1,0 +1,228 @@
+{
+ "udalost-slovane": {
+  "w": 800,
+  "h": 578,
+  "popisek": "Slované v pravlasti, Slovanská epopej, 1912",
+  "autor": "Alfons Mucha",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Slovane_v_pravlasti_81x61m.jpg"
+ },
+ "osoba-cyril-metodej": {
+  "w": 800,
+  "h": 561,
+  "popisek": "Zavedení slovanské liturgie na Velké Moravě, Slovanská epopej, 1912",
+  "autor": "Alfons Mucha",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Zavedeni_slovanske_liturgie_na_velke_morave.jpg"
+ },
+ "vladce-svatopluk": {
+  "w": 800,
+  "h": 600,
+  "popisek": "Svatopluk a jeho synové, sgrafito na zámku v Prostějově, 1900–1901",
+  "autor": "Foto Michal Maňas",
+  "licence": "CC BY 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/3.0",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Svatopluk_I.jpg",
+  "kruh": true
+ },
+ "vladce-vaclav-svaty": {
+  "w": 500,
+  "h": 701,
+  "popisek": "Vražda svatého Václava, rukopis Liber viaticus, 14. století",
+  "autor": "Neznámý autor",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:ZapichnutiVaclava_liberviaticus.jpg",
+  "kruh": true
+ },
+ "vladce-boleslav1": {
+  "w": 640,
+  "h": 595,
+  "popisek": "Denár Boleslava I., nejstarší česká mince, před rokem 966, Národní muzeum",
+  "autor": "Foto Zde",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Denarius,_Prague,_before_966,_NM_Prague,_191555.jpg",
+  "kruh": true
+ },
+ "vladce-vratislav2": {
+  "w": 413,
+  "h": 276,
+  "popisek": "Král v bráně, pravděpodobně Vratislav II., Kodex vyšehradský, 11. století",
+  "autor": "Neznámý autor",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Vratislav.jpg",
+  "kruh": true
+ },
+ "udalost-bula-1212": {
+  "w": 533,
+  "h": 800,
+  "popisek": "Zlatá bula sicilská z 26. září 1212, Archiv České koruny",
+  "autor": "",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Golden_Bull_of_Sicily.jpg"
+ },
+ "vladce-otakar2": {
+  "w": 800,
+  "h": 669,
+  "popisek": "Přemysl Otakar II., král železný a zlatý, Slovanská epopej, 1924",
+  "autor": "Alfons Mucha",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Premysl_otakar_ii_kral_zelezny_a_zlaty.jpg",
+  "kruh": true
+ },
+ "udalost-moravske-pole": {
+  "w": 800,
+  "h": 606,
+  "popisek": "Rudolf Habsburský u mrtvého Přemysla Otakara II., před rokem 1858",
+  "autor": "Anton Petter",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Anton_Petter_-_Bitva_na_Moravsk%C3%A9m_poli.jpg"
+ },
+ "udalost-univerzita": {
+  "w": 800,
+  "h": 638,
+  "popisek": "Karolinum, historické sídlo Univerzity Karlovy",
+  "autor": "Foto VitVit",
+  "licence": "CC BY-SA 3.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Karolinum.JPG"
+ },
+ "vladce-karel4": {
+  "w": 538,
+  "h": 800,
+  "popisek": "Karel IV. na votivním obraze Jana Očka z Vlašimi, kolem roku 1370",
+  "autor": "Okruh Mistra Theodorika",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Charles_IV-John_Ocko_votive_picture-fragment.jpg",
+  "kruh": true
+ },
+ "osoba-hus": {
+  "w": 800,
+  "h": 500,
+  "popisek": "Mistr Jan Hus před koncilem kostnickým, 1883",
+  "autor": "Václav Brožík",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Vaclav_Brozik_-_Hus.jpg",
+  "kruh": true
+ },
+ "osoba-zizka": {
+  "w": 558,
+  "h": 800,
+  "popisek": "Jan Žižka v čele vojska, Jenský kodex, kolem roku 1500",
+  "autor": "Neznámý autor",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Jensky_kodex_Zizka.jpg",
+  "kruh": true
+ },
+ "vladce-jiri": {
+  "w": 500,
+  "h": 327,
+  "popisek": "Zvolení Jiřího z Poděbrad českým králem, studie, 1897, Národní galerie",
+  "autor": "Václav Brožík",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:V%C3%A1clav_Bro%C5%BE%C3%ADk_-_Ji%C5%99%C3%AD_of_Pod%C4%9Bbrady_Elected_King_of_Bohemia,_study_-_O_10802_-_National_Gallery_Prague.jpg"
+ },
+ "udalost-mohac": {
+  "w": 800,
+  "h": 591,
+  "popisek": "Nalezení těla krále Ludvíka II., 1860",
+  "autor": "Bertalan Székely, foto Dguendel",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Budapest,_Hungarian_National_Gallery,_Bertalan_Sz%C3%A9kely,_the_discovery_of_the_corpse_of_King_Louis_II.jpg"
+ },
+ "vladce-rudolf2": {
+  "w": 650,
+  "h": 800,
+  "popisek": "Rudolf II. jako Vertumnus, římský bůh ročních období, 1591",
+  "autor": "Giuseppe Arcimboldo",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Giuseppe_Arcimboldo_-_Rudolf_II_of_Habsburg_as_Vertumnus_-_Google_Art_Project.jpg",
+  "kruh": true
+ },
+ "udalost-bila-hora": {
+  "w": 800,
+  "h": 554,
+  "popisek": "Bitva na Bílé hoře, 30. léta 17. století",
+  "autor": "Peter Snayers",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:The_Battle_of_White_Mountain_(by_Peter_Snayers).jpg"
+ },
+ "vladce-marie-terezie": {
+  "w": 435,
+  "h": 491,
+  "popisek": "Marie Terezie jako česká královna, 18. století",
+  "autor": "Neznámý malíř",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Maria_Theresa_of_Austria_as_queen_of_Bohemia.jpg",
+  "kruh": true
+ },
+ "vladce-josef2": {
+  "w": 800,
+  "h": 437,
+  "popisek": "Josef II. oře u Slavíkovic v roce 1769, z knihy vydané 1914",
+  "autor": "Neznámý autor",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Joseph_II_is_plowing.jpg"
+ },
+ "udalost-vznik-csr": {
+  "w": 800,
+  "h": 732,
+  "popisek": "Václavské náměstí v Praze 28. října 1918",
+  "autor": "Foto Rudolf Bruner-Dvořák",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Manifestace_na_V%C3%A1clavsk%C3%A9m_n%C3%A1m%C4%9Bst%C3%AD_28._%C5%99%C3%ADjna_1918.jpg"
+ },
+ "udalost-mnichov": {
+  "w": 500,
+  "h": 347,
+  "popisek": "Německá armáda na mostě v Ústí nad Labem, 9. října 1938",
+  "autor": "Bundesarchiv, Bild 146-2006-0021",
+  "licence": "CC BY-SA 3.0 DE",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/3.0/de/deed.en",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Bundesarchiv_Bild_146-2006-0021,_Anschluss_sudetendeutscher_Gebiete,_Aussig.jpg"
+ },
+ "udalost-unor-1948": {
+  "w": 800,
+  "h": 643,
+  "popisek": "Přehlídka policie a Lidových milicí v Praze, 26. února 1948",
+  "autor": "Foto ČTK / Anefo, Nationaal Archief",
+  "licence": "CC0",
+  "licenceUrl": "http://creativecommons.org/publicdomain/zero/1.0/deed.en",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Politie_en_Arbeidersmilitie_paraderen_te_Praag,_Bestanddeelnr_934-6752.jpg"
+ },
+ "udalost-prazske-jaro": {
+  "w": 800,
+  "h": 579,
+  "popisek": "Sovětský obrněný vůz v Praze, 21. srpna 1968",
+  "autor": "Foto František Dostál",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Franti%C5%A1ek_Dost%C3%A1l_Srpen_1968_3.jpg"
+ },
+ "udalost-sametova": {
+  "w": 800,
+  "h": 524,
+  "popisek": "Demonstrace na Václavském náměstí, listopad 1989",
+  "autor": "Foto RobbieIanMorrison",
+  "licence": "CC BY 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:1989_November_Prague_Velvet_Revolution_Wenceslas_Square_night_time_protest.jpg"
+ }
+}

@@ -29,10 +29,15 @@ export function vladciProRok(rok: number): { hlavni: Vladce | null; vedlejsi: Vl
   return { hlavni, vedlejsi };
 }
 
+// Roky vlády pro zobrazení (skutečný začátek a konec, pole od a do řídí jen mapu)
+export const roky = (v: Vladce) => v.vlada ?? (v.do > ROK_DO ? `${v.od}–dosud` : v.do === v.od ? String(v.od) : `${v.od}–${v.do}`);
+
+// Obyvatelé: mezi dvěma odhady oba (ať u roku 1355 nesvítí číslo z roku 1200), jinak poslední známé číslo
 export function obyvateleProRok(rok: number) {
-  let o = OBYVATELE[0];
-  for (const x of OBYVATELE) if (x.rok <= rok) o = x;
-  return rok < OBYVATELE[0].rok ? OBYVATELE[0] : o;
+  let i = 0;
+  OBYVATELE.forEach((x, k) => { if (x.rok <= rok) i = k; });
+  const o = OBYVATELE[i], dalsi = OBYVATELE[i + 1];
+  return o.odhad && dalsi?.odhad && rok > o.rok ? [o, dalsi] : [o];
 }
 
 export const udalostiProRok = (rok: number) => UDALOSTI

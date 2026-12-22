@@ -13,6 +13,7 @@ import { geo as krajeData } from '../lib/kraje';
 import { TEMA_EN } from '../lib/grafy';
 import mestaData from '../data/mesta.json';
 import { STAVY, VLADCI, OSOBY, UDALOSTI } from '../data/historie-cas';
+import { roky } from '../lib/historie';
 
 type Radek = [string, string, string, string, string?, string?];
 
@@ -69,7 +70,9 @@ export async function GET() {
     for (const v of VLADCI) {
       if (videno.has(v.jmeno) || v.id === 'bezvladi') continue;
       videno.add(v.jmeno);
-      radky.push(['stranka', v.jmeno, `Historické okénko · ${v.titul}, ${v.od}–${v.do > 2050 ? 'dosud' : v.do}`, `/historie/#rok=${v.od}`, 'osoba', 'historie panovník král kníže prezident']);
+      // kdo vládl víckrát, má v popisu všechny vlády
+      const vlady = VLADCI.filter((x) => x.jmeno === v.jmeno).map(roky).join(', ');
+      radky.push(['stranka', v.jmeno, `Historické okénko · ${v.titul}, ${vlady}`, `/historie/#rok=${v.od}`, 'osoba', 'historie panovník král kníže prezident']);
     }
     for (const p of OSOBY) radky.push(['stranka', p.jmeno, `Historické okénko · ${p.zil}`, `/historie/#rok=${p.od}`, 'osoba', 'historie osobnost']);
     for (const u of UDALOSTI) radky.push(['stranka', u.nazev, `Historické okénko · ${u.od}${u.do ? '–' + u.do : ''}`, `/historie/#rok=${u.od}`, 'kniha', 'historie událost']);
