@@ -1,0 +1,111 @@
+---
+// Seznam čísel jednoho měsíce na stránce Novinky: „Lepší než loni“, „Horší než loni“, „Skoro beze změny“.
+// Řádek = 3D ikona, věta lidskou řečí a číslo. Po rozkliknutí vysvětlení, graf, srovnání s EU a související zprávy.
+// Zdroje čísel jsou schválně jen dole na stránce (NovinkyZdroje.astro). Kotvy #s-ceny a #n-inflace vedou na řádek.
+import MiniGraf from './MiniGraf.astro';
+import SouhrnPruhy from './SouhrnPruhy.astro';
+import { SKUPINY, type Radek } from '../lib/novinky';
+import type { Zprava } from '../lib/zpravy';
+import { nezalomit, datum } from '../lib/format';
+
+interface Props {
+  radky: Radek[];
+  // kotvy, které mají vést do tohoto seznamu (každá je na stránce jen jednou)
+  kotvy: Map<string, string[]>;
+  zpravy?: Zprava[];
+  // starší měsíce: na počítači skupiny vedle sebe
+  sirsi?: boolean;
+}
+const { radky, kotvy, zpravy = [], sirsi = false } = Astro.props;
+const skupiny = SKUPINY.map(([ton, nazev]) => ({ nazev, radky: radky.filter((r) => r.ton === ton) })).filter((s) => s.radky.length > 0);
+const jmeno = `novinky-${Math.random().toString(36).slice(2, 7)}`;
+---
+
+<div class:list={['ns', { 'ns--sirsi': sirsi, 'ns--jedna': skupiny.length === 1 }]}>
+  {skupiny.map((s) => (
+    <section class="ns__skupina">
+      {(skupiny.length > 1 || s.nazev !== 'Další čísla') && <h2 class="ns__nadpis">{s.nazev}</h2>}
+      {s.radky.map((r) => {
+        const souvisi = zpravy.filter((z) => z.tema === r.oblast || z.tema === r.id).slice(0, 2);
+        return (
+          <details class="nr" name={jmeno} data-radek>
+            <summary class="nr__hlava">
+              {kotvy.get(r.id)?.map((k) => <span class="nr__kotva" id={k}></span>)}
+              <img class="nr__ikona" src={`/ikony/${r.ikona}-96.webp`} alt="" width="48" height="48" loading="lazy" decoding="async" />
+              <span class="nr__veta">{nezalomit(r.veta)}</span>
+              <span class="nr__hodnota"><b>{nezalomit(r.cislo)}</b>{r.slovy && <span>{nezalomit(r.slovy)}</span>}</span>
+              <svg class="nr__sipka" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
+            </summary>
+            <div class="nr__detail">
+              {r.praxe && r.praxe.replace(/\.$/, '') !== r.veta && <p class="nr__praxe">{nezalomit(r.praxe)}</p>}
+              <p>{nezalomit(r.text)}</p>
+              {r.graf && (
+                <div class="nr__graf">
+                  <div class="nr__graf-velky"><MiniGraf graf={r.graf} sirka={440} vyska={170} /></div>
+                  <div class="nr__graf-maly"><MiniGraf graf={r.graf} sirka={300} vyska={150} /></div>
+                </div>
+              )}
+              {r.srovnani && <SouhrnPruhy srovnani={r.srovnani} />}
+              {souvisi.length > 0 && (
+                <ul class="nr__zpravy" role="list" aria-label="Související zprávy">
+                  {souvisi.map((z) => <li><a href={z.odkaz}>{nezalomit(z.titulek)}</a> <span>{z.zdroj}, {datum(z.datum)}</span></li>)}
+                </ul>
+              )}
+            </div>
+          </details>
+        );
+      })}
+    </section>
+  ))}
+</div>
+
+<style>
+  .ns { display: flex; flex-direction: column; gap: var(--m-5); min-width: 0; }
+  .ns__nadpis { margin-bottom: var(--m-1); font-size: var(--t-4); font-weight: 800; line-height: 1.25; color: var(--navy); }
+
+  .nr__hlava {
+    position: relative; display: grid; grid-template-columns: auto minmax(0, 1fr) auto auto; align-items: center; column-gap: var(--m-3);
+    min-height: 52px; margin-inline: calc(-1 * var(--m-2)); padding: var(--m-1) var(--m-2); border-radius: var(--r-1); color: var(--navy); cursor: pointer; list-style: none;
+    transition: background-color 0.2s var(--ease-out);
+  }
+  .nr__hlava::-webkit-details-marker { display: none; }
+  @media (hover: hover) and (pointer: fine) { .nr__hlava:hover { background: var(--hover); } }
+  .nr__hlava:focus-visible { outline: 3px solid var(--orange); outline-offset: -1px; }
+  .nr__kotva { position: absolute; top: 0; scroll-margin-top: 100px; }
+  .nr__ikona { width: 44px; height: 44px; object-fit: contain; }
+  .nr__veta { font-size: var(--t-5); font-weight: 600; line-height: 1.35; text-wrap: pretty; }
+  .nr__hodnota { display: flex; flex-direction: column; align-items: flex-end; line-height: 1.25; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+  .nr__hodnota b { font-size: var(--t-5); font-weight: 800; }
+  .nr__hodnota span { font-size: var(--t-7); color: var(--muted); }
+  .nr__sipka { color: var(--muted); transition: transform 0.25s var(--ease-out); }
+  .nr[open] .nr__sipka { transform: rotate(180deg); }
+
+  /* text po rozkliknutí začíná pod větou řádku */
+  .nr__detail { display: flex; flex-direction: column; gap: var(--m-4); max-width: 65ch; padding: var(--m-2) 0 var(--m-5) calc(44px + var(--m-3)); font-size: var(--t-6); line-height: 1.6; color: var(--text-2); text-wrap: pretty; }
+  .nr[open] .nr__detail { animation: nr-otevri 0.25s var(--ease-out); }
+  @keyframes nr-otevri { from { opacity: 0; transform: translateY(-4px); } }
+  .nr__praxe { font-size: var(--t-5); font-weight: 600; line-height: 1.5; color: var(--navy); }
+  .nr__graf :global(.mg__svg text) { stroke: var(--cream); }
+  .nr__graf-maly { display: none; }
+  .nr__zpravy { display: flex; flex-direction: column; gap: var(--m-2); list-style: none; margin: 0; padding: 0; }
+  .nr__zpravy a { font-weight: 600; color: var(--navy); }
+  .nr__zpravy span { color: var(--muted); white-space: nowrap; }
+
+  @media (min-width: 901px) {
+    .ns--sirsi { display: block; columns: 2; column-gap: var(--m-8); }
+    .ns--sirsi .ns__skupina { margin-bottom: var(--m-5); }
+    .ns--sirsi:not(.ns--jedna) .ns__skupina { break-inside: avoid; }
+    .ns--sirsi .ns__nadpis { break-after: avoid; }
+    .ns--sirsi .nr { break-inside: avoid; }
+  }
+  @media (max-width: 900px) {
+    .nr__hlava { column-gap: var(--m-2); min-height: 56px; }
+    .nr__ikona { width: 40px; height: 40px; }
+  }
+  @media (max-width: 560px) {
+    .nr__detail { padding-left: 0; }
+    .nr__graf-velky { display: none; }
+    .nr__graf-maly { display: block; }
+  }
+  @media (prefers-reduced-motion: reduce) { .nr[open] .nr__detail { animation: none; } .nr__sipka { transition: none; } }
+</style>

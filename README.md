@@ -34,7 +34,7 @@ Po `git push` do větve main se web sám nasadí.
 | Ověření pro Google, Seznam a měření návštěvnosti | `src/data/web.ts` |
 | Náhledové obrázky pro sdílení | `public/og/` |
 | Vývoj v čase a „Porovnej se“ u grafů | `src/data/grafy/*.json`, obnoví je `python3 skripty/data_grafu.py` |
-| Novinky z dat | `src/content/novinky/RRRR-MM.md`, připravuje je `skripty/novinky.py`, stránka `src/pages/novinky.astro`, karta `src/components/NovinkaKarta.astro`, hlavní novinka `src/components/NovinkaHlavni.astro`, souhrn měsíce `src/components/SouhrnMesice.astro` (na úvodu jako první kapitola v `src/components/uvod/Cesta.astro`) |
+| Novinky z dat | `src/content/novinky/RRRR-MM.md`, připravuje je `skripty/novinky.py`, stránka `src/pages/novinky.astro`, seznam čísel `src/components/NovinkySeznam.astro`, zdroje dole `src/components/NovinkyZdroje.astro`, titulky zpráv `src/lib/zpravy.ts`, fotky k tématům `public/novinky/foto/` a `src/data/novinky-foto.json` (na úvodu je souhrn měsíce jako první kapitola v `src/components/uvod/Cesta.astro`, karta `src/components/NovinkaKarta.astro`) |
 | Náhledy novinek | `src/components/NahledNovinky.astro`, ilustrace podle ikony `src/lib/ilustrace.ts`, siluety map `public/novinky/mapy/` (vyrábí `skripty/mapy_novinek.py`) |
 | 3D model Česka | `public/data/cesko3d.json`, obnoví ho `python3 skripty/data_3d.py` |
 | Vlaky za 24 hodin (Mapa Česka) | `public/data/vlaky.json`, vyrobí ho `python3 skripty/data_vlaky.py` z GTFS jízdního řádu (postup je v hlavičce skriptu) |
@@ -81,43 +81,41 @@ Sleduje tyhle ukazatele (ukazatel, který od minulého vydání nemá nová data
 | Evropa | nezaměstnanost (Eurostat une_rt_m), HDP (namq_10_gdp), inflace v zemích EU (prc_hicp_minr), ceny bydlení (prc_hpi_q), ceny elektřiny pro domácnosti (nrg_pc_204), veřejný dluh (gov_10q_ggdebt) |
 | Svět | HDP na obyvatele v paritě kupní síly (Světová banka NY.GDP.PCAP.PP.CD), růst HDP (NY.GDP.MKTP.KD.ZG); vycházejí jednou ročně |
 
-**Stránka Novinky:** nahoře **souhrn měsíce**, pod ním velká **hlavní novinka měsíce**, pak ostatní novinky posledního
-vydání s filtrem Česko / Evropa / Svět a dole **archiv starších vydání** (rozbalovací, nic se nemaže, u každého
-vydání zůstane i jeho souhrn). Úvodní stránka ukazuje krátký souhrn a šest nejčerstvějších položek napříč vydáními,
-hlavní novinka je první.
+**Stránka Novinky:** nahoře **nadpis = zjištění měsíce**, 3–5 krátkých vět a fotka k hlavnímu tématu, vedle jeden seznam
+čísel: „Lepší než loni“, „Horší než loni“, „Skoro beze změny“. Řádek se rozklikne na vysvětlení, graf, srovnání s EU
+a související zprávy. Pod tím titulky z ČT24 a iROZHLAS („Co se kolem toho děje“) a starší měsíce jako pilulky.
+Zdroje čísel, fotky i zpráv jsou schválně jen dole na stránce. Odkaz rovnou na řádek: `/novinky/#s-ceny` nebo `/novinky/#n-inflace`.
 
-**Souhrn měsíce** je shrnutí lidskou řečí: co se pro lidi změnilo a jak je na tom Česko proti Evropě a světu.
-Skript ho skládá z nejnovějších čísel všech ukazatelů (i těch, která už vyšla dřív) do bloku `souhrn:` v hlavičce
-vydání. Má titulek, perex (2–3 věty, pro archiv), delší text o třech odstavcích (peněženka; práce a ekonomika; Česko
-v Evropě a ve světě) a osm oblastí: ceny, výplaty (reálně, po odečtení inflace), tankování, elektřina, práce, nákupy,
-bydlení a ekonomika. Na úvodní stránce je celý souhrn jako první kapitola hned pod úvodem. Každá oblast má:
+**Souhrn měsíce** skládá skript z nejnovějších čísel všech ukazatelů (i těch, která už vyšla dřív) do bloku `souhrn:`
+v hlavičce vydání: `titulek`, `perex` (jsou i na úvodní stránce), `foto` a osm oblastí (ceny, výplaty po odečtení
+inflace, tankování, elektřina, nákupy, práce, bydlení, ekonomika). Každá oblast má:
 
-- `stav` a `ton` (dobre, spatne, neutralni): štítek a barva, jak zpráva vyznívá pro lidi;
-- `cislo` a `popisCisla`: velké číslo;
-- `veta`: co to znamená v praxi („Co loni v říjnu stálo 1 000 Kč, stálo letos 1 024 Kč“);
-- `text`: čísla a souvislosti, `srovnani`: malé pruhy Česko / průměr EU (JSON na jednom řádku, pruhy vždy od nuly);
-- `zdroj`, `url` a `novinka` (id novinky, na jejíž graf vede odkaz „Graf a detail“).
+- `radek`: řádek seznamu, `veta` („Elektřina byla v pololetí levnější“), `cislo` („o 12 %“) a `slovy` („méně než loni“);
+- `ton` (dobre, spatne, neutralni): skupina v seznamu, vždy podle změny proti loňsku, ne podle srovnání s EU;
+- `veta` a `text`: co to znamená v praxi a čísla po rozkliknutí, `srovnani`: malé pruhy Česko / průměr EU;
+- `obdobi`, `zdroj`, `url`: do zdrojů dole; `novinka`: id ukazatele, jehož graf se po rozkliknutí ukáže;
+- `stav`, `cislo`, `popisCisla`: štítek a číslo na úvodní stránce.
 
-Věty jsou šablony, takže je v návrhu klidně přepiš po svém. Odstavce v řádku `text:` odděluje `\n\n`. Souhrn do už zveřejněného posledního vydání přepočítáš příkazem
-`python3 skripty/novinky.py --souhrn`. Otevřená data ČSÚ o mzdách (MZDQ1) občas vycházejí později než tisková
-zpráva: když jsou starší, návrh na to upozorní a nejnovější čtvrtletí najdeš na https://csu.gov.cz/statistika/zamestnanci-a-mzdy.
+Ostatní nové ukazatele (turisté, průmysl, inflace v EU, dluh…) mají `radek` a `ton` přímo u své položky a jsou ve stejném seznamu.
+Narození se do Novinek nedávají (`VYNECHAT` ve skriptu). Věty jsou šablony, takže je v návrhu klidně přepiš po svém.
+Souhrn do už zveřejněného posledního vydání přepočítáš příkazem `python3 skripty/novinky.py --souhrn` (přepíše i ruční úpravy).
+Průměrnou mzdu bere skript z rychlé informace ČSÚ, protože otevřená data (MZDQ1) vycházejí o měsíce později.
+Když se ji nepovede přečíst, použije otevřená data a návrh na to upozorní.
 
-**Karty novinek:** nahoře náhledový obrázek, pod ním číslo, nadpis a tři řádky textu. Klik na kartu otevře detail
-s grafem, celým textem a zdrojem (na stránce Novinky jde poslat odkaz rovnou na detail: `/novinky/#n-inflace`).
-Náhled se skládá sám: ilustrace podle `ikona:` (pumpa, cenovka, kufr, továrna…) na siluetě Česka, Evropy nebo glóbu
-podle `oblast:`. **Vlastní obrázek** místo ilustrace:
+**Fotky:** jedna na téma, platí každý měsíc: `public/novinky/foto/{tema}-1280.webp` a `-720.webp`, autor a licence
+v `src/data/novinky-foto.json`. Témata: tankovani, bydleni, vyplaty, energie, prace, nakupy, prumysl, turiste.
 
-- pro ukazatel natrvalo (každý měsíc): soubor `public/novinky/{id}.webp` (nebo .jpg, .png), třeba
-  `public/novinky/pohonne-hmoty.jpg`, ideálně 1200 × 750 px (u hlavní novinky se ořízne na široký pruh 3 : 1);
-- jen pro jedno vydání: soubor do `public/novinky/` a k položce řádek `obrazek: "/novinky/nazev.jpg"`.
+**Titulky zpráv** (`src/lib/zpravy.ts`) se stahují při každém sestavení webu, tedy každé ráno. K tématům je přiřazují klíčová
+slova v titulku. Zpráva starší než 14 dní nebo bez shody se neukáže, a když zdroj neodpoví, blok se skryje.
+Vyzkoušet bez internetu: `ZPRAVY_SLOZKA=slozka npm run build` se soubory `ct24.xml`, `irozhlas.xml` a `irozhlas-svet.xml`.
+
+**Karty novinek** (úvodní stránka): klik otevře detail s grafem, celým textem a zdrojem.
 
 Úpravy v souboru vydání `src/content/novinky/…md` (v návrhu: Files changed → tři tečky → Edit file):
 
-- **Jiná hlavní novinka:** v řádku `hlavni:` přepiš id na id jiné položky. Skript vybírá nejzajímavější položku,
-  ale nikdy stejný ukazatel jako minulý měsíc.
-- **Delší text k hlavní novince:** pod její `text:` přidej `pribeh: "…"` (odstavce odděl `\n\n`).
-- **Obrázek k hlavní novince:** soubor dej do `public/novinky/` (JPG nebo WebP, ideálně 2100 × 700 px) a k položce
-  přidej `obrazek: "/novinky/nazev.jpg"` a `obrazekPopis: "co je na obrázku"`. Bez obrázku je nahoře ilustrace.
+- **Nadpis, věty, řádky seznamu:** `titulek`, `perex` a pole `radek` v bloku `souhrn:` nebo u položky.
+- **Jiná skupina v seznamu:** pole `ton`. **Jiná fotka nahoře:** řádek `foto`.
+- **Hlavní novinka** (`hlavni:`) je téma z nadpisu, je první na úvodní stránce mezi nejčerstvějšími položkami.
 - **Smazání položky:** odstraň celý její blok od `- id:` po `graf:` včetně.
 
 Každá položka má v souboru i řádek `graf:` s daty pro graf (JSON na jednom řádku) a `oblast:` (cesko, evropa, svet).

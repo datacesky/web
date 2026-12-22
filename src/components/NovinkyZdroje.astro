@@ -1,0 +1,43 @@
+---
+// Všechny zdroje stránky Novinky pohromadě dole (Adam, prosinec 2026: pod obrázky a grafy rušily):
+// u každého čísla zdroj a období, autor a licence fotky, odkud jsou titulky zpráv.
+import FOTKY from '../data/novinky-foto.json';
+import type { Mesic } from '../lib/novinky';
+
+interface Props {
+  mesice: Mesic[];
+  foto?: keyof typeof FOTKY;
+  zpravy?: string[];
+}
+const { mesice, foto, zpravy = [] } = Astro.props;
+const f = foto ? FOTKY[foto] : null;
+---
+
+<section class="nz" aria-labelledby="zdroje">
+  <h2 class="nz__nadpis" id="zdroje">Zdroje</h2>
+  {mesice.map((m, i) => (
+    <p data-zdroje-mesice={i === 0 ? undefined : m.id}>
+      <b>{i === 0 ? 'Čísla' : `${m.nazev} ${m.rok}`}:</b>{' '}
+      {m.radky.map((r, j) => (
+        <>{j > 0 && ', '}{r.tema} (<a href={r.url}>{r.zdroj}</a>{r.obdobi && `, ${r.obdobi}`})</>
+      ))}.
+    </p>
+  ))}
+  {f && (
+    <p>
+      <b>Fotka:</b> <a href={f.odkaz}>{f.misto}</a>, {f.autor}, Wikimedia Commons, <a href={f.licenceUrl}>{f.licence}</a>, zmenšeno a oříznuto.
+    </p>
+  )}
+  {zpravy.length > 0 && <p><b>Zprávy:</b> {zpravy.join(' a ')}, titulky vedou na jejich weby a obnovují se každý den.</p>}
+  <p>
+    Čísla stahuje automat přímo z otevřených dat ČSÚ (DataStat), Eurostatu a Světové banky. Před zveřejněním každé vydání projdu a ověřím.
+    Najdeš chybu? Napiš na <a href="mailto:data.cesky@gmail.com">data.cesky@gmail.com</a>.
+  </p>
+</section>
+
+<style>
+  .nz { display: flex; flex-direction: column; gap: var(--m-2); max-width: 90ch; font-size: var(--t-7); line-height: 1.6; color: var(--muted); }
+  .nz__nadpis { font-size: var(--t-6); font-weight: 800; color: var(--muted); }
+  .nz b { font-weight: 700; }
+  .nz a { color: inherit; }
+</style>

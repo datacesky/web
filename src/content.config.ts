@@ -88,23 +88,28 @@ const grafy = defineCollection({
   }),
 });
 
+// Řádek seznamu na stránce Novinky: věta lidskou řečí, číslo a slovy proti loňsku („o 12 %“ + „méně než loni“)
+const radekNovinek = z.object({ veta: z.string(), cislo: z.string(), slovy: z.string().default('') });
+
 // Novinky z dat: vydání připravuje skripty/novinky.py (GitHub Action jednou měsíčně jako návrh ke schválení)
 const novinky = defineCollection({
   loader: glob({ pattern: '**/*.md', base: './src/content/novinky' }),
   schema: z.object({
     titul: z.string(),
     datum: z.date(),
-    // id hlavní novinky vydání (velká karta nahoře); když chybí, je hlavní první položka
+    // id hlavní novinky vydání = téma z titulku; když chybí, je hlavní první položka
     hlavni: z.string().optional(),
-    // Souhrn měsíce lidskou řečí: titulek a perex na úvodní stránce, celý souhrn nahoře na stránce Novinky.
+    // Souhrn měsíce lidskou řečí: titulek a perex na úvodní stránce i nahoře na stránce Novinky, body = řádky seznamu.
     // Skládá ho skripty/novinky.py z nejnovějších čísel, v návrhu ke schválení jde přepsat.
     souhrn: z
       .object({
         titulek: z.string(),
-        // 2–3 věty: na úvodní stránce i nahoře v Novinkách
+        // 3–5 krátkých vět s nejvýš 1–2 čísly: na úvodní stránce i nahoře v Novinkách
         perex: z.string(),
-        // volitelný delší úvod jen na stránce Novinky (odstavce odděl prázdným řádkem \n\n)
+        // delší text ze starších vydání, na stránce se už neukazuje
         text: z.string().optional(),
+        // téma fotky nahoře (klíč v src/data/novinky-foto.json)
+        foto: z.string().optional(),
         // poznámka pro kontrolu v návrhu, na webu se neukazuje
         zkontroluj: z.string().optional(),
         body: z
@@ -113,8 +118,12 @@ const novinky = defineCollection({
               id: z.string(),
               tema: z.string(),
               ikona: z.string().optional(),
-              // jak zpráva vyznívá pro lidi: barva štítku
+              // skupina v seznamu podle změny za rok: Lepší než loni, Horší než loni, Skoro beze změny
               ton: z.enum(['dobre', 'spatne', 'neutralni']).default('neutralni'),
+              // bez něj se řádek složí z polí tema, stav a cislo (starší vydání)
+              radek: radekNovinek.optional(),
+              // za jaké období číslo je („3. čtvrtletí 2026“), jde do zdrojů dole na stránce
+              obdobi: z.string().optional(),
               stav: z.string(),
               cislo: z.string(),
               popisCisla: z.string().optional(),
@@ -144,6 +153,9 @@ const novinky = defineCollection({
         z.object({
           id: z.string(),
           obdobi: z.string(),
+          // skupina a řádek v seznamu; bez nich patří položka do „Další čísla“ (starší vydání)
+          ton: z.enum(['dobre', 'spatne', 'neutralni']).optional(),
+          radek: radekNovinek.optional(),
           nadpis: z.string(),
           cislo: z.string(),
           popisCisla: z.string().optional(),

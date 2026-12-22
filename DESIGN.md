@@ -67,7 +67,8 @@ Před pushem spusť `skripty/kontrola-designu.sh`: čísla nesmí růst (výchoz
 - Nadpis = zjištění, ideálně s číslem („Nafta je o 23 % dražší než loni“). Ne obecný popisek („Mapa Česka“).
 - Podtitulek jen tehdy, když řekne něco, co nadpis neřekl. Návod patří do ovládání.
 - Šipka „→“ jen u odkazu, který vede na jinou stránku.
-- Zdroj vždy stejně: „Zdroj: ČSÚ, 2026“.
+- Zdroj vždy stejně: „Zdroj: ČSÚ, 2026“. Výjimka: na stránce Novinky jsou všechny zdroje čísel, fotek a zpráv pohromadě dole
+  (`NovinkyZdroje.astro`), ne pod každým obrázkem a grafem.
 
 ## Pohyb
 

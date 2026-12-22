@@ -7,15 +7,17 @@ Ručně ze složky webu:
 
     python3 skripty/novinky.py
 
-Věty se skládají ze šablon přímo z čísel, nic se nedomýšlí. Každá položka má i data pro malý graf
-(pole graf), štítek a změnu na kartě a oblast (cesko, evropa, svet) pro filtr na stránce novinek.
-Hlavní novinka vydání je položka s nejvyšším skóre (řádek hlavni: v hlavičce souboru, jde přepsat).
+Věty se skládají ze šablon přímo z čísel, nic se nedomýšlí. Na stránce Novinky je nahoře nadpis (zjištění měsíce),
+pár vět a fotka k hlavnímu tématu, pod tím jeden seznam „Lepší než loni / Horší než loni / Skoro beze změny“.
+Každá položka má větu do seznamu (pole radek), skupinu (pole ton) a data pro graf po rozkliknutí (pole graf).
+Hlavní novinka vydání je téma z nadpisu (řádek hlavni: v hlavičce souboru, jde přepsat).
 Položky, které je potřeba ověřit, mají v návrhu poznámku „zkontroluj“. Používá jen standardní knihovnu Pythonu.
 
 Zveřejněná vydání se nikdy nepřepisují: když už vydání za tento měsíc vyšlo, další spuštění
 připraví nové vydání RRRR-MM-DD jen s tím, co od té doby přibylo.
 """
 import csv
+import html
 import io
 import json
 import math
@@ -107,6 +109,24 @@ def eurostat(sada: str, parametry: dict) -> dict:
             if v is not None:
                 out[(g, t)] = v
     return out
+
+
+def radek(veta: str, hodnota: str, slovy: str) -> dict:
+    """Řádek seznamu na stránce Novinky: věta lidskou řečí, číslo a slovy proti loňsku („o 12 %“ + „méně než loni“)"""
+    return {'veta': veta, 'cislo': hodnota, 'slovy': slovy}
+
+
+def radek_zmena(veta: str, p: float, d: int = 1) -> dict:
+    if round(abs(p), d) == 0:
+        return radek(veta, '0 %', 'stejně jako loni')
+    return radek(veta, f'o {cislo(abs(p), d)} %', 'víc než loni' if p > 0 else 'méně než loni')
+
+
+def ton_zmeny(p: float | None, mez: float = 1.0, vic_je_dobre: bool = True) -> str:
+    """Skupina v seznamu podle změny za rok: změna menší než mez je „skoro beze změny“"""
+    if p is None or abs(p) < mez:
+        return 'neutralni'
+    return 'dobre' if (p > 0) == vic_je_dobre else 'spatne'
 
 
 def z_skore(zmena: float, historie: list[float]) -> float:
@@ -243,8 +263,37 @@ def nezamestnanost() -> list[dict]:
         },
         'skore': z_skore(cz - e[('CZ', p)], zmeny) + 1.5,
         '_s': {'cz': cz, 'eu': eu, 'cz_rok': e.get(('CZ', rok_zpet)), 'poradi': nizsi + 1, 'n': len(zeme), 'obdobi': t,
+               'chybi': ' a '.join(ZEME_EU[g] for g in EU27 if g not in zeme),
                'nejvyssi': [ZEME_EU[serazene[-1][0]], serazene[-1][1]]},
     }]
+
+
+def mzdy_rychla_informace(od: str) -> dict | None:
+    """Novější čtvrtletí mezd z rychlé informace ČSÚ. Otevřená data (MZDQ1) vycházejí o měsíce později.
+    Bere jen čísla z pevných vět a zkontroluje, že k sobě sedí. Když se text změní, vrátí None a použijí se otevřená data."""
+    r, c = DNES.year, (DNES.month - 1) // 3 + 1
+    for _ in range(4):
+        r, c = (r, c - 1) if c > 1 else (r - 1, 4)
+        if f'{r}-Q{c}' <= od:
+            return None
+        url = f'https://csu.gov.cz/rychle-informace/prumerne-mzdy-{c}-ctvrtleti-{r}'
+        try:
+            t = html.unescape(re.sub(r'<(script|style)[\s\S]*?</\1>|<[^>]+>', ' ', stahni(url).decode('utf-8')))
+        except Exception:
+            continue
+        t = re.sub(r'\s+', ' ', t)
+        n = lambda x: float(x.replace(' ', '').replace(',', '.'))
+        a = re.search(r'celkem (\d{2,3} \d{3}) Kč, což je o ([\d ]+) Kč \(([\d,]+) %\) (více|méně)', t)
+        b = re.search(r'Spotřebitelské ceny se zvýšily za uvedené období o ([\d,]+) %, reálně (?:tak |se )*mzda (vzrostla|klesla|snížila|zvýšila)[^.%]*? o ([\d,]+) %', t)
+        if not a or not b:
+            continue
+        nom = n(a[3]) * (1 if a[4] == 'více' else -1)
+        real = n(b[3]) * (1 if b[2] in ('vzrostla', 'zvýšila') else -1)
+        ceny = n(b[1])
+        if abs(((1 + nom / 100) / (1 + ceny / 100) - 1) * 100 - real) > 0.3:
+            continue
+        return {'obdobi': f'{r}-Q{c}', 'prumer': n(a[1]), 'rozdil': n(a[2]) * (1 if nom >= 0 else -1), 'nom': nom, 'ceny': ceny, 'real': real, 'url': url}
+    return None
 
 
 def mzdy() -> list[dict]:
@@ -272,7 +321,7 @@ def mzdy() -> list[dict]:
             'body': body(prumer, obd[-9:], 0),
         },
         'skore': 1.2,
-        '_s': {'nom': pct, 'obdobi': t, 'prumer': prumer[t], 'rozdil': rozdil.get(t)},
+        '_s': {'nom': pct, 'obdobi': t, 'prumer': prumer[t], 'rozdil': rozdil.get(t), 'novejsi': mzdy_rychla_informace(t)},
     }]
 
 
@@ -329,6 +378,8 @@ def turiste() -> list[dict]:
         'id': 'turiste', 'obdobi': t, 'ikona': 'kufr', 'stitek': f'Hosté {mesic_text(t, True, rok=False)}',
         'nadpis': f'Turisté {mesic_text(t, True)}', 'cislo': cislo(celkem[t], 0), 'popisCisla': 'hostů',
         'zmena': f'{se_znamenkem(zmena)} % za rok' if zmena is not None else '', 'smer': smer(zmena or 0),
+        'ton': ton_zmeny(zmena),
+        'radek': radek_zmena('Hotely a penziony mají skoro stejně hostů' if abs(zmena or 0) < 1 else f'Hotely a penziony mají {"víc" if zmena > 0 else "méně"} hostů', zmena or 0),
         'text': text, 'zdroj': 'ČSÚ', 'sada': 'CRU02M', 'url': csu_url('CRU02M'),
         'graf': {
             'typ': 'sloupce', 'jednotka': 'hostů', 'desetinna': 0,
@@ -367,6 +418,7 @@ def narozeni() -> list[dict]:
         'id': 'narozeni', 'obdobi': t, 'ikona': 'kocarek', 'stitek': 'Narozené děti',
         'nadpis': f'Narozené děti, {obdobi_text.replace("v ", "", 1).replace("za ", "", 1)} {rok}', 'cislo': cislo(ted, 0), 'popisCisla': 'dětí',
         'zmena': f'{se_znamenkem(zmena)} % za rok' if zmena is not None else '', 'smer': smer(zmena or 0),
+        'radek': radek_zmena(f'Narodilo se nejméně dětí od roku {min(roky)}' if 'nejméně' in text else f'Narodilo se {"víc" if (zmena or 0) > 0 else "méně"} dětí', zmena or 0),
         'text': text, 'zdroj': 'ČSÚ', 'sada': 'OBY01CRQM', 'url': csu_url('OBY01CRQM'),
         'graf': {
             'typ': 'sloupce', 'jednotka': 'dětí', 'desetinna': 0,
@@ -397,6 +449,7 @@ def prumysl() -> list[dict]:
         'id': 'prumysl', 'obdobi': t, 'ikona': 'tovarna', 'stitek': 'Průmysl',
         'nadpis': f'Průmysl {mesic_text(t, True)}', 'cislo': f'{se_znamenkem(z)} %', 'popisCisla': 'za rok',
         'zmena': f'{se_znamenkem(z - zp)} p. b.', 'smer': smer(z - zp),
+        'ton': ton_zmeny(z), 'radek': radek_zmena('Továrny vyrábějí skoro stejně' if abs(z) < 1 else f'Továrny vyrábějí {"víc" if z > 0 else "méně"}', z),
         'text': text, 'zdroj': 'ČSÚ', 'sada': 'PRU01B', 'url': csu_url('PRU01B'),
         'graf': {
             'typ': 'sloupce', 'jednotka': '%', 'desetinna': 1, 'znamenko': True,
@@ -504,10 +557,16 @@ def inflace_eu() -> list[dict]:
         text += f' Česko má {cislo(cz)} %, nižší inflaci {sloveso(nizsi, "má", "mají", "má")}{" jen" if nizsi <= 5 else ""} {zemi(nizsi)} EU.'
     text += ' Jde o evropsky srovnatelnou inflaci (HICP), která se počítá trochu jinak než česká.'
     zmeny = [e[('EU27_2020', b)] - e[('EU27_2020', a)] for a, b in zip(obd[:-1], obd[1:])]
+    eu_rok = e.get(('EU27_2020', f'{int(t[:4]) - 1}{t[4:]}'))
+    if eu_rok is not None:
+        text += f' Před rokem byla v průměru EU {cislo(eu_rok)} %.'
+    kde = 'rychleji než' if eu > cz + 0.2 else 'pomaleji než' if eu < cz - 0.2 else 'podobně jako'
     return [{
         'id': 'inflace-eu', 'obdobi': t, 'ikona': 'cenovka', 'stitek': 'Inflace v EU', 'oblast': 'evropa',
         'nadpis': f'Inflace v zemích EU {mesic_text(t, True)}', 'cislo': f'{cislo(eu)} %', 'popisCisla': 'průměr EU',
         'zmena': f'{se_znamenkem(eu - eu_p)} p. b.', 'smer': smer(eu - eu_p),
+        'ton': ton_zmeny(eu - eu_rok if eu_rok is not None else None, 0.5, False),
+        'radek': radek_zmena(f'V EU ceny rostou {kde} u nás', eu),
         'text': text, 'zdroj': 'Eurostat', 'sada': 'prc_hicp_minr',
         'url': 'https://ec.europa.eu/eurostat/databrowser/view/prc_hicp_minr/default/table',
         'graf': graf_zemi(zeme, '%', 1, f'Meziroční inflace v zemích EU, {mesic_text(t)}, od nejnižší', eu),
@@ -563,10 +622,15 @@ def dluh_eu() -> list[dict]:
     text += (f'Nižší dluh než Česko {sloveso(nizsi, "má", "mají", "má")} {zemi(nizsi)} EU, nejnižší {ZEME_EU[nn]} ({cislo(vn)} %). ' if nizsi
              else f'Česko má nejnižší dluh {kolik_zemi_eu(zeme)}. ')
     text += f'Nejvyšší dluh má {ZEME_EU[nv]} ({cislo(vv)} % HDP). Maastrichtská kritéria pro přijetí eura připouštějí nejvýš 60 % HDP.'
+    cz_rok = e.get(('CZ', f'{int(t[:4]) - 1}{t[4:]}'))
+    if cz_rok is not None:
+        text += f' Před rokem měl český dluh {cislo(cz_rok)} % HDP.'
     return [{
         'id': 'dluh-eu', 'obdobi': t, 'ikona': 'banka', 'stitek': 'Veřejný dluh', 'oblast': 'evropa',
         'nadpis': f'Veřejný dluh v EU, {ctvrtleti_text(t, "1")}', 'cislo': f'{cislo(cz)} %', 'popisCisla': 'HDP v Česku',
         'zmena': f'{se_znamenkem(cz - cz_p)} p. b.', 'smer': smer(cz - cz_p),
+        'ton': ton_zmeny(cz - cz_rok if cz_rok is not None else None, 1.0, False),
+        'radek': radek(f'Česko má {"menší" if cz < eu else "větší"} dluh než průměr EU', f'{cislo(cz)} % HDP', f'loni {cislo(cz_rok)} %' if cz_rok is not None else ''),
         'text': text, 'zdroj': 'Eurostat', 'sada': 'gov_10q_ggdebt',
         'url': 'https://ec.europa.eu/eurostat/databrowser/view/gov_10q_ggdebt/default/table',
         'graf': graf_zemi(zeme, '% HDP', 1, f'Veřejný dluh v % HDP, konec {ctvrtleti_text(t, "1")}, od nejnižšího', eu),
@@ -615,10 +679,15 @@ def elektrina_eu() -> list[dict]:
 SROVNANI = ['USA', 'DEU', 'AUT', 'GBR', 'FRA', 'JPN', 'KOR', 'ITA', 'ESP', 'POL', 'SVK', 'HUN', 'TUR', 'CHN', 'MEX', 'BRA', 'IND', 'CZE']
 
 
+# Závislá území, která jsou v datech webu kvůli mapám a hrám, ale do pořadí zemí světa nepatří
+UZEMI = {'ABW', 'AIA', 'ALA', 'ASM', 'ATF', 'BLM', 'BMU', 'COK', 'CUW', 'CYM', 'ESH', 'FLK', 'FRO', 'GGY', 'GIB', 'GLP', 'GRL', 'GUF', 'GUM', 'HKG',
+         'IMN', 'JEY', 'MAC', 'MAF', 'MNP', 'MSR', 'MTQ', 'MYT', 'NCL', 'NFK', 'NIU', 'PRI', 'PYF', 'REU', 'SHN', 'SPM', 'SXM', 'TCA', 'TKL', 'VGB', 'VIR', 'WLF'}
+
+
 def nazvy_zemi() -> dict:
-    """Kód ISO A3 → český název (ze src/data/svet.json, bez souhrnů typu EU)"""
+    """Kód ISO A3 → český název (ze src/data/svet.json, bez závislých území a souhrnů typu EU)"""
     zeme = json.loads(SVET.read_text(encoding='utf-8'))['zeme']
-    return {a3: z[0] for a3, z in zeme.items() if a3 != 'EUZ'}
+    return {a3: z[0] for a3, z in zeme.items() if a3 != 'EUZ' and a3 not in UZEMI}
 
 
 def svetova_banka(ukazatel: str) -> dict:
@@ -670,6 +739,7 @@ def hdp_na_obyvatele_svet() -> list[dict]:
         'nadpis': f'HDP na obyvatele ve světě, rok {t}', 'cislo': f'{misto}. místo', 'popisCisla': f'{z_ze(n)} {n} zemí',
         'zmena': (f'{"+" if zmena > 0 else "−"}{abs(zmena)} {"místo" if abs(zmena) == 1 else "místa" if abs(zmena) <= 4 else "míst"}' if zmena else 'beze změny') if zmena is not None else '',
         'smer': smer(zmena or 0),
+        'ton': ton_zmeny(zmena, 1), 'radek': radek(f'Česko je {misto}. nejbohatší {z_ze(n)} {n} zemí světa', f'{misto}. místo', f'loni {misto + zmena}. místo' if zmena is not None else ''),
         'text': text, 'zdroj': 'Světová banka', 'sada': 'NY.GDP.PCAP.PP.CD',
         'url': 'https://data.worldbank.org/indicator/NY.GDP.PCAP.PP.CD',
         'graf': graf_svet({k: v / 1000 for k, v in d.items()}, nazvy, t, 'tis. $', 1,
@@ -699,6 +769,7 @@ def rust_hdp_svet() -> list[dict]:
         'id': 'rust-hdp-svet', 'obdobi': t, 'ikona': 'trend', 'stitek': 'Růst ekonomik', 'oblast': 'svet',
         'nadpis': f'Růst ekonomik světa, rok {t}', 'cislo': f'{se_znamenkem(wld)} %', 'popisCisla': 'svět',
         'zmena': ('beze změny' if zmena == 0 else f'{se_znamenkem(zmena)} p. b.') if zmena is not None else '', 'smer': smer(zmena or 0),
+        'radek': radek(f'Světová ekonomika roste {"rychleji" if wld > cz + 0.2 else "pomaleji" if wld < cz - 0.2 else "podobně"} {"jako" if abs(wld - cz) <= 0.2 else "než"} česká', f'o {cislo(abs(wld))} %', f'za rok {t}'),
         'text': text, 'zdroj': 'Světová banka', 'sada': 'NY.GDP.MKTP.KD.ZG',
         'url': 'https://data.worldbank.org/indicator/NY.GDP.MKTP.KD.ZG',
         'graf': graf_svet(d, nazvy, t, '%', 1, f'Reálný růst HDP v roce {t}, vybrané země', True),
@@ -709,13 +780,17 @@ def rust_hdp_svet() -> list[dict]:
 
 UKAZATELE = (inflace, narozeni, pohonne_hmoty, turiste, nezamestnanost, hdp, mzdy, maloobchod, prumysl,
              inflace_eu, bydleni_eu, elektrina_eu, dluh_eu, hdp_na_obyvatele_svet, rust_hdp_svet)
+# Ukazatele, které se do Novinek nedávají (Adam, prosinec 2026). Vrátíš je tak, že id smažeš. Ikona narozeni je připravená.
+VYNECHAT = {'narozeni'}
 
 
 # ---------- souhrn měsíce ----------
-# Shrnutí lidskou řečí: co se za poslední data změnilo pro lidi (ceny, výplaty, tankování, elektřina, práce,
-# nákupy, bydlení, ekonomika) a jak je na tom Česko proti Evropě a světu. Na úvodní stránce je první kapitolou
-# (titulek, tři odstavce textu a osm oblastí), nahoře na stránce Novinky celý souhrn s grafy. Skládá se ze stejných čísel jako novinky (vždy z nejnovějších dat
-# každého ukazatele, i když už dřív vyšla), věty jsou šablony. V návrhu ke schválení jde všechno přepsat.
+# Shrnutí lidskou řečí: nadpis (zjištění měsíce), 3–5 krátkých vět a osm oblastí (ceny, výplaty, tankování, elektřina,
+# nákupy, práce, bydlení, ekonomika). Na stránce Novinky je z oblastí a z ostatních nových ukazatelů jeden seznam:
+# „Lepší než loni“, „Horší než loni“, „Skoro beze změny“. Řádek seznamu je pole radek:
+#   veta (lidskou řečí), cislo („o 12 %“) a slovy („méně než loni“). Zařazení do skupiny řídí pole ton a vždy popisuje
+# změnu proti loňsku, ne srovnání s EU. Skládá se z nejnovějších dat každého ukazatele, i když už dřív vyšla.
+# Věty jsou šablony, v návrhu ke schválení jde všechno přepsat.
 
 SLOVY = {1: 'jeden', 2: 'dva', 3: 'tři', 4: 'čtyři', 5: 'pět', 6: 'šest', 7: 'sedm', 8: 'osm', 9: 'devět', 10: 'deset',
          11: 'jedenáct', 12: 'dvanáct', 13: 'třináct', 14: 'čtrnáct', 15: 'patnáct', 16: 'šestnáct', 17: 'sedmnáct',
@@ -732,33 +807,10 @@ def procent_slovne(v: float) -> str:
     return cislo(v, 0) if abs(v) >= 1.5 else cislo(v, 1)
 
 
-def cnb_vztah(cz: float) -> str:
-    if cz < 0:
-        return 'ceny dokonce klesají'
-    if cz < 1.5:
-        return 'pod cílem ČNB'
-    if cz <= 2.5:
-        return 'blízko cíle ČNB'
-    return f'nad cílem ČNB, který je 2 %'
-
-
-def kolikrat(cz: float, eu: float) -> str:
-    """„skoro dvakrát rychleji“, „pomaleji“… pro srovnání růstu s průměrem EU"""
-    if eu > 0 and cz > 0:
-        r = cz / eu
-        if r >= 2.3: return 'víc než dvakrát rychleji'
-        if r >= 1.95: return 'zhruba dvakrát rychleji'
-        if r >= 1.75: return 'skoro dvakrát rychleji'
-        if r >= 1.25: return 'výrazně rychleji'
-        if r > 1.05: return 'o něco rychleji'
-        if r >= 0.95: return 'zhruba stejně rychle'
-        return 'pomaleji'
-    return 'rychleji' if cz > eu else 'pomaleji'
-
-
 def bod_ceny(s: dict) -> dict:
     cz, cz_p, t = s['cz'], s['cz_p'], s['obdobi']
     r, m = int(t[:4]), int(t[5:])
+    loni = s['rada'].get(f'{r - 1}-{m:02d}', cz)
     letos = r == DNES.year
     kdy_loni = f'loni {V_MESICI[m - 1]}' if letos else f'{V_MESICI[m - 1]} {r - 1}'
     kdy_ted = f'letos {V_MESICI[m - 1]}' if letos else f'{V_MESICI[m - 1]} {r}'
@@ -785,79 +837,74 @@ def bod_ceny(s: dict) -> dict:
         srovnani = {'popis': f'Inflace podle evropské metodiky (HICP), {mesic_text(ho)}', 'jednotka': '%', 'desetinna': 1,
                     'pruhy': [['Česko', round(hc, 1), 'cz'], ['Průměr EU', round(he, 1), 'eu']]}
     if cz < 0:
-        ton, stav = 'neutralni', 'Ceny klesají'
+        stav, klauze, radek_veta = 'Ceny klesají', ('ceny', 'klesají'), 'Ceny dokonce klesají'
     elif cz < 1.5:
-        ton, stav = 'dobre', 'Pod cílem ČNB'
+        stav, klauze, radek_veta = 'Pod cílem ČNB', ('ceny', 'skoro nerostou'), 'Ceny skoro nerostou'
     elif cz <= 2.5:
-        ton, stav = 'dobre', 'Blízko cíle ČNB'
+        stav, klauze, radek_veta = 'Blízko cíle ČNB', ('ceny', 'rostou jen mírně'), 'Ceny rostou pomalu, blízko cíle ČNB'
     elif cz <= 3.5:
-        ton, stav = 'neutralni', 'Mírně nad cílem ČNB'
+        stav, klauze, radek_veta = 'Mírně nad cílem ČNB', ('ceny', 'rostou rychleji, než chce ČNB'), 'Ceny rostou rychleji, než chce ČNB'
     else:
-        ton, stav = 'spatne', 'Rychlé zdražování'
-    if cz <= 2.5:
-        klauze = ('ceny', 'rostou jen mírně')
-    elif cz <= 3.5:
-        klauze = ('ceny', 'rostou rychleji, než chce ČNB')
-    else:
-        klauze = ('ceny', f'rostou o {cislo(cz)} % ročně')
+        stav, klauze, radek_veta = 'Rychlé zdražování', ('ceny', f'rostou o {cislo(cz)} % ročně'), 'Ceny rostou rychle, vysoko nad cílem ČNB'
+    # skupina podle loňska: zdražuje teď výrazně rychleji, nebo pomaleji než před rokem?
+    ton = 'spatne' if cz > 3.5 or cz - loni >= 1 else 'dobre' if cz - loni <= -1 else 'neutralni'
     return {
         'id': 'ceny', 'tema': 'Ceny', 'ikona': 'cenovka', 'ton': ton, 'stav': stav,
         'cislo': f'{cislo(cz)} %', 'popisCisla': 'za rok', 'veta': veta, 'text': text, 'srovnani': srovnani,
+        'radek': radek(radek_veta, f'o {cislo(abs(cz))} %', 'víc než loni' if cz >= 0 else 'méně než loni'),
+        'obdobi': mesic_text(t),
         'zdroj': 'ČSÚ, Eurostat' if srovnani else 'ČSÚ', 'url': csu_url('CEN0101H'), 'novinka': 'inflace',
-        '_odstavec': (f'Ceny v obchodech a službách jsou o {cislo(cz)} % vyšší než před rokem, {cnb_vztah(cz)}.'
-                      + (' Zdražování proti minulému měsíci mírně zpomalilo.' if round(cz, 1) < round(cz_p, 1)
-                         else ' Zdražování proti minulému měsíci zrychlilo.' if round(cz, 1) > round(cz_p, 1) else '')),
-        '_eu': (('lepe' if s['hicp_cz'] < s['hicp_eu'] - 0.2 else 'hure' if s['hicp_cz'] > s['hicp_eu'] + 0.2 else None), 'inflací') if 'hicp_cz' in s else (None, ''),
-        '_klauze': klauze, '_kratce': f'Ceny rostou o {cislo(cz)} % za rok, {cnb_vztah(cz)}.',
+        '_klauze': klauze, '_perex': f'Ceny rostou o {cislo(cz)} % za rok.' if ton == 'spatne' else 'Ceny rostou pomaleji než loni.' if ton == 'dobre' else '',
         '_vyraznost': abs(cz - 2) * 1.2 + (0.5 if abs(cz - cz_p) >= 0.5 else 0),
     }
 
 
 def bod_vyplaty(s: dict, inflace_s: dict | None) -> dict | None:
-    nom, q = s['nom'], s['obdobi']
-    if nom is None or not inflace_s:
-        return None
-    r, c = int(q[:4]), int(q[-1])
-    mesice = [f'{r}-{m:02d}' for m in range(3 * c - 2, 3 * c + 1)]
-    rada = inflace_s['rada']
-    if not all(m in rada for m in mesice):
-        return None
-    ceny = sum(rada[m] for m in mesice) / 3  # průměr meziroční inflace za čtvrtletí, jako ji ČSÚ používá u reálné mzdy
-    real = ((1 + nom / 100) / (1 + ceny / 100) - 1) * 100
+    n = s.get('novejsi')  # čerstvější čtvrtletí z rychlé informace ČSÚ (má i oficiální reálnou mzdu)
+    if n:
+        q, nom, ceny, real, prumer, rozdil = n['obdobi'], n['nom'], n['ceny'], n['real'], n['prumer'], n['rozdil']
+    else:
+        q, nom, prumer, rozdil = s['obdobi'], s['nom'], s['prumer'], s.get('rozdil')
+        if nom is None or not inflace_s:
+            return None
+        r, c = int(q[:4]), int(q[-1])
+        mesice = [f'{r}-{m:02d}' for m in range(3 * c - 2, 3 * c + 1)]
+        if not all(m in inflace_s['rada'] for m in mesice):
+            return None
+        ceny = sum(inflace_s['rada'][m] for m in mesice) / 3  # průměr meziroční inflace za čtvrtletí, jako ho ČSÚ používá u reálné mzdy
+        real = ((1 + nom / 100) / (1 + ceny / 100) - 1) * 100
     x = procent_slovne(abs(real))
     if real > 0.5:
         veta = f'Výplaty rostou rychleji než ceny. Za průměrnou mzdu si lidé koupí zhruba o {x} % víc než před rokem.'
-        kratce = f'Výplaty rostou rychleji než ceny, za průměrnou mzdu si lidé koupí zhruba o {x} % víc než před rokem.'
         ton, stav, klauze = 'dobre', 'Reálně víc peněz', ('výplaty', 'rostou rychleji než ceny')
+        perex, r_veta = 'Průměrná výplata roste rychleji než ceny, takže si za ni lidé koupí víc než loni.', 'Výplaty rostou rychleji než ceny'
     elif real < -0.5:
         veta = f'Výplaty nestačí zdražování. Za průměrnou mzdu si lidé koupí zhruba o {x} % méně než před rokem.'
-        kratce = f'Výplaty nestačí zdražování, za průměrnou mzdu si lidé koupí zhruba o {x} % méně než před rokem.'
         ton, stav, klauze = 'spatne', 'Reálně méně peněz', ('výplaty', 'nestačí zdražování')
+        perex, r_veta = 'Průměrná výplata nestačí zdražování, lidé si za ni koupí méně než loni.', 'Výplaty nestačí zdražování'
     else:
         veta = 'Výplaty rostou zhruba stejně rychle jako ceny. Za průměrnou mzdu si lidé koupí podobně jako před rokem.'
-        kratce = 'Výplaty rostou zhruba stejně rychle jako ceny.'
         ton, stav, klauze = 'neutralni', 'Drží krok s cenami', ('výplaty', 'drží krok s cenami')
-    text = f'{ctvrtleti_text(q).capitalize()} byla průměrná hrubá měsíční mzda {kc(s["prumer"])} Kč'
-    if s.get('rozdil'):
-        text += f', o {kc(s["rozdil"])} Kč víc než o rok dřív ({se_znamenkem(nom)} %)'
-    text += (f'. Ceny za stejnou dobu stouply zhruba o {cislo(ceny)} %, reálně tak mzda vzrostla asi o {cislo(real)} %. '
+        perex, r_veta = '', 'Výplaty drží krok s cenami'
+    text = f'{ctvrtleti_text(q).capitalize()} byla průměrná hrubá měsíční mzda {kc(prumer)} Kč'
+    if rozdil:
+        text += f', o {kc(abs(rozdil))} Kč {"víc" if rozdil > 0 else "méně"} než o rok dřív ({se_znamenkem(nom)} %)'
+    text += (f'. Ceny za stejnou dobu stouply o {cislo(ceny)} %, reálně tak mzda {"vzrostla" if real >= 0 else "klesla"} o {cislo(abs(real))} %. '
              'Většina lidí bere méně, než je průměr, protože ho zvedají vysoké výdělky.')
     bod = {
         'id': 'vyplaty', 'tema': 'Výplaty', 'ikona': 'penezenka', 'ton': ton, 'stav': stav,
         'cislo': f'{se_znamenkem(real)} %', 'popisCisla': 'reálně za rok', 'veta': veta, 'text': text,
+        'radek': radek_zmena(r_veta, real), 'obdobi': ctvrtleti_text(q, '1'),
         'srovnani': {'popis': f'Meziroční růst průměrné mzdy a cen, {ctvrtleti_text(q, "1")}', 'jednotka': '%', 'desetinna': 1,
                      'pruhy': [['Mzda', round(nom, 1), 'cz'], ['Ceny', round(ceny, 1), 'jine']]},
-        'zdroj': 'ČSÚ', 'url': csu_url('MZDQ1'), 'novinka': 'mzdy',
-        '_odstavec': (f'Výplaty přitom rostou rychleji: průměrná mzda je reálně, tedy po odečtení zdražení, o {cislo(real)} % vyšší než o rok dřív, takže si za ni lidé koupí víc.' if real > 0.5
-                      else f'Výplaty ale nestačí: průměrná mzda je reálně, tedy po odečtení zdražení, o {cislo(-real)} % nižší než o rok dřív, takže si za ni lidé koupí méně.' if real < -0.5
-                      else 'Výplaty rostou zhruba stejně rychle jako ceny, takže si za průměrnou mzdu lidé koupí podobně jako před rokem.'),
-        '_eu': (None, ''),
-        '_klauze': klauze, '_kratce': kratce, '_vyraznost': abs(real) / 2.5,
+        'zdroj': 'ČSÚ', 'url': n['url'] if n else csu_url('MZDQ1'), 'novinka': None if n else 'mzdy',
+        '_klauze': klauze, '_perex': perex, '_vyraznost': abs(real) / 2.5,
     }
-    # otevřená data o mzdách vycházejí později než tisková zpráva ČSÚ (začátkem března, června, září a prosince)
+    # rychlá informace vychází začátkem března, června, září a prosince; když se ji nepovedlo přečíst, upozorni
+    r, c = int(q[:4]), int(q[-1])
     if (DNES.year - r) * 12 + DNES.month - 3 * c > 5:
-        bod['zkontroluj'] = ('Datová sada MZDQ1 končí ' + ctvrtleti_text(q, '1') + '. ČSÚ mohl novější čtvrtletí zveřejnit '
-                             'zatím jen v tiskové zprávě: https://csu.gov.cz/statistika/zamestnanci-a-mzdy')
+        bod['zkontroluj'] = (f'Mzdy jsou za {ctvrtleti_text(q, "1")}, novější čtvrtletí se z ČSÚ nepovedlo přečíst. '
+                             'Zkontroluj https://csu.gov.cz/statistika/zamestnanci-a-mzdy')
     return bod
 
 
@@ -873,49 +920,39 @@ def bod_tankovani(s: dict) -> dict | None:
     if s.get('benzin') and s.get('benzin_rok'):
         pb = (s['benzin'] / s['benzin_rok'] - 1) * 100
         text += f' Benzín Natural 95 stál {cislo(s["benzin"], 2)} Kč, před rokem {cislo(s["benzin_rok"], 2)} Kč ({se_znamenkem(pb, 0)} %).'
-    if p >= 15:
-        ton, stav = 'spatne', 'Výrazně dráž'
-    elif p >= 5:
-        ton, stav = 'spatne', 'Dráž než loni'
-    elif p <= -15:
-        ton, stav = 'dobre', 'Výrazně levněji'
-    elif p <= -5:
-        ton, stav = 'dobre', 'Levněji než loni'
-    else:
-        ton, stav = 'neutralni', 'Skoro jako loni'
     if p >= 5:
+        ton, stav = 'spatne', 'Výrazně dráž' if p >= 15 else 'Dráž než loni'
         klauze = ('nafta', f'je o {cislo(p, 0)} % dražší než loni')
+        perex = f'Tankování je{" výrazně" if p >= 15 else ""} dražší, plná nádrž nafty vyjde o {kc(rozdil)} Kč víc.'
+        r_veta = f'Plná nádrž nafty stojí o {kc(rozdil)} Kč víc'
     elif p <= -5:
+        ton, stav = 'dobre', 'Výrazně levněji' if p <= -15 else 'Levněji než loni'
         klauze = ('nafta', f'je o {cislo(-p, 0)} % levnější než loni')
+        perex = f'Tankování je{" výrazně" if p <= -15 else ""} levnější, plná nádrž nafty vyjde o {kc(-rozdil)} Kč méně.'
+        r_veta = f'Plná nádrž nafty stojí o {kc(-rozdil)} Kč méně'
     else:
-        klauze = ('nafta', 'stojí skoro jako loni')
+        ton, stav, klauze, perex, r_veta = 'neutralni', 'Skoro jako loni', ('nafta', 'stojí skoro jako loni'), '', 'Nafta stojí skoro jako loni'
     return {
         'id': 'tankovani', 'tema': 'Tankování', 'ikona': 'pumpa', 'ton': ton, 'stav': stav,
         'cislo': f'{se_znamenkem(p, 0)} %', 'popisCisla': 'nafta za rok', 'veta': veta, 'text': text,
+        'radek': radek_zmena(r_veta, p, 0), 'obdobi': f'{int(tyden)}. týden {rok}',
         'srovnani': {'popis': f'Průměrná cena litru nafty, {int(tyden)}. týden', 'jednotka': 'Kč/l', 'desetinna': 2,
                      'pruhy': [[str(int(rok) - 1), round(loni, 2), 'jine'], [rok, round(nafta, 2), 'cz']]},
         'zdroj': 'ČSÚ', 'url': csu_url('CENPHMT'), 'novinka': 'pohonne-hmoty',
-        '_odstavec': (f'Nejvíc je znát tankování: litr nafty je o {cislo(p, 0)} % dražší než loni a plná nádrž vyjde o {kc(rozdil)} Kč víc.' if p >= 15
-                      else f'Tankování podražilo: litr nafty je o {cislo(p, 0)} % dražší než loni.' if p >= 5
-                      else f'Tankování naopak zlevnilo: litr nafty je o {cislo(-p, 0)} % levnější než loni a plná nádrž vyjde o {kc(-rozdil)} Kč méně.' if p <= -5
-                      else 'Nafta stojí skoro stejně jako loni.'),
-        '_eu': (None, ''),
-        '_klauze': klauze,
-        '_kratce': f'Plná nádrž nafty vyjde o {kc(abs(rozdil))} Kč {"dráž" if rozdil > 0 else "levněji"} než před rokem.',
-        '_vyraznost': abs(p) / 8,
+        '_klauze': klauze, '_drazsi': ('nafta', p), '_perex': perex, '_vyraznost': abs(p) / 8,
     }
 
 
 def bod_prace(s: dict) -> dict:
-    cz, eu, t, poradi = s['cz'], s['eu'], s['obdobi'], s['poradi']
+    cz, eu, t, poradi, loni = s['cz'], s['eu'], s['obdobi'], s['poradi'], s.get('cz_rok')
     n = max(1, round(cz))
     ne = max(1, round(eu))
     veta = (f'Ze 100 lidí, kteří chtějí pracovat, {"jsou" if 2 <= n <= 4 else "je"} bez práce zhruba {SLOVY.get(n, str(n))}. '
             f'V průměru EU je to {SLOVY.get(ne, str(ne))}.')
     text = f'Nezaměstnanost byla {mesic_text(t, True)} {cislo(cz)} %'
-    text += f', před rokem {cislo(s["cz_rok"])} %.' if s.get('cz_rok') is not None else '.'
+    text += f', před rokem {cislo(loni)} %.' if loni is not None else '.'
     if poradi == 1:
-        text += ' Je to nejnižší nezaměstnanost ze všech zemí EU.'
+        text += ' Je to nejnižší nezaměstnanost ' + ('ze všech 27 zemí EU.' if s['n'] == 27 else f'z {s["n"]} zemí EU, které už data zveřejnily (chybí {s["chybi"]}).')
     elif poradi <= 5:
         text += f' Nižší {sloveso(poradi - 1, "má", "mají", "má")} jen {zemi(poradi - 1)} EU.'
     text += f' Průměr EU je {cislo(eu)} %'
@@ -926,25 +963,24 @@ def bod_prace(s: dict) -> dict:
     if s.get('nejvyssi'):
         pruhy.append([s['nejvyssi'][0], round(s['nejvyssi'][1], 1), 'jine'])
     if poradi == 1:
-        ton, stav, klauze = 'dobre', 'Nejnižší v EU', ('nezaměstnanost', 'je nejnižší v EU')
-        kratce = f'Nezaměstnanost je {cislo(cz)} %, nejnižší v celé EU.'
+        stav, klauze, r_veta = 'Nejnižší v EU', ('nezaměstnanost', 'je nejnižší v EU'), 'Nezaměstnanost je nejnižší v EU'
     elif cz < eu:
-        ton, stav, klauze = 'dobre', 'Pod průměrem EU', ('práce', 'je dost')
-        kratce = f'Nezaměstnanost je {cislo(cz)} %, pod průměrem EU ({cislo(eu)} %).'
+        stav, klauze, r_veta = 'Pod průměrem EU', ('práce', 'je dost'), 'Nezaměstnanost je nižší než v EU'
     else:
-        ton, stav, klauze = 'spatne', 'Nad průměrem EU', ('nezaměstnanost', 'je nad průměrem EU')
-        kratce = f'Nezaměstnanost je {cislo(cz)} %, nad průměrem EU ({cislo(eu)} %).'
+        stav, klauze, r_veta = 'Nad průměrem EU', ('nezaměstnanost', 'je nad průměrem EU'), 'Nezaměstnanost je vyšší než v EU'
+    zmena = round(cz - loni, 1) if loni is not None else 0
+    ton = 'dobre' if zmena <= -0.2 else 'spatne' if zmena >= 0.2 else 'neutralni'
+    if ton == 'spatne':
+        klauze, r_veta = ('nezaměstnanost', 'roste'), 'Nezaměstnanost je vyšší než loni'
     return {
         'id': 'prace', 'tema': 'Práce', 'ikona': 'kufrik', 'ton': ton, 'stav': stav,
         'cislo': f'{cislo(cz)} %', 'popisCisla': 'nezaměstnanost', 'veta': veta, 'text': text,
+        'radek': radek(r_veta, f'{cislo(cz)} %', f'loni {cislo(loni)} %' if loni is not None else ''), 'obdobi': mesic_text(t),
         'srovnani': {'popis': f'Nezaměstnanost, {mesic_text(t)}', 'jednotka': '%', 'desetinna': 1, 'pruhy': pruhy},
         'zdroj': 'Eurostat', 'url': 'https://ec.europa.eu/eurostat/databrowser/view/une_rt_m/default/table', 'novinka': 'nezamestnanost',
-        '_odstavec': (f'Práce je dost: nezaměstnanost {cislo(cz)} % je nejnižší v celé EU.' if poradi == 1
-                      else f'Práce je dost: nezaměstnanost {cislo(cz)} % je pod průměrem EU ({cislo(eu)} %).' if cz < eu
-                      else f'Nezaměstnanost {cislo(cz)} % je nad průměrem EU ({cislo(eu)} %).'),
-        '_eu': ('lepe' if cz < eu - 0.3 else 'hure' if cz > eu + 0.3 else None, 'nezaměstnaností'),
-        '_klauze': klauze, '_kratce': kratce,
-        '_vyraznost': 0.8 + (0.4 if poradi == 1 else 0) + (abs(cz - s['cz_rok']) if s.get('cz_rok') is not None else 0),
+        '_klauze': klauze,
+        '_perex': 'Nezaměstnanost je vyšší než loni.' if ton == 'spatne' else 'Práci má skoro každý, kdo chce pracovat.' if cz < 5 else '',
+        '_vyraznost': 0.8 + (0.4 if poradi == 1 else 0) + abs(zmena),
     }
 
 
@@ -952,7 +988,7 @@ def bod_bydleni(s: dict) -> dict:
     cz, eu, t, vyssi = s['cz'], s['eu'], s['obdobi'], s['vyssi']
     nove = 5 * (1 + cz / 100)
     veta = f'Byt, který před rokem stál 5 milionů korun, by teď stál zhruba {cislo(nove, 2)} milionu.'
-    text = f'Byty a domy zdražily {ctvrtleti_text(t)} v Česku o {cislo(cz)} % za rok, v průměru EU o {cislo(eu)} %.'
+    text = f'Byty a domy {"zdražily" if cz >= 0 else "zlevnily"} {ctvrtleti_text(t)} v Česku o {cislo(abs(cz))} % za rok, v průměru EU o {cislo(eu)} %.'
     if vyssi == 0:
         text += ' Rychleji než v Česku nezdražuje bydlení v žádné zemi EU.'
     else:
@@ -961,33 +997,34 @@ def bod_bydleni(s: dict) -> dict:
     pruhy = [['Česko', round(cz, 1), 'cz'], ['Průměr EU', round(eu, 1), 'eu']]
     if s.get('nejvyssi') and vyssi > 0:
         pruhy.append([s['nejvyssi'][0], round(s['nejvyssi'][1], 1), 'jine'])
-    if cz > eu + 1:
-        ton, stav, klauze = 'spatne', 'Rychleji než v EU', ('byty', 'zdražují rychleji než v EU')
-        text += ' Pro ty, kdo bydlení teprve shánějí, je to horší zpráva.'
-    elif cz < eu - 1:
-        ton, stav, klauze = 'dobre', 'Pomaleji než v EU', ('byty', 'zdražují pomaleji než v EU')
+    if cz >= 2:
+        ton, slovo = 'spatne', 'rychleji než' if cz > eu + 1 else 'pomaleji než' if cz < eu - 1 else 'podobně jako'
+        stav, klauze = f'{slovo.capitalize()} v EU', ('byty', f'zdražují {slovo} v EU')
+        r_veta, perex = f'Byty a domy zdražují {slovo} v EU', 'Rychle zdražují byty.' if cz >= 5 else 'Zdražují byty.'
+    elif cz <= -2:
+        ton, stav, klauze = 'dobre', 'Levnější než loni', ('byty', 'zlevňují')
+        r_veta, perex = 'Byty a domy zlevňují', 'Zlevňují i byty.'
     else:
-        ton, stav, klauze = 'neutralni', 'Podobně jako v EU', ('byty', 'zdražují podobně jako v EU')
+        ton, stav, klauze = 'neutralni', 'Skoro jako loni', ('byty', 'stojí skoro jako loni')
+        r_veta, perex = 'Byty a domy stojí skoro jako loni', ''
     return {
         'id': 'bydleni', 'tema': 'Bydlení', 'ikona': 'dum', 'ton': ton, 'stav': stav,
         'cislo': f'{se_znamenkem(cz)} %', 'popisCisla': 'ceny za rok', 'veta': veta, 'text': text,
+        'radek': radek_zmena(r_veta, cz), 'obdobi': ctvrtleti_text(t, '1'),
         'srovnani': {'popis': f'Meziroční změna cen bytů a domů, {ctvrtleti_text(t, "1")}', 'jednotka': '%', 'desetinna': 1, 'pruhy': pruhy},
         'zdroj': 'Eurostat', 'url': 'https://ec.europa.eu/eurostat/databrowser/view/prc_hpi_q/default/table', 'novinka': 'bydleni-eu',
-        '_odstavec': f'Byty a domy zdražují o {cislo(cz)} % za rok, {kolikrat(cz, eu)} než v průměru EU ({cislo(eu)} %).',
-        '_eu': ('lepe' if cz < eu - 1 else 'hure' if cz > eu + 1 else None, 'cenami bydlení'),
-        '_klauze': klauze, '_kratce': f'Byty a domy zdražují o {cislo(cz)} % za rok, v průměru EU o {cislo(eu)} %.',
-        '_vyraznost': abs(cz - eu) / 4,
+        '_klauze': klauze, '_drazsi': ('byty', cz), '_perex': perex, '_vyraznost': abs(cz) / 6,
     }
 
 
 def bod_ekonomika(s: dict, bohatstvi: dict | None, svet: dict | None) -> dict:
     cz, cz_p, eu, t = s['cz'], s['cz_p'], s['eu'], s['obdobi']
     if abs(cz - eu) <= 0.3:
-        srov = f'zhruba stejně jako průměr EU ({cislo(eu)} %)'
+        srov, kratce = f'zhruba stejně jako průměr EU ({cislo(eu)} %)', 'podobně jako v EU'
     elif cz > eu:
-        srov = f'rychleji než průměr EU ({cislo(eu)} %)'
+        srov, kratce = f'rychleji než průměr EU ({cislo(eu)} %)', 'rychleji než v EU'
     else:
-        srov = f'pomaleji než průměr EU ({cislo(eu)} %)'
+        srov, kratce = f'pomaleji než průměr EU ({cislo(eu)} %)', 'pomaleji než v EU'
     veta = (f'Česká ekonomika roste o {cislo(cz)} % za rok, {srov}.' if cz >= 0
             else f'Česká ekonomika je o {cislo(-cz)} % menší než před rokem. Průměr EU je {cislo(eu)} %.')
     text = (f'{ctvrtleti_text(t).capitalize()} byla česká ekonomika reálně o {cislo(abs(cz))} % {"větší" if cz >= 0 else "menší"} než před rokem, '
@@ -1003,22 +1040,17 @@ def bod_ekonomika(s: dict, bohatstvi: dict | None, svet: dict | None) -> dict:
         ton, stav, klauze = 'neutralni', 'Zpomaluje', ('ekonomika', 'zpomaluje')
     elif cz > eu + 0.3:
         ton, stav, klauze = 'dobre', 'Rychleji než EU', ('ekonomika', 'roste rychleji než v EU')
-    elif abs(cz - eu) <= 0.3:
-        ton, stav, klauze = 'neutralni', 'Roste jako EU', ('ekonomika', 'roste stejně jako v EU')
     else:
-        ton, stav, klauze = 'neutralni', 'Pomaleji než EU', ('ekonomika', 'roste pomaleji než v EU')
-    zdroj = 'Eurostat' + (', Světová banka' if bohatstvi or svet else '')
+        ton, stav, klauze = 'neutralni', 'Roste jako EU' if abs(cz - eu) <= 0.3 else 'Pomaleji než EU', ('ekonomika', f'roste {kratce}')
     return {
         'id': 'ekonomika', 'tema': 'Ekonomika', 'ikona': 'trend', 'ton': ton, 'stav': stav,
         'cislo': f'{se_znamenkem(cz)} %', 'popisCisla': 'HDP za rok', 'veta': veta, 'text': text,
+        'radek': radek_zmena('Ekonomika je menší než loni' if cz < 0 else f'Ekonomika roste {kratce}', cz), 'obdobi': ctvrtleti_text(t, '1'),
         'srovnani': {'popis': f'Meziroční reálný růst HDP, {ctvrtleti_text(t, "1")}', 'jednotka': '%', 'desetinna': 1,
                      'pruhy': [['Česko', round(cz, 1), 'cz'], ['Průměr EU', round(eu, 1), 'eu']]},
-        'zdroj': zdroj, 'url': 'https://ec.europa.eu/eurostat/databrowser/view/namq_10_gdp/default/table', 'novinka': 'hdp',
-        '_odstavec': (f'Ekonomika je o {cislo(cz)} % větší než před rokem, {srov.split(" (")[0]}.' if cz >= 0 else f'Ekonomika je o {cislo(-cz)} % menší než před rokem.'),
-        '_eu': ('lepe' if cz > eu + 0.3 else 'hure' if cz < eu - 0.3 else None, 'růstem ekonomiky'),
-        '_svet': (f'Ve světě je Česko podle HDP na obyvatele {bohatstvi["misto"]}. {z_ze(bohatstvi["n"])} {bohatstvi["n"]} zemí.' if bohatstvi else ''),
-        '_klauze': klauze,
-        '_kratce': (f'Ekonomika roste o {cislo(cz)} % za rok, {srov.split(" (")[0]}.' if cz >= 0 else f'Ekonomika je o {cislo(-cz)} % menší než před rokem.'),
+        'zdroj': 'Eurostat' + (', Světová banka' if bohatstvi or svet else ''),
+        'url': 'https://ec.europa.eu/eurostat/databrowser/view/namq_10_gdp/default/table', 'novinka': 'hdp',
+        '_klauze': klauze, '_perex': 'Ekonomika je menší než před rokem.' if cz < 0 else 'Ekonomika roste rychleji než v EU.' if ton == 'dobre' else '',
         '_vyraznost': abs(cz - cz_p) * 0.8 + (1.5 if cz < 0 else 0),
     }
 
@@ -1026,6 +1058,7 @@ def bod_ekonomika(s: dict, bohatstvi: dict | None, svet: dict | None) -> dict:
 def bod_energie(s: dict) -> dict:
     cz, eu, t = s['cz'], s['eu'], s['obdobi']
     sto = lambda v: kc(round(v / 100) * 100)
+    pul = 'v první půlce roku' if t.endswith('S1') else 've druhé půlce roku'
     veta = (f'Domácnost, která spotřebuje 3 000 kWh za rok, zaplatí za elektřinu zhruba {sto(3000 * cz)} Kč. '
             f'Při průměrné ceně v EU by to bylo {sto(3000 * eu)} Kč.')
     text = f'Kilowatthodina elektřiny stála domácnosti v {pololeti_text(t)} v průměru {cislo(cz, 2)} Kč včetně daní a poplatků'
@@ -1039,82 +1072,93 @@ def bod_energie(s: dict) -> dict:
     pruhy = [['Česko', round(cz, 2), 'cz'], ['Průměr EU', round(eu, 2), 'eu']]
     if s['drazsi']:
         pruhy.append([s['nejdrazsi'][0], round(s['nejdrazsi'][1], 2), 'jine'])
-    # štítek: výrazná změna za rok má přednost před srovnáním s EU
+    perex = ''
     if zmena is not None and zmena <= -5:
-        ton, stav, klauze = 'dobre', 'Levnější než loni', ('elektřina', f'zlevnila o {cislo(-zmena, 0)} %')
+        ton, stav, klauze = 'dobre', 'Levnější než loni', ('elektřina', f'byla {pul} levnější')
+        r_veta, perex = 'Elektřina byla v pololetí levnější', f'Elektřina byla {pul} levnější než loni.'
     elif zmena is not None and zmena >= 5:
-        ton, stav, klauze = 'spatne', 'Dražší než loni', ('elektřina', f'podražila o {cislo(zmena, 0)} %')
-    elif cz < eu * 0.95:
-        ton, stav, klauze = 'dobre', 'Levnější než EU', ('elektřina', 'je levnější než v EU')
-    elif cz > eu * 1.05:
-        ton, stav, klauze = 'spatne', 'Dražší než EU', ('elektřina', 'je dražší než v EU')
+        ton, stav, klauze = 'spatne', 'Dražší než loni', ('elektřina', f'byla {pul} dražší')
+        r_veta, perex = 'Elektřina byla v pololetí dražší', f'Elektřina byla {pul} dražší než loni.'
     else:
-        ton, stav, klauze = 'neutralni', 'Jako průměr EU', ('elektřina', 'stojí jako průměr EU')
-    vuci_eu = ('zhruba jako průměr EU' if abs(cz / eu - 1) < 0.05
-               else f'{"méně" if cz < eu else "víc"}, než je průměr EU ({cislo(eu, 2)} Kč)')
-    if zmena is not None and abs(zmena) >= 5:
-        odst = (f'Elektřina {"zlevnila" if zmena < 0 else "podražila"}: kilowatthodina stojí domácnosti {cislo(cz, 2)} Kč, '
-                f'o {cislo(abs(zmena), 0)} % {"méně" if zmena < 0 else "víc"} než před rokem, {vuci_eu}.')
-    else:
-        odst = f'Za elektřinu platí domácnosti {cislo(cz, 2)} Kč za kilowatthodinu, {vuci_eu}.'
+        ton = 'neutralni'
+        stav = 'Levnější než EU' if cz < eu * 0.95 else 'Dražší než EU' if cz > eu * 1.05 else 'Jako průměr EU'
+        klauze, r_veta = ('elektřina', 'stojí skoro jako loni'), 'Elektřina stojí skoro jako loni'
     return {
         'id': 'energie', 'tema': 'Elektřina', 'ikona': 'blesk', 'ton': ton, 'stav': stav,
         'cislo': f'{cislo(cz, 2)} Kč', 'popisCisla': 'za kWh', 'veta': veta, 'text': text,
+        'radek': radek_zmena(r_veta, zmena, 0) if zmena is not None else radek(r_veta, f'{cislo(cz, 2)} Kč', 'za kWh'), 'obdobi': pololeti_text(t),
         'srovnani': {'popis': f'Cena elektřiny pro domácnosti s daněmi, {pololeti_text(t)}', 'jednotka': 'Kč/kWh', 'desetinna': 2, 'pruhy': pruhy},
         'zdroj': 'Eurostat', 'url': 'https://ec.europa.eu/eurostat/databrowser/view/nrg_pc_204/default/table', 'novinka': 'elektrina-eu',
-        '_odstavec': odst,
-        '_eu': ('lepe' if cz < eu * 0.95 else 'hure' if cz > eu * 1.05 else None, 'cenou elektřiny'),
-        '_klauze': klauze, '_kratce': f'Elektřina pro domácnosti stojí {cislo(cz, 2)} Kč za kWh, v průměru EU {cislo(eu, 2)} Kč.',
-        '_vyraznost': abs(cz / eu - 1) * 3 + (abs(zmena) / 15 if zmena is not None else 0),
+        '_klauze': klauze, '_drazsi': ('elektřina', zmena or 0), '_perex': perex, '_vyraznost': abs(zmena) / 15 if zmena is not None else 0,
     }
 
 
 def bod_nakupy(s: dict) -> dict:
     z, zp, t = s['z'], s['zp'], s['obdobi']
+    perex = ''
     if z > 0.5:
         veta = f'Lidé v obchodech utrácejí víc než loni: tržby jsou po odečtení zdražení o {cislo(z)} % vyšší.'
         ton, stav, klauze = ('dobre', 'Lidé utrácejí víc', ('lidé', 'víc nakupují')) if z > 1 else ('neutralni', 'O kousek víc než loni', ('lidé', 'nakupují o kousek víc'))
-        odst = f'Lidé také víc nakupují: obchody utržily po odečtení zdražení o {cislo(z)} % víc než loni.'
+        r_veta = 'Lidé v obchodech utrácejí víc' if z > 1 else 'Lidé v obchodech utrácejí o kousek víc'
     elif z < -0.5:
         veta = f'Lidé v obchodech šetří: tržby jsou po odečtení zdražení o {cislo(-z)} % nižší než loni.'
         ton, stav, klauze = ('spatne', 'Lidé šetří', ('lidé', 'v obchodech šetří')) if z < -1 else ('neutralni', 'O kousek méně než loni', ('lidé', 'nakupují o kousek méně'))
-        odst = f'Lidé ale v obchodech šetří: tržby jsou po odečtení zdražení o {cislo(-z)} % nižší než loni.'
+        r_veta, perex = 'Lidé v obchodech šetří' if z < -1 else 'Lidé v obchodech utrácejí o kousek méně', 'Lidé v obchodech šetří.' if z < -1 else ''
     else:
         veta = 'Lidé utrácejí v obchodech zhruba stejně jako loni.'
-        ton, stav, klauze = 'neutralni', 'Jako loni', ('lidé', 'nakupují jako loni')
-        odst = 'V obchodech lidé utrácejí zhruba stejně jako loni.'
+        ton, stav, klauze, r_veta = 'neutralni', 'Jako loni', ('lidé', 'nakupují jako loni'), 'Lidé v obchodech utrácejí jako loni'
     text = (f'Tržby maloobchodu byly {mesic_text(t, True)} po odečtení zdražení o {cislo(abs(z))} % {"vyšší" if z >= 0 else "nižší"} než před rokem, '
             f'{predchozi(s["p"], t)} {se_znamenkem(zp)} %. Vyšší tržby obvykle znamenají, že domácnosti mají víc peněz a nebojí se je utratit. Jde o maloobchod bez prodeje aut.')
     return {
         'id': 'nakupy', 'tema': 'Nákupy', 'ikona': 'kosik', 'ton': ton, 'stav': stav,
         'cislo': f'{se_znamenkem(z)} %', 'popisCisla': 'tržby obchodů', 'veta': veta, 'text': text,
+        'radek': radek_zmena(r_veta, z), 'obdobi': mesic_text(t),
         'zdroj': 'ČSÚ', 'url': csu_url('OBC01'), 'novinka': 'maloobchod',
-        '_odstavec': odst, '_eu': (None, ''),
-        '_klauze': klauze, '_kratce': veta, '_vyraznost': abs(z) / 4,
+        '_klauze': klauze, '_perex': perex, '_vyraznost': abs(z) / 4,
     }
 
 
-def odstavce_souhrnu(body: list[dict]) -> str:
-    """Delší text souhrnu: peněženka, práce a ekonomika, Česko v Evropě a ve světě"""
-    b = {x['id']: x for x in body}
-    vezmi = lambda ids: ' '.join(b[i]['_odstavec'] for i in ids if i in b and b[i].get('_odstavec'))
-    out = [vezmi(['ceny', 'vyplaty', 'tankovani', 'energie']), vezmi(['prace', 'ekonomika', 'nakupy'])]
-    lepe = [x['_eu'][1] for x in body if x.get('_eu') and x['_eu'][0] == 'lepe']
-    hure = [x['_eu'][1] for x in body if x.get('_eu') and x['_eu'][0] == 'hure']
-    spoj = lambda xs: xs[0] if len(xs) == 1 else ', '.join(xs[:-1]) + ' a ' + xs[-1]
-    tretí = ''
-    if lepe and hure:
-        tretí = f'Proti průměru EU je na tom Česko lépe s {spoj(lepe)}, hůř s {spoj(hure)}.'
-    elif lepe:
-        tretí = f'Proti průměru EU je na tom Česko lépe s {spoj(lepe)}.'
-    elif hure:
-        tretí = f'Proti průměru EU je na tom Česko hůř s {spoj(hure)}.'
-    if 'bydleni' in b and b['bydleni']['_eu'][0] == 'hure':
-        tretí += ' ' + b['bydleni']['_odstavec']
-    if 'ekonomika' in b and b['ekonomika'].get('_svet'):
-        tretí += ' ' + b['ekonomika']['_svet']
-    out.append(tretí.strip())
-    return '\n\n'.join(o for o in out if o)
+# Témata s fotkou (public/novinky/foto/, popisky v src/data/novinky-foto.json). Fotka nahoře patří k hlavnímu tématu.
+FOTKY = {'tankovani', 'bydleni', 'vyplaty', 'energie', 'prace', 'nakupy', 'prumysl', 'turiste'}
+
+
+def s_ale(klauze: tuple) -> str:
+    """„nafta je ale o 20 % dražší než loni“, „lidé ale v obchodech šetří“"""
+    kdo, co = klauze
+    prvni, _, zbytek = co.partition(' ')
+    return f'{kdo} {prvni} ale {zbytek}' if prvni in ('je', 'jsou', 'byla') else f'{kdo} ale {co}'
+
+
+def titulek_souhrnu(dobre: list[dict], spatne: list[dict], ostatni: list[dict]) -> str:
+    """Zjištění měsíce: nejdřív nejvýraznější dobrá zpráva, pak „ale“ a nejvýraznější špatné (nejvýš dvě zdražení)."""
+    velke = lambda s: s[:1].upper() + s[1:]
+    drazsi = [b for b in spatne if b.get('_drazsi') and b['_drazsi'][1] >= 5][:2]
+    if len(drazsi) == 2 and spatne[0] in drazsi:
+        moc = ' výrazně' if max(b['_drazsi'][1] for b in drazsi) >= 15 else ''
+        jmena = ' a '.join(b['_drazsi'][0] for b in drazsi)
+        spatna, spatna_ale = f'{jmena} jsou{moc} dražší než loni', f'{jmena} jsou ale{moc} dražší'
+    elif spatne:
+        spatna, spatna_ale = ' '.join(spatne[0]['_klauze']), s_ale(spatne[0]['_klauze'])
+    if dobre and spatne:
+        return velke(f'{" ".join(dobre[0]["_klauze"])}, {spatna_ale}')
+    dve = [' '.join(b['_klauze']) for b in (dobre or spatne)[:2]]
+    if len(dve) < 2:
+        dve += [' '.join(b['_klauze']) for b in ostatni[:2 - len(dve)]]
+    return velke(spatna if spatne and len(drazsi) == 2 else ' a '.join(dve))
+
+
+def perex_souhrnu(dobre: list[dict], spatne: list[dict], ostatni: list[dict]) -> str:
+    """3–5 krátkých vět: nejvýš tři dobré zprávy, pak nejvýš dvě špatné (první s „ale“). Když je jich málo, doplní, co se nezměnilo."""
+    vety = [b['_perex'] for b in dobre if b['_perex']][:3]
+    horsi = [b['_perex'] for b in spatne if b['_perex']][:2 if vety else 4]
+    for i, v in enumerate(horsi):
+        if i == 0 and vety:
+            v = v.replace(' je ', ' je ale ', 1) if ' je ' in v else v.replace(' ', ' ale ', 1)
+        elif i == 1 and v.startswith(('Rychle zdražují byty', 'Zdražují byty')):
+            v = v.replace('zdražují byty', 'zdražují i byty').replace('Zdražují byty', 'Zdražují i byty')
+        vety.append(v)
+    vety += [f'{b["radek"]["veta"]}.' for b in ostatni][:max(0, 3 - len(vety))]
+    return ' '.join(vety)
 
 
 def souhrn(polozky: list[dict]) -> dict | None:
@@ -1122,7 +1166,7 @@ def souhrn(polozky: list[dict]) -> dict | None:
     s = {p['id']: p['_s'] for p in polozky if p.get('_s')}
     body = []
     for f, args in ((bod_ceny, ('inflace',)), (bod_vyplaty, ('mzdy', 'inflace')), (bod_tankovani, ('pohonne-hmoty',)),
-                    (bod_energie, ('elektrina-eu',)), (bod_prace, ('nezamestnanost',)), (bod_nakupy, ('maloobchod',)),
+                    (bod_energie, ('elektrina-eu',)), (bod_nakupy, ('maloobchod',)), (bod_prace, ('nezamestnanost',)),
                     (bod_bydleni, ('bydleni-eu',)), (bod_ekonomika, ('hdp', 'hdp-na-obyvatele-svet', 'rust-hdp-svet'))):
         if args[0] not in s:
             continue
@@ -1134,41 +1178,47 @@ def souhrn(polozky: list[dict]) -> dict | None:
             print(f'  souhrn {f.__name__}: CHYBA {ex}', file=sys.stderr)
     if len(body) < 3:
         return None
-    podle = sorted(body, key=lambda b: -b['_vyraznost'])
-    prvni = podle[0]
-    # druhá část titulku: nejvýraznější oblast s opačným vyzněním, jinak druhá nejvýraznější
-    opak = {'dobre': 'spatne', 'spatne': 'dobre'}.get(prvni['ton'])
-    druhy = next((b for b in podle[1:] if b['ton'] == opak), podle[1])
-    (p1, z1), (p2, z2) = prvni['_klauze'], druhy['_klauze']
-    titulek = f'{p1.capitalize()} {z1}, {p2} ale {z2}' if druhy['ton'] == opak else f'{p1.capitalize()} {z1} a {p2} {z2}'
-    perex_body = [prvni, druhy] + [b for b in podle if b not in (prvni, druhy)][:1]
-    perex = ' '.join(b['_kratce'] for b in perex_body)
+    # výplaty jsou pro lidi nejdůležitější dobrá i špatná zpráva, mají proto malou výhodu
+    vaha = lambda b: -(b['_vyraznost'] + (1 if b['id'] == 'vyplaty' else 0))
+    podle = sorted(body, key=vaha)
+    dobre, spatne, ostatni = ([b for b in podle if b['ton'] == t] for t in ('dobre', 'spatne', 'neutralni'))
+    # hlavní téma (fotka a hlavní novinka): nejvýraznější oblast z titulku, ke které je fotka
+    v_titulku = sorted((dobre[:1] + spatne[:1]) or podle[:1], key=lambda b: -b['_vyraznost'])
+    tema = next((b for b in v_titulku + podle if b['id'] in FOTKY), None)
     zkontroluj = [f'{b["tema"]}: {b["zkontroluj"]}' for b in body if b.get('zkontroluj')]
-    out = {'titulek': titulek, 'perex': perex, 'text': odstavce_souhrnu(body),
-           'body': [{k: v for k, v in b.items() if not k.startswith('_')} for b in body]}
+    out = {'titulek': titulek_souhrnu(dobre, spatne, ostatni), 'perex': perex_souhrnu(dobre, spatne, ostatni),
+           'foto': tema['id'] if tema else None, '_hlavni': [b['novinka'] for b in v_titulku if b.get('novinka')],
+           'body': [{k: v for k, v in b.items() if not k.startswith('_') and v is not None} for b in body]}
     if zkontroluj:
         out['zkontroluj'] = ' '.join(zkontroluj)
     for b in out['body']:
         b.pop('zkontroluj', None)
-        if not b.get('srovnani'):
-            b.pop('srovnani', None)
     return out
 
 
+def na_radek(v) -> str:
+    """JSON je platný YAML, složitější pole tak zůstanou na jednom řádku"""
+    return json.dumps(v, ensure_ascii=False, separators=(', ', ': '))
+
+
 def souhrn_yaml(sh: dict) -> list[str]:
-    radky = ['# souhrn měsíce lidskou řečí: titulek a perex jsou na úvodní stránce, celý souhrn nahoře na stránce Novinky',
+    radky = ['# souhrn měsíce lidskou řečí: titulek a perex jsou na úvodní stránce i nahoře na stránce Novinky,',
+             '# foto = téma fotky nahoře, body = řádky seznamu (radek) a text po rozkliknutí',
              'souhrn:']
-    for k in ('titulek', 'perex', 'text', 'zkontroluj'):
+    for k in ('titulek', 'perex', 'foto', 'zkontroluj'):
         if sh.get(k):
             radky.append(f'  {k}: {yaml_text(sh[k])}')
     radky.append('  body:')
     for b in sh['body']:
         radky.append(f'    - id: "{b["id"]}"')
-        for k in ('tema', 'ikona', 'ton', 'stav', 'cislo', 'popisCisla', 'veta', 'text', 'zdroj', 'url', 'novinka'):
+        for k in ('tema', 'ikona', 'ton'):
+            radky.append(f'      {k}: {yaml_text(b[k])}')
+        radky.append(f'      radek: {na_radek(b["radek"])}')
+        for k in ('stav', 'cislo', 'popisCisla', 'veta', 'text', 'obdobi', 'zdroj', 'url', 'novinka'):
             if b.get(k):
                 radky.append(f'      {k}: {yaml_text(b[k])}')
         if b.get('srovnani'):
-            radky.append(f'      srovnani: {json.dumps(b["srovnani"], ensure_ascii=False, separators=(", ", ": "))}')
+            radky.append(f'      srovnani: {na_radek(b["srovnani"])}')
     return radky
 
 
@@ -1178,7 +1228,7 @@ def souhrn_do_souboru(soubor: Path, sh: dict) -> None:
     # starý souhrn pryč (od komentáře nad ním po další klíč nejvyšší úrovně)
     out, preskoc = [], False
     for r in radky:
-        if r.startswith('# souhrn měsíce') or r == 'souhrn:':
+        if r.startswith(('# souhrn měsíce', '# foto = téma')) or r == 'souhrn:':
             preskoc = True
             continue
         if preskoc and (r.startswith('  ') or r.strip() == ''):
@@ -1258,26 +1308,26 @@ def main() -> None:
     SLOZKA.mkdir(parents=True, exist_ok=True)
     polozky = stahni_vse()
     hotovo = uz_vyslo()
-    nove = [p for p in polozky if (p['id'], p['obdobi']) not in hotovo]
+    nove = [p for p in polozky if (p['id'], p['obdobi']) not in hotovo and p['id'] not in VYNECHAT]
     if not nove:
         print('Žádná nová data od minulého vydání.')
         return
     nove.sort(key=lambda p: -p['skore'])
     for p in nove:
         print(f'    {p["skore"]:5.2f}  {p["id"]}')
-    # Hlavní novinka: nejzajímavější položka, ale jiný ukazatel než hlavní novinka minulého vydání
+    # souhrn měsíce ze všech nejnovějších čísel, nejen z těch, která přibyla od minula
+    sh = souhrn(polozky)
+    # Hlavní novinka = téma z titulku. Když k němu tentokrát nejsou nová data, nejzajímavější položka, která nebyla hlavní minule.
     minula = minula_hlavni()
-    hlavni = next((p for p in nove if p['id'] != minula), nove[0])
+    hlavni = next((p for i in (sh or {}).get('_hlavni', []) for p in nove if p['id'] == i), None) or next((p for p in nove if p['id'] != minula), nove[0])
     nove.remove(hlavni)
     nove.insert(0, hlavni)
     druhe = VYDANI != MESICNI
     poradi = 1 + sum(1 for f in SLOZKA.glob(f'{MESICNI}*.md') if f.stem != VYDANI)
     titul = f'{MESIC[DNES.month - 1]} {DNES.year}' + (f', {poradi}. vydání' if druhe else '')
     radky = ['---', f'titul: "Novinky z dat: {titul}"', f'datum: {DNES.isoformat()}',
-             f'# hlavní novinka vydání (velká karta nahoře na stránce novinek); jde přepsat na id jiné položky',
+             '# hlavní novinka vydání = téma z titulku; jde přepsat na id jiné položky',
              f'hlavni: "{nove[0]["id"]}"']
-    # souhrn měsíce ze všech nejnovějších čísel, nejen z těch, která přibyla od minula
-    sh = souhrn(polozky)
     if sh:
         radky += souhrn_yaml(sh)
     radky.append('polozky:')
@@ -1285,12 +1335,14 @@ def main() -> None:
         radky.append(f'  - id: "{p["id"]}"')
         radky.append(f'    obdobi: "{p["obdobi"]}"')
         p.setdefault('oblast', 'cesko')
+        if p.get('radek'):
+            radky.append(f'    ton: "{p.get("ton", "neutralni")}"')
+            radky.append(f'    radek: {na_radek(p["radek"])}')
         for k in ('nadpis', 'cislo', 'popisCisla', 'stitek', 'zmena', 'smer', 'ikona', 'oblast', 'text', 'zdroj', 'sada', 'url', 'zkontroluj'):
             if p.get(k):
                 radky.append(f'    {k}: {yaml_text(p[k])}')
         if p.get('graf'):
-            # JSON je platný YAML, graf tak zůstane na jednom řádku
-            radky.append(f'    graf: {json.dumps(p["graf"], ensure_ascii=False, separators=(", ", ": "))}')
+            radky.append(f'    graf: {na_radek(p["graf"])}')
     radky += ['---', '', 'Co nového ukázala data, která zveřejnil Český statistický úřad, Eurostat a Světová banka.', '']
     (SLOZKA / f'{VYDANI}.md').write_text('\n'.join(radky), encoding='utf-8')
     print(f'Uloženo src/content/novinky/{VYDANI}.md ({len(nove)} položek, hlavní: {nove[0]["id"]})')
@@ -1316,18 +1368,23 @@ def main() -> None:
              'Automaticky připravený návrh. Projdi čísla, případně uprav text v souboru '
              f'`src/content/novinky/{VYDANI}.md` (záložka Files changed → tři tečky → Edit file) a klikni **Merge**. Pak se novinky objeví na webu.',
              'Položku smažeš tak, že odstraníš celý její blok od `- id:` po řádek `graf:` včetně.',
-             f'Hlavní novinka měsíce je **{nove[0]["nadpis"]}**. Jinou vybereš tak, že v řádku `hlavni:` přepíšeš id na id jiné položky.',
-             'Delší text jen pro hlavní novinku přidáš řádkem `pribeh: "…"` pod její `text:`, obrázek řádkem `obrazek: "/novinky/nazev.jpg"` (soubor dej do `public/novinky/`).', '']
+             f'Hlavní novinka měsíce je **{nove[0]["nadpis"]}** (řádek `hlavni:`).', '']
     if sh:
-        popis += ['### Souhrn měsíce', '',
-                  'Krátké shrnutí lidskou řečí nahoře v souboru (blok `souhrn:`). Titulek, text a osm oblastí jsou '
-                  'jako první kapitola na úvodní stránce, celý souhrn s grafy nahoře na stránce Novinky. Věty skládá automat z čísel, klidně je přepiš po svém.', '',
-                  f'**{sh["titulek"]}**', '', sh['perex'], '', *[f'> {o}' for o in sh.get('text', '').split('\n\n') if o], '']
-        for b in sh['body']:
-            popis.append(f'- **{b["tema"]}** ({b["stav"]}, {b["cislo"]}): {b["veta"]}')
+        skupiny = {'dobre': 'Lepší než loni', 'spatne': 'Horší než loni', 'neutralni': 'Skoro beze změny'}
+        kryte = {b.get('novinka') for b in sh['body']}
+        seznam = [(b['ton'], b['radek']) for b in sh['body']] + [(p.get('ton', 'neutralni'), p['radek']) for p in nove if p.get('radek') and p['id'] not in kryte]
+        popis += ['### Stránka Novinky', '',
+                  'Nadpis a věty jsou v bloku `souhrn:` (`titulek`, `perex`), jsou i na úvodní stránce. Fotka nahoře je řádek `foto:` '
+                  f'(teď `{sh.get("foto")}`, na výběr {", ".join(sorted(FOTKY))}). Řádky seznamu jsou pole `radek:`, skupinu mění pole `ton:` '
+                  '(dobre, spatne, neutralni). Věty skládá automat z čísel, klidně je přepiš po svém.', '',
+                  f'**{sh["titulek"]}**', '', sh['perex'], '']
+        for ton, nazev in skupiny.items():
+            cast = [r for t, r in seznam if t == ton]
+            if cast:
+                popis += [f'**{nazev}**', '', *[f'- {r["veta"]}: {r["cislo"]} {r["slovy"]}' for r in cast], '']
         if sh.get('zkontroluj'):
-            popis.append(f'  - ⚠️ Zkontroluj: {sh["zkontroluj"]}')
-        popis.append('')
+            popis += [f'⚠️ Zkontroluj: {sh["zkontroluj"]}', '']
+        popis += ['Ověř hlavně, že nadpis sedí s čísly a že věta o elektřině není v rozporu s tím, co se právě děje (data jsou pololetní).', '']
     for o, nazev in OBLASTI.items():
         cast = [p for p in nove if p['oblast'] == o]
         if not cast:
