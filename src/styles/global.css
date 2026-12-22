@@ -614,6 +614,17 @@ label { font-size: var(--t-6); font-weight: 700; }
 @media (hover: hover) and (pointer: fine) { .patka__nahoru:hover { background: var(--hover); color: var(--navy); } }
 @media (max-width: 900px) { .patka__mrizka { grid-template-columns: 1fr 1fr; } .patka__znacka { grid-column: 1 / -1; } }
 @media (max-width: 760px) { .patka__spodek { padding-bottom: 1.25rem; } }
+/* Lev Václav: na počítači stojí vpravo na horní lince patičky a nad ní má vyhrazené místo, takže nikdy nepřekryje obsah stránky.
+   Na telefonu je uvnitř patičky vedle loga a text se mu vyhne. Nohy má v obrázku 2 % nad spodním okrajem. */
+.patka__vaclav { position: absolute; right: 0; width: auto; height: var(--vaclav); pointer-events: none; user-select: none; }
+.patka--vaclav { --vaclav: 210px; margin-top: calc(var(--vaclav) + var(--m-3)); }
+.patka--vaclav .patka__mrizka { position: relative; }
+.patka--vaclav .patka__vaclav { bottom: calc(100% - 4px); }
+@media (max-width: 760px) {
+  .patka--vaclav { --vaclav: 170px; margin-top: clamp(2rem, 6vw, 4rem); }
+  .patka--vaclav .patka__znacka { position: relative; min-height: var(--vaclav); padding-right: calc(var(--vaclav) * 0.75 + var(--m-2)); }
+  .patka--vaclav .patka__vaclav { bottom: -4px; }
+}
 
 /* Plynulé přechody mezi stránkami (prohlížeče, které to umí) */
 @view-transition { navigation: auto; }
@@ -797,7 +808,7 @@ select {
 .menu-panel.bez-rozjezdu { transition: none; }
 .menu-panel.bez-rozjezdu .menu-panel__obsah { transform: none; transition: opacity 0.18s ease; transition-delay: 0s; }
 
-.menu-panel__odkazy { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.25rem 1rem; align-content: start; }
+.menu-panel__odkazy { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0.25rem 1rem; align-content: start; }
 .menu-odkaz {
   display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 0.85rem; padding: 0.55rem 0.65rem; border-radius: var(--r-2);
   color: var(--navy); text-decoration: none; transition: background-color 0.2s ease, transform var(--stisk) var(--ease-out);
@@ -811,6 +822,9 @@ select {
 }
 .menu-odkaz__ikona--obr { overflow: hidden; background: var(--plocha-2); box-shadow: inset 0 0 0 1px var(--line-jemna); }
 .menu-odkaz__ikona img { width: 100%; height: 100%; object-fit: cover; }
+/* 3D ikona z public/ikony/ (průhledné pozadí): větší a bez podkladu */
+.menu-odkaz:has(.menu-odkaz__ikona3d) { grid-template-columns: 56px minmax(0, 1fr); gap: 0.75rem; }
+.menu-odkaz__ikona3d { display: block; width: 56px; height: 56px; }
 .menu-odkaz__text { min-width: 0; display: flex; flex-direction: column; }
 .menu-odkaz__text b { display: flex; align-items: center; font-size: var(--t-5); font-weight: 700; line-height: 1.25; }
 @media (hover: hover) and (pointer: fine) {

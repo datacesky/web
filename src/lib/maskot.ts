@@ -3,7 +3,7 @@
 // (public/maskot/hloubka-N.webp: koule hlavy s hřívou, vystouplý obličej a čumák, zaoblené tělo) vytlačí do prostoru.
 // Lev se pak natáčí za myší, přes kresbu přejíždí světlo a odlesk, dýchá, po klepnutí zamává nebo poskočí,
 // při nové podobě se otočí a vybuchne ohňostroj. Od 6. podoby má za sebou zlatou záři, od 7. jiskry,
-// od 9. paprsky a poslední podoba ohňostroj (2D plátno za scénou). Obrázky a hloubku vyrábí skripty/maskot_obrazky.py.
+// od 10. paprsky a poslední podoba ohňostroj (2D plátno za scénou). Obrázky a hloubku vyrábí skripty/maskot_obrazky.py.
 import * as THREE from 'three';
 import { JMENO, podoba, type Pohled } from './maskot-data';
 export { PROMENY, MAX_UROVEN, obrazekMaskota } from './maskot-data';
@@ -53,7 +53,7 @@ function efekty(c: CanvasRenderingContext2D) {
         for (let i = 0; i < 8; i++) { const rr = i % 2 ? r * 0.28 : r, u = (i / 8) * Math.PI * 2; c.lineTo(Math.cos(u) * rr, Math.sin(u) * rr); }
         c.closePath(); c.fill(); c.restore();
       };
-      if (n >= 9) {
+      if (n >= 10) {
         c.save(); c.translate(cx, cy); c.rotate(t * 0.08);
         const g = c.createRadialGradient(0, 0, R * 0.1, 0, 0, R);
         g.addColorStop(0, 'rgba(255,214,110,0.55)'); g.addColorStop(0.7, 'rgba(255,214,110,0.18)'); g.addColorStop(1, 'rgba(255,214,110,0)');
@@ -64,12 +64,12 @@ function efekty(c: CanvasRenderingContext2D) {
       if (n >= 6) {
         const puls = 0.5 + 0.5 * Math.sin(t * 1.6);
         const g = c.createRadialGradient(cx, cy, 0, cx, cy, R);
-        const a = (n >= 9 ? 0.5 : n >= 8 ? 0.4 : 0.3) + puls * 0.08;
+        const a = (n >= 10 ? 0.5 : n >= 8 ? 0.4 : 0.3) + puls * 0.08;
         g.addColorStop(0, `rgba(255,222,140,${a})`); g.addColorStop(0.55, `rgba(255,214,120,${a * 0.45})`); g.addColorStop(1, 'rgba(255,214,120,0)');
         c.fillStyle = g; c.fillRect(0, 0, w, h);
       }
       if (n >= 7) {
-        const kolik = Math.min(jiskry.length, 5 + (n - 7) * 3);
+        const kolik = Math.min(jiskry.length, 5 + (n - 7) * 2);
         jiskry.slice(0, kolik).forEach((j) => {
           const o = klid ? 0.8 : Math.max(0, Math.sin(t * j.v + j.f));
           if (o < 0.05) return;
@@ -77,7 +77,7 @@ function efekty(c: CanvasRenderingContext2D) {
           hvezda(j.x * w, j.y * h, (5 + j.s * 7) * (0.6 + o * 0.5) * Math.min(1.4, w / 260), t * 0.5);
         });
       }
-      if (n >= 10 && !klid && t > dalsiOhen) { dalsiOhen = t + 1.3 + rnd() * 1.2; ef.ohnostroj((0.15 + rnd() * 0.7) * w, (0.06 + rnd() * 0.3) * h, 22, Math.min(1.6, w / 300)); }
+      if (n >= 12 && !klid && t > dalsiOhen) { dalsiOhen = t + 1.3 + rnd() * 1.2; ef.ohnostroj((0.15 + rnd() * 0.7) * w, (0.06 + rnd() * 0.3) * h, 22, Math.min(1.6, w / 300)); }
       castice = castice.filter((p) => p.zivot < p.delka);
       for (const p of castice) {
         const q = p.zivot / p.delka;

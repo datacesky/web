@@ -40,11 +40,13 @@ const CHEVRON = 'M6 9l6 6 6-6';
             {p.odkazy!.map((o) => (
               <li>
                 <a class="menu-odkaz" href={o.href} data-menu-odkaz lang={o.cz ? 'cs' : undefined}>
-                  <span class:list={['menu-odkaz__ikona', { 'menu-odkaz__ikona--obr': o.obr }]}>
+                  {o.ikona
+                    ? <img class="menu-odkaz__ikona3d" src={`/ikony/${o.ikona}-96.webp`} srcset={`/ikony/${o.ikona}-96.webp 96w, /ikony/${o.ikona}-192.webp 192w`} sizes="56px" alt="" width="56" height="56" loading="lazy" decoding="async" />
+                    : <span class:list={['menu-odkaz__ikona', { 'menu-odkaz__ikona--obr': o.obr }]}>
                     {o.obr
                       ? <img src={o.obr} alt="" width="44" height="44" loading="lazy" decoding="async" />
                       : <svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d={o.d} /></svg>}
-                  </span>
+                  </span>}
                   <span class="menu-odkaz__text"><b>{o.nazev}{o.cz && <small class="navigace__cz">CZ</small>}</b></span>
                 </a>
               </li>

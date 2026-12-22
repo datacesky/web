@@ -2,9 +2,10 @@
 import Base from '../layouts/Base.astro';
 ---
 
-<Base titul="Stránka nenalezena — data.cesky">
+<Base titul="Stránka nenalezena — data.cesky" sVaclavem={false}>
   <div class="ztraceno">
     <section class="obal sekce sloupec" style="text-align: center; align-items: center;">
+      <img class="ztraceno__vaclav" src="/maskot/vaclav-zmateny.webp" alt="" width="480" height="640" decoding="async" />
       <h1>Tahle stránka tu není</h1>
       <p class="perex">Možná změnila adresu, nebo nikdy neexistovala. Zkus grafy, nebo se vrať na úvod.</p>
       <div class="rada" style="justify-content: center;">
@@ -19,6 +20,8 @@ import Base from '../layouts/Base.astro';
 <style>
   /* Stejné vrstevnice jako v úvodu */
   .ztraceno { position: relative; isolation: isolate; min-height: 60vh; display: grid; align-items: center; }
+  .ztraceno__vaclav { width: auto; height: clamp(150px, 34vh, 300px); }
+  @media (max-width: 760px) { .ztraceno__vaclav { height: clamp(140px, 22vh, 200px); } }
   .ztraceno::before {
     content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
     background: url('/vrstevnice.svg') center / cover no-repeat; opacity: var(--vrstevnice-sila);

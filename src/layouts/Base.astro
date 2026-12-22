@@ -10,6 +10,7 @@ import Hledani from '../components/Hledani.astro';
 import HorniMenu from '../components/HorniMenu.astro';
 import BocniPanel from '../components/BocniPanel.astro';
 import { t, odkaz, protejsek, maPreklad, bezJazyka } from '../lib/jazyk';
+import { pruvodce } from '../lib/maskot-data';
 
 interface Props {
   titul: string;
@@ -17,6 +18,8 @@ interface Props {
   obrazek?: string;
   // stránka, která anglickou verzi nemá, i když její adresa mezi přeloženými je (třeba nový graf bez bloku en)
   jenCesky?: boolean;
+  // lev Václav v patičce (404 má vlastního nahoře)
+  sVaclavem?: boolean;
 }
 
 const {
@@ -24,6 +27,7 @@ const {
   popis = t('Česko v mapách, grafech a číslech. Ověřená data z ČSÚ, Eurostatu a dalších primárních zdrojů.', 'Czechia in maps, charts and numbers. Verified data from the Czech Statistical Office, Eurostat and other primary sources.'),
   obrazek,
   jenCesky = false,
+  sVaclavem = true,
 } = Astro.props;
 
 const jazyk = Astro.locals.jazyk;
@@ -46,6 +50,7 @@ const SUPERMARKETY = '/grafy/supermarkety-v-cesku/';
 const supermarkety = cesta.startsWith(SUPERMARKETY) ? 'page' : undefined;
 const KOSIK = 'M2.5 3.5h2.6l2.2 11.2a1.6 1.6 0 0 0 1.6 1.3h8.7a1.6 1.6 0 0 0 1.6-1.2l1.7-6.8H6.2 M9.6 20a1.6 1.6 0 1 0 0 .01 M17.2 20a1.6 1.6 0 1 0 0 .01';
 const rok = new Date().getFullYear();
+const vaclav = sVaclavem ? pruvodce(cesta) : null;
 // Tenká čára pod hlavičkou ukazuje, kolik ze stránky už máš za sebou (úvodní stránka má vlastní rozcestník)
 const ukazatelPostupu = cesta !== '/' && !supermarkety;
 
@@ -198,7 +203,7 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
       <slot />
     </main>
 
-    <footer class="patka">
+    <footer class:list={['patka', { 'patka--vaclav': vaclav }]}>
       <div class="obal">
         <div class="patka__mrizka">
           <div class="sloupec patka__znacka">
@@ -213,6 +218,7 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
                 </a>
               ))}
             </div>
+            {vaclav && <img class="patka__vaclav" src={vaclav} alt="" width="330" height="440" loading="lazy" decoding="async" />}
           </div>
           <div class="sloupec">
             <h2>{t('Obsah', 'Explore')}</h2>

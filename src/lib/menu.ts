@@ -1,5 +1,6 @@
 // Obsah navigace webu na jednom místě: horní menu na počítači (HorniMenu.astro) a boční panel na telefonu
 // (BocniPanel.astro) ukazují stejné sekce a podstránky. Nová podstránka = nový řádek tady.
+import { existsSync } from 'node:fs';
 import { getCollection } from 'astro:content';
 import { HRY } from '../data/hry';
 import { KLICOVE_ROKY } from '../data/historie-cas';
@@ -7,7 +8,7 @@ import { hlasovaniZapnute } from '../data/hlasovani';
 import { t, odkaz, jeEn, bezJazyka } from './jazyk';
 import { lokalizujGraf, maAnglictinu } from './grafy';
 
-// Ikony (Tabler, obrys 24×24)
+// Čárové ikony (Tabler, obrys 24×24): záloha pro panely, které ještě nemají všechny 3D ikony, a ovládání
 export const IKONY = {
   blesk: 'M13 3L4 14h7l-1 7 9-11h-7z',
   archiv: 'M3 4h18v4H3z M5 8v11a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V8 M10 12h4',
@@ -30,7 +31,8 @@ export const IKONY = {
   info: 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M12 8h.01 M11 12h1v4h1',
 };
 
-export type OdkazMenu = { href: string; nazev: string; popis?: string; d?: string; obr?: string; cz?: boolean };
+/** ikona = název 3D ikony v public/ikony/ (soubory {ikona}-96.webp a {ikona}-192.webp), d = čárová záloha, obr = náhled hry */
+export type OdkazMenu = { href: string; nazev: string; popis?: string; ikona?: string; d?: string; obr?: string; cz?: boolean };
 export type PolozkaMenu = {
   id: string; nazev: string; href: string; aktivni: boolean;
   perex?: string; vse?: string; odkazy?: OdkazMenu[];
@@ -41,12 +43,17 @@ export type PolozkaMenu = {
 
 export const SUPERMARKETY = '/grafy/supermarkety-v-cesku/';
 
+// Styly se v jednom panelu nemíchají: dokud některému odkazu chybí 3D ikona, ukáže celý panel čárové.
+// Stačí tedy dodat obrázek do public/ikony/ (skripty/ikony_archy.py) a panel se přepne sám.
+const maIkonu = (n?: string) => !!n && existsSync(`${process.cwd()}/public/ikony/${n}-96.webp`);
+const sjednotIkony = (odkazy: OdkazMenu[]) => (odkazy.every((o) => maIkonu(o.ikona)) ? odkazy : odkazy.map((o) => ({ ...o, ikona: undefined })));
+
 // Žebříčky z Česka: krátký název a ikona
-const GRAFY: Record<string, { n: [string, string]; d: string }> = {
-  'nejbohatsi-cesi': { n: ['Nejbohatší Češi', 'Richest Czechs'], d: IKONY.mince },
-  'nejvetsi-ceske-firmy': { n: ['Největší firmy', 'Largest companies'], d: IKONY.firma },
-  'vysokoskolaci-v-evrope': { n: ['Vysokoškoláci v Evropě', 'Graduates in Europe'], d: IKONY.cepice },
-  'zahranicni-turiste-2025': { n: ['Zahraniční turisté', 'Foreign tourists'], d: IKONY.letadlo },
+const GRAFY: Record<string, { n: [string, string]; ikona: string; d: string }> = {
+  'nejbohatsi-cesi': { n: ['Nejbohatší Češi', 'Richest Czechs'], ikona: 'nejbohatsi-cesi', d: IKONY.mince },
+  'nejvetsi-ceske-firmy': { n: ['Největší firmy', 'Largest companies'], ikona: 'nejvetsi-firmy', d: IKONY.firma },
+  'vysokoskolaci-v-evrope': { n: ['Vysokoškoláci v Evropě', 'Graduates in Europe'], ikona: 'vysokoskolaci', d: IKONY.cepice },
+  'zahranicni-turiste-2025': { n: ['Zahraniční turisté', 'Foreign tourists'], ikona: 'zahranicni-turiste', d: IKONY.letadlo },
 };
 
 // Hry: krátký popisek do menu
@@ -77,7 +84,7 @@ export async function polozkyMenu(pathname: string): Promise<PolozkaMenu[]> {
         href: odkaz(`/grafy/${g.id}/`),
         nazev: GRAFY[g.id] ? t(...GRAFY[g.id].n) : l.titul,
         popis: String(l.zdroj ?? '').replace(/\s*\(.*\)$/, '').replace(/,.*$/, ''),
-        d: GRAFY[g.id]?.d ?? I.graf,
+        ikona: GRAFY[g.id]?.ikona, d: GRAFY[g.id]?.d ?? I.graf,
       };
     });
 
@@ -88,26 +95,26 @@ export async function polozkyMenu(pathname: string): Promise<PolozkaMenu[]> {
           id: 'novinky', nazev: 'Novinky', href: '/novinky/', aktivni: je('/novinky', '/videa', '/serie'),
           perex: 'Co nového ukázala data za poslední měsíc a všechna naše videa na jednom místě.', vse: 'Otevřít novinky',
           odkazy: [
-            { href: '/novinky/#souhrn', nazev: 'Souhrn měsíce', popis: 'Nejdůležitější čísla za měsíc', d: I.blesk },
-            { href: '/novinky/#archiv', nazev: 'Starší vydání', popis: 'Archiv měsíčních novinek', d: I.archiv },
-            { href: '/videa/', nazev: 'Videa a série', popis: 'Díly z Instagramu a TikToku', d: I.video },
+            { href: '/novinky/#souhrn', nazev: 'Souhrn měsíce', popis: 'Nejdůležitější čísla za měsíc', ikona: 'souhrn-mesice', d: I.blesk },
+            { href: '/novinky/#archiv', nazev: 'Starší vydání', popis: 'Archiv měsíčních novinek', ikona: 'starsi-vydani', d: I.archiv },
+            { href: '/videa/', nazev: 'Videa a série', popis: 'Díly z Instagramu a TikToku', ikona: 'videa', d: I.video },
           ],
         },
     {
       id: 'zebricky', nazev: t('Žebříčky', 'Rankings'), href: odkaz('/zebricky/'), aktivni: je('/zebricky') || (je('/grafy') && !je(SUPERMARKETY)),
       perex: t('Česko v číslech a ve srovnání s Evropou. Každý žebříček má uvedený zdroj a rok.', 'Czechia in numbers and compared with Europe. Every ranking lists its source and year.'),
       vse: t('Všechny žebříčky', 'All rankings'),
-      odkazy: [{ href: odkaz('/zebricky/#svet'), nazev: t('Česko ve světě', 'Czechia in the world'), popis: t('Kde jsme v Evropě a ve světě', 'Where we stand in Europe and the world'), d: I.globus }, ...grafy],
+      odkazy: [{ href: odkaz('/zebricky/#svet'), nazev: t('Česko ve světě', 'Czechia in the world'), popis: t('Kde jsme v Evropě a ve světě', 'Where we stand in Europe and the world'), ikona: 'cesko-ve-svete', d: I.globus }, ...grafy],
     },
     {
       id: 'mapy', nazev: t('Mapy', 'Maps'), href: odkaz('/mapa/'), aktivni: je('/mapa', SUPERMARKETY),
       perex: t('Kraje, obchody, vlaky i reliéf Česka na interaktivních mapách.', 'Regions, shops, trains and the terrain of Czechia on interactive maps.'),
       vse: t('Otevřít mapu Česka', 'Open the map of Czechia'),
       odkazy: [
-        { href: odkaz('/mapa/'), nazev: t('Kraje v číslech', 'Regions in numbers'), popis: t('Srovnání krajů na mapě', 'Compare the regions on a map'), d: I.mapa },
-        { href: SUPERMARKETY, nazev: t('Supermarkety', 'Supermarkets'), popis: t('Prodejny řetězců na mapě', 'Every chain store on a map'), d: I.kosik, cz: en },
-        { href: odkaz('/mapa/#v=vlaky'), nazev: t('Vlaky za 24 hodin', 'Trains in 24 hours'), popis: t('Jak jezdí vlaky během dne', 'How trains run through the day'), d: I.vlak },
-        { href: odkaz('/mapa/#cesko3d'), nazev: t('Česko ve 3D', 'Czechia in 3D'), popis: t('Reliéf celé republiky', 'The terrain of the whole country'), d: I.hory },
+        { href: odkaz('/mapa/'), nazev: t('Kraje v číslech', 'Regions in numbers'), popis: t('Srovnání krajů na mapě', 'Compare the regions on a map'), ikona: 'kraje', d: I.mapa },
+        { href: SUPERMARKETY, nazev: t('Supermarkety', 'Supermarkets'), popis: t('Prodejny řetězců na mapě', 'Every chain store on a map'), ikona: 'supermarkety', d: I.kosik, cz: en },
+        { href: odkaz('/mapa/#v=vlaky'), nazev: t('Vlaky za 24 hodin', 'Trains in 24 hours'), popis: t('Jak jezdí vlaky během dne', 'How trains run through the day'), ikona: 'vlaky', d: I.vlak },
+        { href: odkaz('/mapa/#cesko3d'), nazev: t('Česko ve 3D', 'Czechia in 3D'), popis: t('Reliéf celé republiky', 'The terrain of the whole country'), ikona: 'cesko-3d', d: I.hory },
       ],
       tip: { href: SUPERMARKETY, stitek: t('Nejnavštěvovanější', 'Most visited'), nazev: t('Mapa supermarketů', 'Supermarket map'), obr: '/nahledy/supermarkety.webp', cz: en },
     },
@@ -116,9 +123,9 @@ export async function polozkyMenu(pathname: string): Promise<PolozkaMenu[]> {
       perex: t('Glóbus se státy světa: porovnej Česko s ostatními v desítkách ukazatelů.', 'A globe of the world: compare Czechia with other countries.'),
       vse: t('Otevřít glóbus', 'Open the globe'),
       odkazy: [
-        { href: odkaz('/svet/'), nazev: t('Glóbus a srovnání zemí', 'Globe and country comparison'), popis: t('Porovnej Česko se světem', 'Compare Czechia with the world'), d: I.globus },
-        { href: odkaz('/zebricky/#svet'), nazev: t('Česko ve světě', 'Czechia in the world'), popis: t('Žebříčky zemí s Českem', 'Country rankings with Czechia'), d: I.graf },
-        ...(hlasovaniZapnute ? [{ href: odkaz('/hlasovani/'), nazev: t('Hlasuj o dalším dílu', 'Vote for the next episode'), popis: t('Vyber téma dalšího videa', 'Pick the next video topic'), d: I.hlas }] : []),
+        { href: odkaz('/svet/'), nazev: t('Glóbus a srovnání zemí', 'Globe and country comparison'), popis: t('Porovnej Česko se světem', 'Compare Czechia with the world'), ikona: 'globus', d: I.globus },
+        { href: odkaz('/zebricky/#svet'), nazev: t('Česko ve světě', 'Czechia in the world'), popis: t('Žebříčky zemí s Českem', 'Country rankings with Czechia'), ikona: 'cesko-ve-svete', d: I.graf },
+        ...(hlasovaniZapnute ? [{ href: odkaz('/hlasovani/'), nazev: t('Hlasuj o dalším dílu', 'Vote for the next episode'), popis: t('Vyber téma dalšího videa', 'Pick the next video topic'), ikona: 'hlasovani', d: I.hlas }] : []),
       ],
     },
     ...(!en ? [{
@@ -126,10 +133,10 @@ export async function polozkyMenu(pathname: string): Promise<PolozkaMenu[]> {
       perex: 'Historické okénko: území českého státu rok po roku od Sámovy říše po dnešek, s panovníky, osobnostmi, válkami i epidemiemi.',
       vse: 'Otevřít Historické okénko',
       odkazy: [
-        { href: '/historie/', nazev: 'Mapa v čase', popis: 'Území rok po roku od roku 623', d: I.cas },
-        { href: '/historie/#rok=1355', nazev: 'Karel IV.', popis: 'České země na vrcholu', d: I.koruna },
-        { href: '/historie/#rok=1620', nazev: 'Bílá hora', popis: 'Třicetiletá válka', d: I.cas },
-        { href: '/historie/#rok=1918', nazev: 'Vznik Československa', popis: '28. října 1918', d: I.cas },
+        { href: '/historie/', nazev: 'Mapa v čase', popis: 'Území rok po roku od roku 623', ikona: 'mapa-v-case', d: I.cas },
+        { href: '/historie/#rok=1355', nazev: 'Karel IV.', popis: 'České země na vrcholu', ikona: 'karel-iv', d: I.koruna },
+        { href: '/historie/#rok=1620', nazev: 'Bílá hora', popis: 'Třicetiletá válka', ikona: 'bitva', d: I.cas },
+        { href: '/historie/#rok=1918', nazev: 'Vznik Československa', popis: '28. října 1918', ikona: 'vznik-ceskoslovenska', d: I.cas },
       ],
       chipy: KLICOVE_ROKY.map((k) => ({ href: `/historie/#rok=${k.rok}`, nazev: `${k.rok} ${k.nazev}` })),
     }] : []),
@@ -140,6 +147,7 @@ export async function polozkyMenu(pathname: string): Promise<PolozkaMenu[]> {
       odkazy: hryMenu(),
     },
   ];
+  for (const p of polozky) if (p.odkazy) p.odkazy = sjednotIkony(p.odkazy);
   // Sekce s jediným odkazem (anglické Hry) zůstane obyčejným odkazem bez panelu
   for (const p of polozky) if (p.odkazy && p.odkazy.length < 2) delete p.odkazy;
   return polozky;

@@ -55,7 +55,7 @@ const ROKY = KLICOVE_ROKY.slice(0, 8);
           ))}
         </ul>
         <a class="bp__radek bp__radek--male" href={odkaz('/hry/#zebricek')} data-bp-odkaz>
-          <span class="bp__ikona"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={IKONY.pohar} /></svg></span>
+          <img class="bp__ikona3d" src="/ikony/pohar-96.webp" alt="" width="40" height="40" loading="lazy" decoding="async" />
           <b>{t('Žebříček hráčů a tvůj profil', 'Leaderboard and your profile')}</b>
           <svg class="bp__sipka" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d={SIPKA} /></svg>
         </a>
@@ -99,7 +99,9 @@ const ROKY = KLICOVE_ROKY.slice(0, 8);
               {p.odkazy.map((o) => (
                 <li>
                   <a class="bp__radek bp__radek--male" href={o.href} lang={o.cz ? 'cs' : undefined} aria-current={cesta === bezJazyka(o.href) ? 'page' : undefined} data-bp-odkaz>
-                    <span class="bp__ikona"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d={o.d ?? IKONY.graf} /></svg></span>
+                    {o.ikona
+                      ? <img class="bp__ikona3d" src={`/ikony/${o.ikona}-96.webp`} alt="" width="40" height="40" loading="lazy" decoding="async" />
+                      : <span class="bp__ikona"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d={o.d ?? IKONY.graf} /></svg></span>}
                     <span class="bp__text"><b>{o.nazev}</b>{o.popis && <small>{o.popis}</small>}</span>
                   </a>
                 </li>
@@ -113,7 +115,7 @@ const ROKY = KLICOVE_ROKY.slice(0, 8);
           </a>
         ))}
         <a class="bp__radek" href={SUPERMARKETY} aria-current={cesta.startsWith(SUPERMARKETY) ? 'page' : undefined} lang={en ? 'cs' : undefined} data-bp-odkaz>
-          <span class="bp__ikona bp__ikona--oranzova"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d={IKONY.kosik} /></svg></span>
+          <img class="bp__ikona3d" src="/ikony/supermarkety-96.webp" alt="" width="40" height="40" loading="lazy" decoding="async" />
           <b>{t('Mapa supermarketů', 'Supermarket map')}</b>
         </a>
       </section>
@@ -269,6 +271,8 @@ const ROKY = KLICOVE_ROKY.slice(0, 8);
   .bp__radek--uvod { background: var(--paper); box-shadow: 0 0 0 1px var(--line); }
   .bp__ikona { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: var(--r-1); background: var(--plocha-2); color: var(--navy); }
   .bp__ikona--oranzova { background: color-mix(in srgb, var(--orange) 18%, transparent); color: var(--orange-text); }
+  /* 3D ikona bez podkladu, přesahuje o 2 px, ať text zůstane v jedné linii s řádky s čárovou ikonou */
+  .bp__ikona3d { flex: none; width: 40px; height: 40px; margin-inline: -2px; }
   .bp__text { display: flex; flex-direction: column; min-width: 0; }
   .bp__text small { font-size: var(--t-7); font-weight: 600; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .bp__sipka { margin-left: auto; color: var(--muted); }

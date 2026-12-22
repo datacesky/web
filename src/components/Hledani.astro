@@ -19,7 +19,10 @@ import { t } from '../lib/jazyk';
     <div class="hl__telo">
       <p class="hl__nadpis" data-hledani-nadpis>{t('Kam dál', 'Where next')}</p>
       <ul class="hl__seznam" id="hl-vysledky" role="listbox" aria-label={t('Výsledky hledání', 'Search results')}></ul>
-      <p class="hl__nic" data-hledani-nic hidden></p>
+      <div class="hl__nic" data-hledani-nic hidden>
+        <img src="/maskot/vaclav-lupa.webp" alt="" width="480" height="640" loading="lazy" decoding="async" />
+        <p data-hledani-nic-text></p>
+      </div>
     </div>
     <p class="hl__napoveda" aria-hidden="true">
       <span><kbd>↑</kbd><kbd>↓</kbd> {t('výběr', 'select')}</span>
@@ -64,6 +67,7 @@ import { t } from '../lib/jazyk';
     const seznam = okno.querySelector<HTMLUListElement>('.hl__seznam')!;
     const nadpis = okno.querySelector<HTMLElement>('[data-hledani-nadpis]')!;
     const nic = okno.querySelector<HTMLElement>('[data-hledani-nic]')!;
+    const nicText = okno.querySelector<HTMLElement>('[data-hledani-nic-text]')!;
     let data: Polozka[] | null = null;
     let nacitani: Promise<void> | null = null;
     let vybrany = 0;
@@ -134,7 +138,7 @@ import { t } from '../lib/jazyk';
         nadpis.textContent = vysledky.length ? t(`Výsledky (${vysledky.length})`, `Results (${vysledky.length})`) : '';
       }
       nic.hidden = vysledky.length > 0;
-      if (!vysledky.length) nic.textContent = t(`Pro „${pole.value.trim()}“ jsme nic nenašli. Zkus název země, kraje nebo města.`, `Nothing found for “${pole.value.trim()}”. Try the name of a country, region or city.`);
+      if (!vysledky.length) nicText.textContent = t(`Pro „${pole.value.trim()}“ jsme nic nenašli. Zkus název země, kraje nebo města.`, `Nothing found for “${pole.value.trim()}”. Try the name of a country, region or city.`);
       seznam.innerHTML = vysledky.map((p, i) => {
         const venku = /^https?:/.test(p.url);
         return `<li role="none"><a role="option" id="hl-v${i}" aria-selected="false" class="hl__radek" href="${p.url}"${venku ? ' target="_blank" rel="noopener"' : ''}>
@@ -239,7 +243,9 @@ import { t } from '../lib/jazyk';
   .hl__nadpis { padding: 0.3rem 0.7rem 0.5rem; font-size: var(--t-7); font-weight: 700; color: var(--muted); }
   .hl__nadpis:empty { display: none; }
   .hl__seznam { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
-  .hl__nic { padding: 1.6rem 0.7rem; font-size: var(--t-5); font-weight: 600; color: var(--muted); }
+  .hl__nic { display: flex; align-items: center; gap: var(--m-3); padding: var(--m-4) 0.7rem; font-size: var(--t-5); font-weight: 600; color: var(--muted); }
+  .hl__nic[hidden] { display: none; }
+  .hl__nic img { flex: none; width: auto; height: 160px; }
   :global(.hl__radek) {
     display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: center; gap: 0.9rem;
     min-height: 56px; padding: 0.55rem 0.7rem; border-radius: var(--r-2); color: var(--navy); text-decoration: none; scroll-margin: 0.5rem;
@@ -267,6 +273,8 @@ import { t } from '../lib/jazyk';
     .hl__esc { display: inline; }
     .hl__telo { padding-top: 1rem; }
     :global(.hl__radek) { padding: 0.65rem 0.9rem; }
+    .hl__nic { gap: var(--m-5); }
+    .hl__nic img { height: clamp(180px, 30vh, 260px); }
     .hl__napoveda { display: flex; }
   }
   :global(html.hl-otevreno) { overflow: hidden; }

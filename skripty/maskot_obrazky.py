@@ -1,4 +1,7 @@
-"""Obrázky maskota lva Václava z Adamovy předlohy (10 kreslených podob lva v mřížce 5 × 2, s popisky dole).
+"""Obrázky maskota lva Václava. Číslo v názvu souboru = úroveň hráče (1–12).
+
+Úrovně 1–8, 10 a 12 jsou z Adamovy předlohy (10 kreslených podob lva v mřížce 5 × 2, s popisky dole),
+úrovně 9 a 11 a pózy mimo hry (vaclav-lupa, vaclav-zmateny) ze samostatných obrázků na bílém pozadí.
 
 Z každého políčka vyřízne postavu bez pozadí (políčka 1–4 vyplněním krémového pozadí od okrajů, ostatní
 přes rembg, dva modely, jejich masky se sloučí a vyčistí), uloží celou postavu public/maskot/postava-N.webp
@@ -7,25 +10,35 @@ public/maskot/portret-N.webp (256 × 256) a mapu hloubky public/maskot/hloubka-N
 src/lib/maskot.ts kresbu vytlačí do 3D (zaoblený objem siluety + koule hlavy s hřívou + vystouplý
 obličej a čumák). Popisky úrovní z předlohy se nepoužívají.
 
+Samostatný obrázek se zmenší tak, aby měl lev stejně velkou hřívu jako na předloze. Bílá uvnitř kresby zůstává,
+průhledné jsou jen okolí a mezery mezi rukou a tělem: do každé mezery se zadá jeden bod x,y v pixelech obrázku.
+
 Spuštění:  pip install "rembg[cpu]" opencv-python-headless
            python3 skripty/maskot_obrazky.py predloha.jpg public/maskot
+           python3 skripty/maskot_obrazky.py --uroven 9 rytir.jpg public/maskot 1191,1500   (jedna úroveň)
+           python3 skripty/maskot_obrazky.py --poza vaclav-lupa lupa.jpg public/maskot 670,1250   (jen postava)
+           python3 skripty/maskot_obrazky.py --male public/maskot          (malé postavy do patičky webu, postava-N-440.webp)
            python3 skripty/maskot_obrazky.py --jen-hloubka public/maskot   (jen přepočítá mapy hloubky)
 """
 import sys
 import numpy as np
 import cv2
 from PIL import Image
-from rembg import remove, new_session
+from ikony_archy import popredi, zmensi, orez
 
-JEN_HLOUBKA = sys.argv[1] == '--jen-hloubka'
-PREDLOHA, VYSTUP = sys.argv[1], sys.argv[2]
+REZIM = sys.argv[1] if sys.argv[1].startswith('--') else '--predloha'
+VYSTUP = sys.argv[4] if REZIM in ('--uroven', '--poza') else sys.argv[2]
+UROVNE = [1, 2, 3, 4, 5, 6, 7, 8, 10, 12]  # úrovně podob v pořadí políček předlohy
 # políčka předlohy (x a y v pixelech předlohy 2576 × 1449, bez dělicích čar a bez popisků)
 SLOUPCE = [(0, 537), (541, 1036), (1040, 1535), (1539, 2034), (2038, 2576)]
 RADKY = [(0, 655), (728, 1362)]
 SIRKA, VYSKA, PATA = 480, 640, 626  # plátno postavy a výška, kde stojí nohy
+PATICKA = [4, 6, 7, 8, 10]  # podoby, které stojí v patičce webu (pruvodce v src/lib/maskot-data.ts)
+HRIVA = 260  # průměr hřívy dospělého lva na plátně
 
-if not JEN_HLOUBKA:
-    im = Image.open(PREDLOHA).convert('RGB')
+if REZIM == '--predloha':
+    from rembg import remove, new_session
+    im = Image.open(sys.argv[1]).convert('RGB')
     modely = [new_session('isnet-anime'), new_session('isnet-general-use')]
 
 def maska_vyplni(policko, tol=12):
@@ -97,16 +110,20 @@ def maska(policko):
     vnitrek = cv2.erode(pevna, np.ones((3, 3), np.uint8)).astype(np.float32)
     return np.clip(cv2.GaussianBlur(vnitrek, (3, 3), 0.8), 0, 1)
 
-def hlava(alfa, rgb):
-    """Čtverec kolem hřívy (oranžový kruh) s korunou nahoře."""
+def hriva(alfa, rgb, zaceleni=9):
+    """Obdélník hřívy (oranžový kruh). zaceleni: jak široké tahy pastelky přes hřívu se mají přemostit."""
     hsv = cv2.cvtColor(rgb, cv2.COLOR_RGB2HSV)
     oranzova = ((hsv[..., 0] >= 5) & (hsv[..., 0] <= 22) & (hsv[..., 1] > 150) & (hsv[..., 2] > 170) & (alfa > 0.5)).astype(np.uint8)
-    oranzova = cv2.morphologyEx(oranzova, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8))
+    oranzova = cv2.morphologyEx(oranzova, cv2.MORPH_CLOSE, np.ones((zaceleni, zaceleni), np.uint8))
     oranzova = cv2.morphologyEx(oranzova, cv2.MORPH_OPEN, np.ones((25, 25), np.uint8))  # pryč tenké ocasy, zbude kruh hřívy
     n, stitky, st, _ = cv2.connectedComponentsWithStats(oranzova, 8)
     # hříva je největší oranžová plocha v horní polovině postavy
     i = 1 + int(np.argmax(st[1:, cv2.CC_STAT_AREA]))
-    x, y, w, h = st[i, :4]
+    return [int(v) for v in st[i, :4]]
+
+def hlava(alfa, rgb):
+    """Čtverec kolem hřívy s korunou nahoře."""
+    x, y, w, h = hriva(alfa, rgb)
     strana = int(max(w, h) * 1.42)
     cx, cy = x + w / 2, y + h / 2 - max(w, h) * 0.06
     return int(cx - strana / 2), int(cy - strana / 2), strana
@@ -114,7 +131,7 @@ def hlava(alfa, rgb):
 def vyrez():
     for r, (y0, y1) in enumerate(RADKY):
         for s, (x0, x1) in enumerate(SLOUPCE):
-            n = r * 5 + s + 1
+            n = UROVNE[r * 5 + s]
             policko = im.crop((x0, y0, x1, y1))
             a = maska_vyplni(policko) if n <= 4 else maska(policko)
             rgba = np.dstack([np.asarray(policko), (a * 255).astype(np.uint8)])
@@ -178,7 +195,50 @@ def hloubka(i):
     return np.clip(d / max(d.max(), 1e-6), 0, 1)
 
 
-if not JEN_HLOUBKA:
-    vyrez()
-for n in range(1, 11):
+def jedna(nazev, obrazek, diry, portret):
+    """Postava (a portrét) ze samostatného obrázku na bílém pozadí ve stejném měřítku jako předloha."""
+    rgb = np.asarray(Image.open(obrazek).convert('RGB'))
+    m = popredi(rgb, diry)
+    x1, y1, x2, y2 = orez(m)
+    rgb, m = rgb[y1:y2, x1:x2], m[y1:y2, x1:x2]
+    k = 0.28  # hříva se měří na zmenšené kresbě, na plné velikosti by ji tahy pastelky rozdělily
+    hx, hy, sirka, _ = hriva(cv2.resize(m, None, fx=k, fy=k, interpolation=cv2.INTER_AREA).astype(np.float32), cv2.resize(rgb, None, fx=k, fy=k, interpolation=cv2.INTER_AREA), 21)
+    lev = zmensi(rgb, m, HRIVA / sirka * k)
+    h, w = lev.shape[:2]
+    platno = Image.new('RGBA', (SIRKA, VYSKA), (0, 0, 0, 0))
+    platno.paste(Image.fromarray(lev, 'RGBA'), ((SIRKA - w) // 2, PATA + 1 - h))
+    platno.save(f'{VYSTUP}/{nazev}.webp', 'WEBP', quality=90, method=6)
+    print(nazev, 'postava', platno.getbbox(), 'měřítko', round(HRIVA / sirka * k, 3))
+    if portret:
+        z = HRIVA / sirka  # stejný výřez jako hlava(), jen podle šířky hřívy (dole ji zakrývá oblečení)
+        strana = int(HRIVA * 1.42)
+        px = int((SIRKA - w) // 2 + hx * z + HRIVA / 2 - strana / 2)
+        py = int(PATA + 1 - h + hy * z + HRIVA / 2 - HRIVA * 0.06 - strana / 2)
+        platno.crop((px, py, px + strana, py + strana)).resize((256, 256), Image.LANCZOS).save(f'{VYSTUP}/{portret}.webp', 'WEBP', quality=90, method=6)
+        print(portret, 'hlava', (px, py, strana))
+
+
+def uloz_hloubku(n):
     Image.fromarray((hloubka(n) * 255).astype(np.uint8)).save(f'{VYSTUP}/hloubka-{n}.webp', 'WEBP', lossless=True, method=6)
+
+
+def male():
+    for n in PATICKA:
+        Image.open(f'{VYSTUP}/postava-{n}.webp').convert('RGBA').resize((330, 440), Image.LANCZOS).save(f'{VYSTUP}/postava-{n}-440.webp', 'WEBP', quality=86, method=6)
+
+
+if REZIM == '--male':
+    male()
+elif REZIM in ('--uroven', '--poza'):
+    kdo, body = sys.argv[2], [tuple(int(v) for v in b.split(',')) for b in sys.argv[5:]]
+    if REZIM == '--uroven':
+        jedna(f'postava-{kdo}', sys.argv[3], body, f'portret-{kdo}')
+        uloz_hloubku(kdo)
+    else:
+        jedna(kdo, sys.argv[3], body, None)
+else:
+    if REZIM == '--predloha':
+        vyrez()
+        male()
+    for n in range(1, 13):
+        uloz_hloubku(n)

@@ -9,7 +9,7 @@ import '../../styles/hry.css';
 import { t, odkaz } from '../../lib/jazyk';
 import { web } from '../../data/web';
 import { ODZNAKY, ikonaOdznaku } from '../../lib/odznaky';
-import { PROMENY, UROVNE, obrazekMaskota, JMENO } from '../../lib/maskot-data';
+import { MAX_UROVEN, UROVNE, obrazekMaskota, JMENO } from '../../lib/maskot-data';
 
 const sUctem = !!(web.ucet.url && web.ucet.klic);
 
@@ -115,7 +115,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     </div>
 
     <div class="hr-panel" data-panel="vybava" role="tabpanel" hidden>
-      <p class="drobne hr-panel__uvod">{t(`Lev ${JMENO} s tebou dospívá a s vyšší úrovní dostane novou podobu, a to na úrovních ${PROMENY.slice(1).map((p) => p.od).join(', ')}. Klepni na něj nahoře a zamává ti.`, `${JMENO} the lion grows up with you and gets a new look at levels ${PROMENY.slice(1).map((p) => p.od).join(', ')}. Tap him at the top and he waves at you.`)}</p>
+      <p class="drobne hr-panel__uvod">{t(`Lev ${JMENO} s tebou dospívá a na každé z ${MAX_UROVEN} úrovní má jinou podobu. Klepni na něj nahoře a zamává ti.`, `${JMENO} the lion grows up with you and has a different look at each of the ${MAX_UROVEN} levels. Tap him at the top and he waves at you.`)}</p>
       <ul class="hr-vybava" data-vybava>
         {UROVNE.map((v) => (
           <li class="hr-vec" data-vec={v.u}>
