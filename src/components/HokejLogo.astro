@@ -1,0 +1,29 @@
+---
+// Logo hokejového klubu jako nálepka s bílým okrajem. Když soubor chybí (zaniklý klub nebo logo ještě nemáme),
+// ukáže se místo něj puk se zkratkou. Loga připravuje skripty/loga_hokej.py: rámeček má 240 px a soubor je oříznutý,
+// takže šířka obrázku = podíl z rámečku a všechna loga vypadají stejně velká.
+import fs from 'node:fs';
+import path from 'node:path';
+import { KLUBY } from '../data/hokej-mistri';
+interface Props { klub: string; alt?: string; hned?: boolean }
+const { klub, alt = '', hned = false } = Astro.props;
+const soubor = path.join(process.cwd(), 'public', 'loga', 'hokej', `${klub}.webp`);
+// rozměry z hlavičky WebP s průhledností (VP8X)
+const b = fs.existsSync(soubor) ? fs.readFileSync(soubor) : null;
+const r = b && { w: b.readUIntLE(24, 3) + 1, h: b.readUIntLE(27, 3) + 1 };
+const z = KLUBY[klub].zkratka;
+---
+<span class="hlogo">
+  {r
+    ? <img src={`/loga/hokej/${klub}.webp`} width={r.w} height={r.h} style={`width: ${((r.w / 240) * 100).toFixed(1)}%`} alt={alt} loading={hned ? 'eager' : 'lazy'} decoding="async" />
+    : <svg viewBox="0 0 100 100" width="100" height="100" {...(alt ? { role: 'img', 'aria-label': alt } : { 'aria-hidden': 'true' })}>
+        <circle cx="50" cy="50" r="50" fill="#fff" /><circle cx="50" cy="50" r="45.5" fill="#20293B" /><circle cx="50" cy="50" r="38" fill="none" stroke="#fff" stroke-opacity="0.28" stroke-width="2" />
+        <text x="50" y="50" dy="0.36em" text-anchor="middle" fill="#fff" font-weight="800" font-size={z.length > 3 ? 24 : 29}>{z}</text>
+      </svg>}
+</span>
+
+<style>
+  .hlogo { display: grid; place-items: center; width: 100%; aspect-ratio: 1; }
+  .hlogo img, .hlogo svg { display: block; height: auto; }
+  .hlogo svg { width: 80%; }
+</style>

@@ -32,6 +32,7 @@ Po `git push` do větve main se web sám nasadí.
 | Loga firem a obchodů | `public/loga/{název bez diakritiky}.png`, třeba `penny.png`, `skoda-auto.png`; v grafech a mapách se ukážou samy |
 | Hlasování o dalším dílu | `src/data/hlasovani.ts`, skript `navody/hlasovani-apps-script.gs` |
 | Ověření pro Google, Seznam a měření návštěvnosti | `src/data/web.ts` |
+| Hokejové tituly (`/zebricky/hokejove-tituly/`) | data `src/data/hokej-mistri.ts` (po sezoně přidat jeden řádek, počty, roky i pořadí se přepočítají samy; pak opravit i `HOKEJ` v `src/data/zebricky.ts` a větu „Kdo vyhrál extraligu naposledy?“ na stránce, nakonec `node skripty/og_grafy.mjs hokejove-tituly`). Loga klubů: průhledné PNG do `skripty/loga-hokej/{id}.png` a `python3 skripty/loga_hokej.py`, bez loga se ukáže puk se zkratkou |
 | Náhledové obrázky pro sdílení | `public/og/`, ke grafům je vyrobí `node skripty/og_grafy.mjs` (po změně dat spustit znovu) |
 | Titulky a popisy pro vyhledávače | `titul` a `popis` v každé stránce, u grafů `titulHledani` a `popisHledani` v `src/content/grafy/` (na stránce zůstává `titul` a `perex`), u supermarketů se popis s počty skládá sám v `src/pages/grafy/[slug].astro`. Stránku skryje z vyhledávačů `neindexovat` u `Base` |
 | Data změn v mapě webu a hlášení vyhledávačům | `skripty/zmeny-stranek.mjs` ví, ze kterých souborů stránka vzniká (nová data stránky přidej tam). Podle toho má mapa webu datum poslední změny a po nasazení `skripty/indexnow.mjs` nahlásí změněné adresy Seznamu a Bingu |

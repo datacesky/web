@@ -1,0 +1,212 @@
+---
+// Hokejové tituly: kdo kolikrát a kdy vyhrál nejvyšší soutěž, 1936/37 až dnes. Všechno se počítá z src/data/hokej-mistri.ts.
+// 1) mistrovské vlajky (HokejVlajky), 2) ostatní mistři, 3) kluziště se všemi sezonami, 4) krátké odpovědi. Jen česky.
+import Base from '../../layouts/Base.astro';
+import HokejVlajky from '../../components/HokejVlajky.astro';
+import HokejLogo from '../../components/HokejLogo.astro';
+import { MISTRI, KLUBY, BEZ_TITULU, sezona } from '../../data/hokej-mistri';
+
+const s = MISTRI.filter((m) => m.klub) as { rok: number; klub: string; jmeno?: string }[];
+const posledni = MISTRI[MISTRI.length - 1];
+
+// 1955–1958, 1960–1966, 2017, 2018, 2025
+const roky = (r: number[]) => {
+  const casti: string[] = [];
+  for (let i = 0; i < r.length; ) {
+    let j = i;
+    while (r[j + 1] === r[j] + 1) j++;
+    casti.push(...(j - i >= 2 ? [`${r[i]}–${r[j]}`] : r.slice(i, j + 1).map(String)));
+    i = j + 1;
+  }
+  return casti.join(', ');
+};
+const kluby = Object.entries(KLUBY)
+  .map(([id, k]) => {
+    const t = s.filter((m) => m.klub === id).map((m) => m.rok);
+    return { id, ...k, tituly: t, n: t.length, posl: t.at(-1)!, roky: roky(t) };
+  })
+  .sort((a, b) => b.n - a.n || b.posl - a.posl);
+const top = kluby.filter((k) => k.n > 2);
+const dalsi = [2, 1].map((n) => ({ n, nazev: n === 2 ? 'Dva tituly' : 'Jeden titul', kluby: kluby.filter((k) => k.n === n) }));
+const KRATCE: Record<string, string> = { 'liga zrušena': 'zrušeno', 'nehrálo se, válka': 'válka', 'neudělen, covid': 'covid' };
+const ld = {
+  '@context': 'https://schema.org', '@type': 'Dataset', name: 'Mistři nejvyšší hokejové soutěže 1937–2026', inLanguage: 'cs',
+  description: 'Mistr Československa a České republiky v ledním hokeji za každou sezonu od roku 1936/37 a počet titulů podle klubů.',
+  url: 'https://datacesky.cz/zebricky/hokejove-tituly/', license: 'https://creativecommons.org/licenses/by/4.0/', isAccessibleForFree: true,
+  creator: { '@type': 'Organization', name: 'data.cesky', url: 'https://datacesky.cz/' }, isBasedOn: 'https://90.hokej.cz/', temporalCoverage: '1936/2026',
+};
+---
+
+<Base
+  titul="Hokejové tituly: mistři extraligy od roku 1937 — data.cesky"
+  nazev="Hokejové tituly"
+  popis={`Nejvíc hokejových titulů má Kometa Brno (${kluby[0].n}), pak Dukla Jihlava (${kluby[1].n}) a LTC Praha (${kluby[2].n}). Počty podle klubů i mistr každé sezony od roku 1937.`}
+  obrazek="/og/hokejove-tituly.png"
+  jenCesky
+>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(ld)} />
+  <article class="obal ht">
+    <div class="ht-vrch">
+      <header>
+        <nav class="drobecky" aria-label="Drobečková navigace"><a href="/zebricky/#hokej">Žebříčky</a><span aria-hidden="true">/</span><span aria-current="page">Hokejové tituly</span></nav>
+        <h1>Nejvíc hokejových titulů má Kometa Brno, <span>{kluby[0].n}</span></h1>
+        <p class="perex">Druhá je Dukla Jihlava s {kluby[1].n}, třetí dávno zaniklý LTC Praha s {kluby[2].n}. Úřadujícím mistrem jsou {KLUBY[posledni.klub!].nazev}.</p>
+      </header>
+      <HokejVlajky kluby={top} />
+      <div class="ht-dalsi">
+        {dalsi.map((d) => (
+          <section style={`--n: ${d.kluby.length}; --uzke: ${Math.min(5, d.kluby.length)};`}>
+            <h2>{d.nazev}</h2>
+            <ul>
+              {d.kluby.map((k) => <li><HokejLogo klub={k.id} /><strong>{k.kratce ?? k.nazev}</strong><span>{k.roky}</span></li>)}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+
+    <section class="ht-sezony" data-ht-sezony>
+      <div class="ht-sezony__hlava">
+        <h2>{MISTRI.length} sezon, {kluby.length} různých mistrů</h2>
+        <p data-ht-popis aria-live="polite">Vyber logo a na ledě zůstanou jen tituly toho klubu.</p>
+      </div>
+      <div class="ht-led">
+        <svg class="ht-led__cary ht-led__cary--sirka" aria-hidden="true" width="100%" height="100%">
+          <rect class="led" width="100%" height="100%" rx="72" />
+          <line class="modra" x1="35%" x2="35%" y2="100%" /><line class="modra" x1="65%" x2="65%" y2="100%" /><line class="cervena" x1="50%" x2="50%" y2="100%" />
+          <circle class="modra-tenka" cx="50%" cy="50%" r="74" /><circle class="cervena-tenka" cx="17%" cy="50%" r="74" /><circle class="cervena-tenka" cx="83%" cy="50%" r="74" />
+          <rect class="mantinel" width="100%" height="100%" rx="72" />
+        </svg>
+        <svg class="ht-led__cary ht-led__cary--vyska" aria-hidden="true" width="100%" height="100%">
+          <rect class="led" width="100%" height="100%" rx="48" />
+          <line class="modra" y1="35%" y2="35%" x2="100%" /><line class="modra" y1="65%" y2="65%" x2="100%" /><line class="cervena" y1="50%" y2="50%" x2="100%" />
+          <circle class="modra-tenka" cx="50%" cy="50%" r="60" /><circle class="cervena-tenka" cx="50%" cy="17%" r="60" /><circle class="cervena-tenka" cx="50%" cy="83%" r="60" />
+          <rect class="mantinel" width="100%" height="100%" rx="48" />
+        </svg>
+        <ol>
+          {MISTRI.map((m) => m.klub
+            ? <li data-klub={m.klub} title={`${sezona(m.rok)} ${KLUBY[m.klub].nazev}${m.jmeno ? ` (${m.jmeno})` : ''}`}><HokejLogo klub={m.klub} alt={KLUBY[m.klub].nazev} /><span>{m.rok}</span></li>
+            : <li class="bez" title={`${sezona(m.rok)}: ${m.pozn}`}><em>{KRATCE[m.pozn!]}</em><span>{m.rok}</span></li>)}
+        </ol>
+      </div>
+      <p class="ht-zdroj">Rok je konec sezony, loga jsou dnešní. Zdroj: <a href="https://90.hokej.cz/" rel="noopener">90.hokej.cz</a>, oficiální web k 90 letům ligy, stav po sezoně {sezona(posledni.rok)}.</p>
+    </section>
+
+    <section class="ht-otazky" aria-label="Časté otázky">
+      <details>
+        <summary><h3>Kdo vyhrál extraligu naposledy?</h3></summary>
+        <p>Pardubice v sezoně 2025/26. Ve finále porazily Třinec 4:2 na zápasy a na titul čekaly od roku 2012. Z dnešní extraligy zatím titul nemají {BEZ_TITULU.join(' a ')}.</p>
+      </details>
+      <details>
+        <summary><h3>Proč patří tituly Rudé hvězdy Kometě?</h3></summary>
+        <p>Liga bere Rudou hvězdu Brno a ZKL Brno jako předchůdce Komety. Bez nich by Kometa měla jen tři tituly, 2017, 2018 a 2025.</p>
+      </details>
+      <details>
+        <summary><h3>Proč má LTC Praha jinde jen 6 titulů?</h3></summary>
+        <p>Některé přehledy nepočítají válečné ročníky 1939/40 až 1943/44. My je počítáme stejně jako liga, LTC jich vyhrál čtyři.</p>
+      </details>
+      <details>
+        <summary><h3>Kdy se titul neudělil?</h3></summary>
+        <p>V sezoně 1938/39 ligu zrušili po mnichovské dohodě, 1944/45 se kvůli válce nehrálo a 2019/20 play off zastavil covid.</p>
+      </details>
+    </section>
+  </article>
+</Base>
+
+<script>
+  // Kluziště: najetí nebo ťuknutí na logo ztlumí ostatní kluby a napíše, kolik titulů klub má
+  const koren = document.querySelector<HTMLElement>('[data-ht-sezony]');
+  if (koren) {
+    const popis = koren.querySelector<HTMLElement>('[data-ht-popis]')!;
+    const vychozi = popis.textContent!;
+    const bunky = [...koren.querySelectorAll<HTMLElement>('[data-klub]')];
+    let drzeny: string | null = null;
+    const ukaz = (klub: string | null) => {
+      const jeho = bunky.filter((b) => b.dataset.klub === klub);
+      koren.classList.toggle('je-vyber', !!klub);
+      bunky.forEach((b) => b.classList.toggle('je-klub', b.dataset.klub === klub));
+      const n = jeho.length;
+      popis.textContent = klub ? `${jeho[0].querySelector('[alt],[aria-label]')!.getAttribute('alt') ?? jeho[0].querySelector('[aria-label]')!.getAttribute('aria-label')}: ${n} ${n === 1 ? 'titul' : n < 5 ? 'tituly' : 'titulů'}` : vychozi;
+    };
+    const klubZ = (e: Event) => (e.target as HTMLElement).closest<HTMLElement>('[data-klub]')?.dataset.klub ?? null;
+    const led = koren.querySelector('ol')!;
+    led.addEventListener('click', (e) => { const k = klubZ(e); drzeny = k === drzeny ? null : k; ukaz(drzeny); });
+    if (matchMedia('(hover: hover)').matches) {
+      led.addEventListener('mouseover', (e) => ukaz(klubZ(e) ?? drzeny));
+      led.addEventListener('mouseleave', () => ukaz(drzeny));
+    }
+  }
+</script>
+
+<style>
+  .ht { display: flex; flex-direction: column; gap: var(--m-9); padding-block: var(--m-5) var(--m-8); }
+  .ht p { margin: 0; }
+  .ht-vrch { display: flex; flex-direction: column; gap: var(--m-5); }
+  .ht-dalsi { margin-top: var(--m-5); }
+  .ht h1 { margin-top: var(--m-3); font-size: var(--t-2); line-height: 1.12; text-wrap: balance; }
+  .ht h1 span { color: var(--orange-text); }
+  /* Než se načte Montserrat, vejde se nadpis na jeden řádek: místo pro druhý je vyhrazené, ať stránka neposkočí */
+  @media (min-width: 600px) and (max-width: 1060px) { .ht h1 { min-height: 2.24em; } }
+  .ht .perex { margin-top: var(--m-2); max-width: 90ch; }
+
+  /* Ostatní mistři: loga v jedné řadě */
+  .ht-dalsi { display: grid; grid-template-columns: 4fr 10fr; gap: var(--m-6); }
+  .ht-dalsi h2 { font-size: var(--t-4); line-height: 1.3; margin-bottom: var(--m-3); }
+  .ht-dalsi ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: var(--m-3) var(--m-1); }
+  .ht-dalsi li { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: var(--t-7); line-height: 1.3; }
+  .ht-dalsi li :global(.hlogo) { width: 68px; }
+  .ht-dalsi li span { color: var(--muted); font-variant-numeric: tabular-nums; }
+
+  /* Kluziště se všemi sezonami */
+  .ht-sezony { display: flex; flex-direction: column; gap: var(--m-4); }
+  .ht-sezony__hlava { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--m-2) var(--m-5); }
+  .ht-sezony h2 { font-size: var(--t-2); line-height: 1.15; }
+  .ht-sezony__hlava p { font-size: var(--t-5); color: var(--text-2); }
+  .je-vyber .ht-sezony__hlava p { font-weight: 700; color: var(--orange-text); }
+  .ht-led { --led: #E9F1F7; --mantinel: #FFFFFF; --cara-m: #3068B2; --cara-c: #CE3434; position: relative; padding: var(--m-5) var(--m-6); }
+  :global(html[data-tema='tmavy']) .ht-led { --led: #22304F; --mantinel: #5A6B8C; --cara-m: #5C8BD0; --cara-c: #E06A6A; }
+  .ht-led__cary { position: absolute; inset: 0; overflow: visible; }
+  .ht-led__cary--vyska { display: none; }
+  .ht-led .led { fill: var(--led); }
+  .ht-led .mantinel { fill: none; stroke: var(--mantinel); stroke-width: 7; }
+  .ht-led line { stroke-width: 7; opacity: 0.15; }
+  .ht-led circle { fill: none; stroke-width: 3; opacity: 0.22; }
+  .ht-led .modra, .ht-led .modra-tenka { stroke: var(--cara-m); }
+  .ht-led .cervena, .ht-led .cervena-tenka { stroke: var(--cara-c); }
+  .ht-led ol { position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(15, minmax(0, 1fr)); gap: var(--m-2) 0; }
+  .ht-led li { display: flex; flex-direction: column; align-items: center; font-size: var(--t-7); font-weight: 600; line-height: 1.2; font-variant-numeric: tabular-nums; cursor: pointer; transition: opacity 0.2s ease; }
+  .ht-led li :global(.hlogo) { width: min(64px, 98%); transition: transform 0.2s var(--ease-out); }
+  .ht-led li.bez { cursor: default; font-weight: 400; color: var(--muted); }
+  .ht-led li.bez em { flex: 1; display: grid; place-items: center; min-height: 48px; font-style: normal; }
+  .je-vyber .ht-led li { opacity: 0.14; }
+  .je-vyber .ht-led li.je-klub { opacity: 1; }
+  .je-vyber .ht-led li.je-klub :global(.hlogo) { transform: scale(1.12); }
+  .ht-zdroj { font-size: var(--t-7); line-height: 1.5; color: var(--muted); }
+  .ht-zdroj a { color: inherit; }
+
+  .ht-otazky { max-width: 760px; }
+  .ht-otazky details { border-bottom: 1px solid var(--line); }
+  .ht-otazky summary { display: flex; align-items: center; justify-content: space-between; gap: var(--m-4); padding-block: var(--m-4); cursor: pointer; list-style: none; }
+  .ht-otazky summary::-webkit-details-marker { display: none; }
+  .ht-otazky summary::after { content: '+'; font-size: var(--t-3); line-height: 1; font-weight: 400; color: var(--muted); }
+  .ht-otazky details[open] summary::after { content: '–'; }
+  .ht-otazky h3 { font-size: var(--t-4); line-height: 1.35; }
+  .ht-otazky details p { padding-bottom: var(--m-4); font-size: var(--t-5); line-height: 1.6; color: var(--text-2); max-width: 65ch; }
+
+  @media (max-width: 1000px) {
+    .ht-dalsi { grid-template-columns: minmax(0, 1fr); gap: var(--m-5); }
+    .ht-dalsi ul { grid-template-columns: repeat(var(--uzke), minmax(0, 1fr)); }
+  }
+  @media (max-width: 760px) {
+    .ht { gap: var(--m-8); padding-top: var(--m-4); }
+    .ht-led { padding: var(--m-5) var(--m-2); margin-inline: calc(-1 * var(--m-1)); }
+    .ht-led__cary--sirka { display: none; }
+    .ht-led__cary--vyska { display: block; }
+    .ht-led ol { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: var(--m-3) 0; }
+    .ht-led li :global(.hlogo) { width: min(56px, 100%); }
+  }
+  @media (max-width: 520px) {
+    .ht-dalsi ul { column-gap: 0; }
+    .ht-dalsi li :global(.hlogo) { width: 62px; }
+  }
+</style>

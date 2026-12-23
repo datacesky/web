@@ -250,6 +250,7 @@ function zVidei(): Record<string, Zebricek> {
         radky: [{ nazev: HOKEJ.mimo.nazev, pod: t('hraje 1. ligu', 'plays in the second tier'), t: cislo(HOKEJ.mimo.hodnota, 0) }],
         pozn: t('Tituly Rudé hvězdy a ZKL Brno se počítají Kometě. V roce 2020 se mistr nevyhlásil.', 'Titles of Rudá hvězda and ZKL Brno count for Kometa. No champion was declared in 2020.'),
       },
+      ...(jeEn() ? {} : { odkaz: { href: '/zebricky/hokejove-tituly/', text: 'Všichni mistři od roku 1937' } }),
     };
   }
   {

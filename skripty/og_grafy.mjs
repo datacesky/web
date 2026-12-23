@@ -1,4 +1,4 @@
-// Náhledové obrázky pro sdílení (1200 × 630) ke stránkám /grafy/…: public/og/graf-<id>.png a anglicky graf-<id>-en.png.
+// Náhledové obrázky pro sdílení (1200 × 630) ke stránkám /grafy/… a /zebricky/…: public/og/graf-<id>.png a anglicky graf-<id>-en.png.
 // Data bere ze src/content/grafy/, u supermarketů z public/data/obchody.json. Po změně dat spustit znovu:
 //   node skripty/og_grafy.mjs            (všechny)
 //   node skripty/og_grafy.mjs nejbohatsi-cesi
@@ -8,6 +8,7 @@ import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import yaml from 'js-yaml';
+import { MISTRI, KLUBY } from '../src/data/hokej-mistri.ts';
 
 const CHROME = process.env.CHROME ?? ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
 const cs = (n, d = 0) => n.toLocaleString('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -21,6 +22,10 @@ const GRAFY = {
   'vysokoskolaci-v-evrope': { n: ['Vysokoškoláci v Evropě', 'University graduates in Europe'], p: ['Podíl lidí ve věku 25 až 34 let, rok 2025', 'Share of people aged 25 to 34, 2025'], z: ['Eurostat, 2025', 'Eurostat, 2025'], d: 1, konec: '%', cesko: true },
   'zahranicni-turiste-2025': { n: ['Zahraniční turisté v Česku 2025', 'Foreign tourists in Czechia 2025'], p: ['Hosté v tisících podle země, kde žijí', 'Guests in thousands by country of residence'], z: ['ČSÚ, 2025', 'Czech Statistical Office, 2025'], deleno: 1000 },
 };
+
+// Stránky žebříčků: řádky se počítají z dat, soubor je public/og/<id>.png
+const tituly = Object.entries(KLUBY).map(([id, k]) => ({ id, ...k, roky: MISTRI.filter((m) => m.klub === id).map((m) => m.rok) })).sort((a, b) => b.roky.length - a.roky.length || b.roky.at(-1) - a.roky.at(-1));
+GRAFY['hokejove-tituly'] = { n: ['Hokejové tituly'], p: ['Mistři od roku 1937'], z: ['90.hokej.cz, stav po sezoně 2025/26'], vlajky: tituly.filter((k) => k.roky.length > 2), soubor: 'hokejove-tituly' };
 
 const pismo = (f) => `data:font/woff2;base64,${readFileSync(`node_modules/${f}`).toString('base64')}`;
 const FONTY = [
@@ -45,24 +50,41 @@ li>span:first-child{white-space:nowrap}.d{display:flex;align-items:center;gap:16
 <footer><span>${zdroj}</span><span>datacesky.cz</span></footer>`;
 };
 
+// Hokej: mistrovské vlajky jako na stránce (src/components/HokejVlajky.astro), jeden řádek = jeden titul
+const strankaVlajky = (nadpis, podnadpis, zdroj, kluby) => `<!doctype html><meta charset="utf-8"><style>${FONTY}
+*{box-sizing:border-box;margin:0}body{position:relative;width:1200px;height:630px;padding:34px 44px;background:#F3EFE6;color:#1B2A4A;font-family:Archivo}
+header{display:flex;align-items:baseline;gap:24px}h1{font:900 52px/1.1 Montserrat;letter-spacing:-.02em}header p{flex:1;font-size:27px;font-weight:600;color:#4A5670}
+.logo{font:900 34px/1.2 Montserrat;letter-spacing:-.02em}.logo i{font-style:normal;color:#F0882A}
+ol{list-style:none;padding:0;margin-top:22px;border-top:7px solid #1B2A4A;display:grid;grid-template-columns:repeat(8,1fr);align-items:start}
+li{position:relative;margin:13px 7px 0;padding:14px 6px 34px;text-align:center;color:#F2EDE3;clip-path:polygon(0 0,100% 0,100% calc(100% - 20px),50% 100%,0 calc(100% - 20px))}
+.p{position:relative}.p::before,.p::after{content:'';position:absolute;top:0;width:4px;height:14px;background:#1B2A4A}.p::before{left:26%}.p::after{right:26%}
+.l{height:92px;display:grid;place-items:center}.l b{display:grid;place-items:center;width:84px;height:84px;border:4px solid #fff;border-radius:50%;background:#20293B;font-size:26px}
+strong{display:block;margin:4px 0 6px;font:900 50px/1 Montserrat}li div{font-size:16px;line-height:19px;font-weight:600}
+footer{position:absolute;right:52px;bottom:34px;text-align:right;font-size:22px;line-height:1.4;font-weight:600;color:#4A5670}
+</style><header><h1>${nadpis}</h1><p>${podnadpis}</p><div class="logo">data<i>.cesky</i></div></header>
+<ol>${kluby.map((k) => {
+  const logo = `public/loga/hokej/${k.id}.webp`;
+  return `<div class="p"><li style="background:${k.barva ?? '#1B2A4A'}"><span class="l">${existsSync(logo) ? `<img height="${Math.min(92, readFileSync(logo).readUIntLE(27, 3) * 0.46)}" src="data:image/webp;base64,${readFileSync(logo).toString('base64')}">` : `<b>${k.zkratka}</b>`}</span><strong>${k.roky.length}</strong>${k.roky.map((x) => `<div>${x}</div>`).join('')}</li></div>`;
+}).join('')}</ol><footer>${zdroj}<br>datacesky.cz</footer>`;
+
 // Rodina se píše krátce („Kellnerovi“), hvězdičky k poznámkám na obrázek nepatří
 const jmeno = (cele, kratce) => (/rodinou$|family$/.test(cele) ? kratce : cele).replace('*', '');
 const slozka = mkdtempSync(join(tmpdir(), 'og-'));
 const jen = process.argv[2];
 for (const [id, g] of Object.entries(GRAFY)) {
   if (jen && jen !== id) continue;
-  const data = yaml.load(readFileSync(`src/content/grafy/${id}.md`, 'utf-8').split(/^---$/m)[1]);
+  const data = g.vlajky ? {} : yaml.load(readFileSync(`src/content/grafy/${id}.md`, 'utf-8').split(/^---$/m)[1]);
   const polozky = id === 'supermarkety-v-cesku'
     ? JSON.parse(readFileSync('public/data/obchody.json', 'utf-8')).retezce.map((r) => ({ nazev: r.nazev, hodnota: r.pocet })).sort((a, b) => b.hodnota - a.hodnota)
-    : data.polozky;
+    : data.polozky ?? [];
   g.n.forEach((nadpis, j) => {
     const f = j ? en : cs, nazvy = j ? (g.cele ? data.en.cele : data.en.polozky) : polozky.map((p) => (g.cele ? p.cele : p.nazev));
     const vse = polozky.map((p, i) => ({ n: jmeno(nazvy?.[i] ?? p.nazev, j ? data.en.polozky?.[i] : p.nazev), v: p.hodnota, t: `${f(p.hodnota / (g.deleno ?? 1), g.d ?? 0)}${g.konec ? `${j ? '' : ' '}${g.konec}` : ''}`, i }));
     let radky = vse.slice(0, g.r ?? 5);
     if (g.cesko) { const c = vse.findIndex((_, i) => polozky[i].kategorie === 'Česko'); radky = [...vse.slice(0, 4), { ...vse[c], n: j ? `${vse[c].n} (24th)` : `${vse[c].n} (24.)`, o: true }]; }
-    else radky[0].o = true;
-    const html = join(slozka, 'og.html'), cil = `public/og/graf-${id}${j ? '-en' : ''}.png`;
-    writeFileSync(html, stranka(nadpis, g.p[j], `${j ? 'Source' : 'Zdroj'}: ${g.z[j]}`, radky));
+    else if (radky[0]) radky[0].o = true;
+    const html = join(slozka, 'og.html'), cil = `public/og/${g.soubor ?? `graf-${id}`}${j ? '-en' : ''}.png`;
+    writeFileSync(html, (g.vlajky ? strankaVlajky : stranka)(nadpis, g.p[j], `${j ? 'Source' : 'Zdroj'}: ${g.z[j]}`, g.vlajky ?? radky));
     execFileSync(CHROME, ['--headless=new', '--no-sandbox', '--hide-scrollbars', '--force-device-scale-factor=1', '--virtual-time-budget=2000', '--window-size=1200,630', `--screenshot=${cil}`, `file://${html}`], { stdio: 'ignore' });
     console.log(cil);
   });
