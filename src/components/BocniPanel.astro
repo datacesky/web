@@ -226,6 +226,8 @@ const ROKY = KLICOVE_ROKY.slice(0, 8);
   .bp__nadpis a { font-size: var(--t-7); font-weight: 700; color: var(--orange-text); text-decoration: none; }
 
   .bp__hry { display: grid; grid-template-columns: 1fr 1fr; gap: 0.55rem; list-style: none; margin: 0; padding: 0; }
+  /* lichý počet her: první zabere celou šířku, ať vedle poslední nezůstane díra */
+  .bp__hry li:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
   .bp__hra {
     position: relative; display: flex; flex-direction: column; gap: 0.15rem; height: 100%; padding: 0.5rem 0.6rem 0.65rem; border-radius: var(--r-2);
     background: var(--paper); box-shadow: var(--stin-maly); color: var(--navy); text-decoration: none; overflow: hidden;

@@ -2,6 +2,7 @@
 // id se používá i v dlouhodobém skóre (src/lib/hry.ts), takže se po spuštění hry už nemění.
 // Texty pro anglický web jsou v poli en (čtou se podle jazyka stránky).
 import { dvojjazycne } from '../lib/jazyk';
+import { NAZEV, CESTA } from '../lib/letenky-stav';
 
 export type HraNaWebu = {
   id: string;
@@ -15,6 +16,20 @@ export type HraNaWebu = {
 };
 
 export const HRY: HraNaWebu[] = ([
+  {
+    id: 'letenky',
+    nazev: NAZEV,
+    href: CESTA,
+    popis: 'Pět letů denně, první z Prahy. Na každý let je úkol: třeba země, kde se mluví portugalsky, a co nejblíž rovníku. Čím lepší zemi vybereš, tím výš Václav vyletí, s plným počtem bodů až na Měsíc.',
+    rezimy: ['Denní hra', 'Glóbus a 197 zemí', 'Zlatá letenka', 'Všechny správné odpovědi'],
+    obr: '/nahledy/letenky.webp',
+    barva: '#86BBD8',
+    en: {
+      nazev: `${NAZEV}, daily flights around the world (in Czech)`,
+      popis: 'Five flights a day, starting in Prague. Each flight has a task, for example a country that speaks Portuguese and lies closest to the equator. The better the country, the higher you fly. Czech only.',
+      rezimy: ['Daily game', 'Globe with 197 countries', 'Golden ticket', 'All correct answers'],
+    },
+  },
   {
     id: 'spojky',
     nazev: 'Spojky',

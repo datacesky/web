@@ -6,6 +6,7 @@ import { obrazekMaskota, MAX_UROVEN } from './maskot-data';
 import { osadMaskota } from './maskot-misto';
 import type { Maskot } from './maskot';
 import { jeEn, odkaz } from './jazyk';
+import { NAZEV, CESTA } from './letenky-stav';
 
 const uM = (n: number) => Math.min(MAX_UROVEN, n);
 const tt = (cs: string, en: string) => (jeEn() ? en : cs);
@@ -33,6 +34,7 @@ export function maskotNaKonci(el: HTMLElement | null, uspech: number) {
 
 // Ikony her jsou 3D obrázky z public/hry/ikony/ (vyrábí je dílna /ladeni/ikony/ ze src/lib/ikony-her.ts)
 const HRY = [
+  { id: 'letenky', href: CESTA, nazev: [NAZEV, NAZEV], popis: ['Pět letů denně kolem světa', 'Five flights a day'], barva: '#86BBD8' },
   { id: 'spojky', href: '/hry/spojky/', nazev: ['Spojky', 'Spojky'], popis: ['Denní slovní hádanka', 'Daily word puzzle'], barva: '#E0664F' },
   { id: 'top5', href: '/hry/petiboj/', nazev: ['Pětiboj', 'Pětiboj'], popis: ['5 otázek každý den', '5 questions every day'], barva: '#1B2A4A' },
   { id: 'kdeakdy', href: '/hry/kde-a-kdy/', nazev: ['Kde a kdy?', 'Kde a kdy?'], popis: ['Místo a rok staré fotky', 'Place and year of an old photo'], barva: '#D9771F' },

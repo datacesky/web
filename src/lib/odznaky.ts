@@ -43,8 +43,10 @@ export const ODZNAKY: Odznak[] = [
     ikona: '<rect x="5" y="3" width="14" height="18" rx="2"/><circle cx="12" cy="10" r="3.2"/><path d="M9 16h6"/>' },
   { id: 'album-10', nazev: 'Cestovatel časem', popis: '10 míst v albu hry Kde a kdy?', en: { nazev: 'Time traveller', popis: '10 places in the Kde a kdy? album.' }, cil: 10, stav: (p) => (p.objev.kdeakdy ?? []).length, barva: '#F08829',
     ikona: '<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>' },
-  { id: 'vsechny', nazev: 'Všestranný hráč', popis: 'Zahraj si všechny čtyři hry.', en: { nazev: 'All-rounder', popis: 'Play all four games.' }, cil: 4, barva: '#1E9E91',
-    stav: (p) => [p.hry.spojky?.hry, p.hry.top5?.hry, p.hry.kdeakdy?.hry].filter((x) => (x ?? 0) > 0).length + (vlajkyHrane(p) ? 1 : 0),
+  { id: 'vesmir', nazev: 'Až do vesmíru', popis: 'Doleť v Letem světem do vesmíru (510 bodů za den).', en: { nazev: 'Into space', popis: 'Reach space in Letem světem (510 points in a day).' }, cil: 510, stav: (p) => p.hry.letenky?.rekord ?? 0, barva: '#466F9E',
+    ikona: '<path d="M12 3c3 2.2 4.400 5.400 4.400 9l-1.900 4h-5l-1.900-4C7.600 8.400 9 5.200 12 3z"/><circle cx="12" cy="9.800" r="1.600"/><path d="M7.700 12.500 5 15.500l1 3 3-2M16.300 12.500l2.700 3-1 3-3-2M12 18.500V21"/>' },
+  { id: 'vsechny', nazev: 'Všestranný hráč', popis: 'Zahraj si všech pět her.', en: { nazev: 'All-rounder', popis: 'Play all five games.' }, cil: 5, barva: '#1E9E91',
+    stav: (p) => [p.hry.spojky?.hry, p.hry.top5?.hry, p.hry.kdeakdy?.hry, p.hry.letenky?.hry].filter((x) => (x ?? 0) > 0).length + (vlajkyHrane(p) ? 1 : 0),
     ikona: '<rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="7" height="7" rx="2"/><rect x="13" y="13" width="7" height="7" rx="2"/>' },
 ];
 

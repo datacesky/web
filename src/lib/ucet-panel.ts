@@ -13,8 +13,8 @@ function pravidlaZebricku() {
   const L = Object.values(LIMITY);
   const seznam = (en: boolean) => L.map((x, i) => `${i && i === L.length - 1 ? (en ? ' and ' : ' a ') : i ? ', ' : ''}${en ? x.nazevEn : x.nazev} ${x.body}`).join('');
   return t(
-    `Body v žebříčku jdou za skóre ze her. Denní hry (Pětiboj, Kde a kdy?, denní výzva) se počítají celé. Z režimů Vlajek světa, které jdou hrát pořád dokola, se do žebříčku za den počítá nejvýš: ${seznam(false)} bodů. Celkové skóre ti roste dál bez omezení. Velké skóre z doby před účtem se do žebříčku dorovná postupně, nejvýš o 500 bodů za den.`,
-    `Leaderboard points follow your game score. Daily games (Pětiboj, Kde a kdy?, the daily challenge) count in full. From the World Flags modes you can replay any time, at most this much counts per day: ${seznam(true)} points. Your total score keeps growing without limits. A big score from before you had an account catches up gradually, at most 500 points a day.`,
+    `Body v žebříčku jdou za skóre ze her. Denní hry (Letem světem, Pětiboj, Kde a kdy?, denní výzva) se počítají celé. Z režimů Vlajek světa, které jdou hrát pořád dokola, se do žebříčku za den počítá nejvýš: ${seznam(false)} bodů. Celkové skóre ti roste dál bez omezení. Velké skóre z doby před účtem se do žebříčku dorovná postupně, nejvýš o 500 bodů za den.`,
+    `Leaderboard points follow your game score. Daily games (Letem světem, Pětiboj, Kde a kdy?, the daily challenge) count in full. From the World Flags modes you can replay any time, at most this much counts per day: ${seznam(true)} points. Your total score keeps growing without limits. A big score from before you had an account catches up gradually, at most 500 points a day.`,
   );
 }
 

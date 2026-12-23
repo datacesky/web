@@ -16,7 +16,7 @@ Web projektu **@data.cesky** (Instagram, TikTok, Facebook). Vzhled se řídí [D
 - **Něco navíc oproti Instagramu**: interaktivní mapy (kraje, supermarkety, Historické okénko), srovnání Česka se světem,
   „Porovnej se“ u grafů.
 - **Novinky z dat**: jednou měsíčně nejzajímavější nová čísla z ČSÚ, Eurostatu a Světové banky, s grafem a zdrojem.
-- **Hry** (Spojky, Pětiboj, Kde a kdy?, Vlajky světa): denní důvod se vracet, společné skóre, úrovně a lev Václav.
+- **Hry** (Letem světem, Spojky, Pětiboj, Kde a kdy?, Vlajky světa): denní důvod se vracet, společné skóre, úrovně a lev Václav.
 - **Hlasování** o zemi pro další díl série Česko vs. svět.
 
 ## Omezení (platí vždy)

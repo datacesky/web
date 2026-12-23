@@ -58,12 +58,13 @@ const GRAFY: Record<string, { n: [string, string]; ikona: string; d: string }> =
 
 // Hry: krátký popisek do menu
 const KRATKE_HRY: Record<string, [string, string]> = {
+  letenky: ['Pět letů denně kolem světa', 'Five flights a day'],
   spojky: ['Denní slovní hádanka', 'Daily word puzzle'],
   kdeakdy: ['Poznej místo a rok staré fotky', 'Guess the place and year'],
   vlajky: ['197 států na kartičkách', '197 countries on cards'],
   top5: ['Každý den pět disciplín', 'Five rounds every day'],
 };
-const JEN_CESKE_HRY = ['/hry/petiboj/', '/hry/kde-a-kdy/', '/hry/spojky/'];
+const JEN_CESKE_HRY = ['/hry/letem-svetem/', '/hry/petiboj/', '/hry/kde-a-kdy/', '/hry/spojky/'];
 
 export const hryMenu = (): (OdkazMenu & { id: string; barva: string })[] => HRY
   .filter((h) => !jeEn() || !JEN_CESKE_HRY.includes(h.href))

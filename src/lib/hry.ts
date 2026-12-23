@@ -53,7 +53,7 @@ export const prazdnyProfil = (): Profil => ({ v: 1, skore: 0, her: 0, spravne: 0
 
 /* ---------- Denní limity bodů do žebříčku ----------
    Režimy, které jdou hrát pořád dokola, dávají do žebříčku za den (podle data v prohlížeči) nejvýš tolik bodů.
-   Celkové skóre a úroveň hráče rostou dál bez omezení, limit se týká jen žebříčku. Denní hry (Pětiboj, Kde a kdy?,
+   Celkové skóre a úroveň hráče rostou dál bez omezení, limit se týká jen žebříčku. Denní hry (Letem světem, Pětiboj, Kde a kdy?,
    denní výzva) se hrají jednou, limit nemají a počítají se celé. Nový režim s limitem: přidej ho sem a v zapis()
    mu dej limit: 'klic'. Server navíc hlídá celkový denní přírůstek (v_limit v navody/ucty/databaze.sql). */
 export const LIMITY: Record<string, { body: number; cs: string; en: string; nazev: string; nazevEn: string }> = {

@@ -1,0 +1,48 @@
+---
+// Hra Letem světem (uvnitř „letenky“): pět letů denně, pro všechny stejných, mění se o půlnoci (Praha).
+// Logika je v src/lib/letenky.ts (glóbus letenky-globus.ts, obloha letenky-nebe.ts, body letenky-body.ts, stav letenky-stav.ts),
+// zadání v src/data/letenky-zadani.ts, plán dnů v src/data/letenky-plan.ts (kontrola a plán: node skripty/letenky.mjs),
+// vzhled v src/styles/letenky.css. Podrobné hranice jsou z public/data/hra-vlajky.json.
+// Jen česky (názvy zemí a zadání), anglická verze webu odkazuje sem.
+import Base from '../../layouts/Base.astro';
+import '@fontsource-variable/grandstander/wght.css';
+import '../../styles/hry.css';
+import '../../styles/letenky.css';
+---
+
+<Base
+  titul="Letem světem: denní zeměpisná hra — data.cesky"
+  popis="Pět letů denně kolem světa, první z Prahy. Na každý let je úkol, třeba země, kde se mluví portugalsky, a co nejblíž rovníku. Čím lepší zemi vybereš, tím výš vyletíš, s plným počtem bodů až na Měsíc."
+  obrazek="/og/letem-svetem.png"
+>
+  <section class="lt-stranka" data-lt-stranka>
+    <div data-lt><p class="lt-cekam">Chystám letadlo…</p></div>
+  </section>
+</Base>
+
+<script>
+  import { petLetenek } from '../../lib/letenky';
+  import { den } from '../../data/letenky-zadani';
+  import { PLAN } from '../../data/letenky-plan';
+  import { cisloLetenek } from '../../lib/letenky-stav';
+  import { dnes } from '../../lib/vyzva';
+  import { spustUcet } from '../../lib/ucet';
+  // Po obnovení stránky by prohlížeč skočil tam, kde byl, hra začíná nahoře
+  if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+  const obal = document.querySelector<HTMLElement>('[data-lt-stranka]'), koren = obal?.querySelector<HTMLElement>('[data-lt]');
+  if (obal && koren) {
+    const cislo = cisloLetenek();
+    koren.textContent = '';
+    petLetenek(koren, {
+      dny: [{ klic: dnes(), lety: den(PLAN[(cislo - 1) % PLAN.length]) }],
+      cislo, obal,
+      vlajka: (a2) => `/vlajky/${a2}.svg`,
+      letadlo: '/hry/letem-svetem/vaclav-letadlo.webp',
+      hranice: () => fetch('/data/hra-vlajky.json').then((r) => r.json()).then((d) => d.mapa),
+      dalsi: { text: 'Žebříček', akce: () => location.assign('/hry/#zebricek') },
+      vsechnyHry: '/hry/',
+      adresa: 'https://datacesky.cz/hry/letem-svetem/',
+    });
+    spustUcet(); // přihlášenému hráči se výsledek ukládá i k účtu
+  }
+</script>

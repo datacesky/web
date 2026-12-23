@@ -204,21 +204,17 @@ a.hry-ja b { display: block; overflow: hidden; text-overflow: ellipsis; white-sp
 /* Další hry pod výsledkem */
 .hry-dalsi { display: grid; gap: 0.5rem; }
 .hry-dalsi__nadpis { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
-.hry-dalsi__rada { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.5rem; }
-.hry-dalsi__rada a { display: flex; align-items: center; gap: 0.55rem; min-width: 0; padding: 0.55rem 0.65rem; border-radius: var(--r-2); background: var(--hra-plocha); color: var(--navy); text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
+/* Čtyři hry vedle sebe, ikona nad názvem: jeden řádek na telefonu i na počítači */
+.hry-dalsi__rada { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
+.hry-dalsi__rada a { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; min-width: 0; padding: 0.55rem 0.3rem; border-radius: var(--r-2); background: var(--hra-plocha); color: var(--navy); text-align: center; text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
 .hry-dalsi__rada a:hover { color: var(--navy); }
 .hry-dalsi__rada a:active { transform: scale(0.97); }
 .hry-dalsi__rada i { flex: none; width: 40px; height: 40px; border-radius: var(--r-1); display: grid; place-items: center; background: var(--hc); overflow: hidden; }
 .hry-dalsi__rada i img { width: 122%; height: 122%; max-width: none; object-fit: contain; translate: 0 3%; }
-.hry-dalsi__rada span { min-width: 0; display: grid; line-height: 1.2; }
-.hry-dalsi__rada b { font-size: var(--t-6); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.hry-dalsi__rada small { font-size: var(--t-7); font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 520px) {
-  .hry-dalsi__rada { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.4rem; }
-  .hry-dalsi__rada a { flex-direction: column; text-align: center; gap: 0.3rem; padding: 0.55rem 0.3rem; }
-  .hry-dalsi__rada small { display: none; }
-  .hry-dalsi__rada b { font-size: var(--t-7); }
-}
+.hry-dalsi__rada span { min-width: 0; line-height: 1.2; }
+.hry-dalsi__rada b { font-size: var(--t-7); font-weight: 800; }
+.hry-dalsi__rada small { display: none; }
+@media (max-width: 520px) { .hry-dalsi__rada { gap: 0.4rem; } }
 
 /* Obálka hry: tmavá karta s názvem, popisem a ilustrací (stejná jako u Pětiboje a Spojek) */
 .hry-obalka { position: relative; overflow: hidden; border-radius: var(--r-2); background: var(--panel); color: var(--na-panelu); padding: 18px 20px 22px; }

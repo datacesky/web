@@ -14,6 +14,7 @@ import { noveNaWebu } from '../../data/nove-na-webu';
 import { ZEME, vlajka, vrstvaPodleId, pocet, poradiZeme, zebricek, jmeno } from '../../lib/svet';
 import { vydaniNovinek, posledniSouhrn, nazevVydani } from '../../lib/novinky';
 import { nezalomit } from '../../lib/format';
+import { NAZEV as LETEM, CESTA as CESTA_LETENEK } from '../../lib/letenky-stav';
 import { logo } from '../../lib/loga';
 import { cislo } from '../../lib/format';
 import { nactiObchody, BARVY_RETEZCU, BARVY_RETEZCU_TMAVE } from '../../lib/obchody';
@@ -149,6 +150,7 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
       <div class="dnes" data-dnes>
         <span class="dnes__titul">{t('Dnešní hry', "Today's games")}</span>
         <div class="dnes__rada">
+          <a href={CESTA_LETENEK} style="--hc:#86BBD8" data-dnes-hra="letenky"><i><img src="/hry/ikony/letenky.webp" alt="" width="64" height="64" loading="lazy" /></i><span><b>{LETEM}</b><small data-dnes-stav></small></span></a>
           <a href="/hry/spojky/" style="--hc:#E0664F" data-dnes-hra="spojky"><i><img src="/hry/ikony/spojky.webp" alt="" width="64" height="64" loading="lazy" /></i><span><b>Spojky</b><small data-dnes-stav></small></span></a>
           <a href="/hry/petiboj/" style="--hc:#1B2A4A" data-dnes-hra="petiboj"><i><img src="/hry/ikony/top5.webp" alt="" width="64" height="64" loading="lazy" /></i><span><b>Pětiboj</b><small data-dnes-stav></small></span></a>
           <a href={odkaz('/hry/vlajky-sveta/#vyzva')} style="--hc:#1E8F84" data-dnes-hra="vyzva"><i><img src="/hry/ikony/vlajky.webp" alt="" width="64" height="64" loading="lazy" /></i><span><b>{t('Výzva', 'Challenge')}</b><small data-dnes-stav></small></span></a>
@@ -288,7 +290,7 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
   const dnesBox = document.querySelector<HTMLElement>('[data-dnes]');
   if (dnesBox) {
     const s = dnesniHry();
-    const stav = { spojky: s.spojky, petiboj: s.petiboj, vyzva: s.vyzva } as Record<string, { cislo: number; hotovo: boolean }>;
+    const stav = { letenky: s.letenky, spojky: s.spojky, petiboj: s.petiboj, vyzva: s.vyzva } as Record<string, { cislo: number; hotovo: boolean }>;
     dnesBox.querySelectorAll<HTMLElement>('[data-dnes-hra]').forEach((a) => {
       const x = stav[a.dataset.dnesHra!];
       a.classList.toggle('hotovo', x.hotovo);
@@ -437,7 +439,8 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
   /* Dnešní hry */
   .dnes { display: grid; gap: 0.4rem; width: min(100%, 420px); }
   .dnes__titul { font-size: var(--t-7); font-weight: 600; color: var(--muted); }
-  .dnes__rada { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) auto; gap: 0.4rem; }
+  /* čtyři denní hry 2 × 2, vpravo přes oba řádky odkaz na všechny hry */
+  .dnes__rada { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 0.4rem; }
   .dnes__rada a { display: flex; align-items: center; gap: 0.45rem; min-width: 0; padding: 0.4rem 0.5rem; border-radius: var(--r-2); background: var(--paper); box-shadow: var(--stin-maly); color: var(--navy); text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
   .dnes__rada a:hover { color: var(--navy); }
   .dnes__rada a:active { transform: scale(0.97); }
@@ -448,8 +451,9 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
   .dnes__rada small { font-size: var(--t-7); font-weight: 700; color: var(--orange-text); white-space: nowrap; }
   .dnes__rada a.hotovo small { color: var(--teal-text); }
   .dnes__rada a.hotovo i { opacity: 0.55; }
-  .dnes__rada a.dnes__vse { padding: 0.2rem; justify-content: center; }
+  .dnes__rada a.dnes__vse { grid-column: 3; grid-row: 1 / 3; padding: 0.2rem 0.45rem; justify-content: center; }
   .dnes__vse img { width: 38px; height: 38px; flex: none; border-radius: var(--r-3); background: var(--plocha-2); }
+  @media (max-width: 380px) { .dnes__rada { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto; } }
   @media (max-width: 420px) { .dnes__rada a { padding: 0.3rem 0.35rem; gap: 0.3rem; } .dnes__rada i { width: 28px; height: 28px; } .dnes__rada b { font-size: var(--t-7); } .dnes__vse img { width: 32px; height: 32px; } }
   @media (max-width: 899px) {
     .dnes__titul { text-align: center; }

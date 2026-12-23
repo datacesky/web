@@ -1,6 +1,6 @@
 ---
-// Rozcestník her. Nahoře maskot s úrovní hráče a všechny hry v mřížce 2 × 2 (vejde se na jednu obrazovku
-// i na mobilu), pod tím profil (odznaky, proměny lva, sbírky) a žebříček hráčů jako tabulka.
+// Rozcestník her. Nahoře maskot s úrovní hráče a všech pět her najednou: Letem světem jako velká dlaždice
+// a vedle ní ostatní čtyři 2 × 2 (vejde se na jednu obrazovku i na mobilu), pod tím profil (odznaky, proměny lva, sbírky) a žebříček hráčů jako tabulka.
 // Seznam her je v src/data/hry.ts, skóre se počítá ve skriptu z prohlížeče (src/lib/hry.ts),
 // odznaky v src/lib/odznaky.ts, maskot v src/lib/maskot.ts (obrázky public/maskot/).
 import Base from '../../layouts/Base.astro';
@@ -14,9 +14,10 @@ import { MAX_UROVEN, UROVNE, obrazekMaskota, JMENO } from '../../lib/maskot-data
 const sUctem = !!(web.ucet.url && web.ucet.klic);
 
 // Pořadí v mřížce a vzhled dlaždic: denní hry první
-const PORADI = ['spojky', 'top5', 'kdeakdy', 'vlajky'];
+const PORADI = ['letenky', 'spojky', 'top5', 'kdeakdy', 'vlajky'];
 // barva = celá karta, text = písmo na ní (kontrast aspoň 4,5 : 1; na oranžové je na celém webu tmavě modré)
 const DLAZDICE: Record<string, { barva: string; text: string; kratce: [string, string] }> = {
+  letenky: { barva: '#86BBD8', text: '#1B2A4A', kratce: ['Pět letů denně kolem světa. Doletíš až na Měsíc?', 'Five flights a day around the world. Will you reach the Moon?'] },
   spojky: { barva: '#BD4A35', text: '#FFFFFF', kratce: ['16 slov, 4 skupiny. Najdi, co je spojuje.', '16 words, 4 groups. Find the links.'] },
   top5: { barva: '#1B2A4A', text: '#FFFFFF', kratce: ['5 otázek denně: data, mapy a značky.', '5 questions a day: data, maps and brands.'] },
   kdeakdy: { barva: '#F08829', text: '#1B2A4A', kratce: ['Stará fotka z Česka. Trefíš místo a rok?', 'An old photo from Czechia. Guess the place and year.'] },
@@ -29,7 +30,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
 
 <Base
   titul={t('Hry: zahraj si se státy a daty — data.cesky', 'Games: play with countries and data — data.cesky')}
-  popis={t('Hry na data.cesky: Spojky, Pětiboj, Kde a kdy? a Vlajky světa. Body ze všech her se sčítají, rosteš v úrovních a s tebou dospívá lev Václav.', 'Games on data.cesky: Spojky, Pětiboj, Kde a kdy? and World Flags. Points from all games add up, you level up and Václav the lion grows up with you.')}
+  popis={t('Hry na data.cesky: Letem světem, Spojky, Pětiboj, Kde a kdy? a Vlajky světa. Body ze všech her se sčítají, rosteš v úrovních a s tebou dospívá lev Václav.', 'Games on data.cesky: Letem světem, Spojky, Pětiboj, Kde a kdy? and World Flags. Points from all games add up, you level up and Václav the lion grows up with you.')}
   obrazek="/og/hra.png"
 >
   <section class="obal hr" data-hr>
@@ -209,7 +210,9 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   .hr-profil__zavrit:active { transform: scale(0.93); }
   .hr-profil__zavrit:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
   .hr-profil .hr-sekce__hlava { padding-right: 4rem; }
-  .hr-mrizka { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--gap); }
+  /* Pět her najednou: první hra je velká dlaždice, ostatní čtyři vedle ní 2 × 2 */
+  .hr-mrizka { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
+  .hr-dl:first-child { grid-row: 1 / 3; }
 
   /* Maskot a úroveň */
   .hr-postava {
@@ -256,6 +259,18 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   .hr-dl__meta { font-size: var(--t-7); font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
   .hr-dl__hrat { position: absolute; right: 16px; bottom: 16px; display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 16px; border-radius: var(--r-3); background: #F2EDE3; color: #1B2A4A; font-weight: 700; font-size: var(--t-6); }
 
+  .hr-dl:first-child { height: auto; }
+  .hr-dl:first-child .hr-dl__ikona { height: auto; width: min(118%, 420px); }
+  /* Menší dlaždice: místo tlačítka jen kulatá šipka, ať má text místo */
+  .hr-dl:not(:first-child) .hr-dl__text { padding-right: 64px; }
+  .hr-dl:not(:first-child) .hr-dl__hrat { width: 40px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
+  @media (min-width: 861px) and (max-width: 1120px) {
+    .hr-mrizka { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .hr-dl:first-child { grid-row: auto; grid-column: 1 / 3; height: 210px; grid-template-rows: 1fr; grid-template-columns: 1fr 1.2fr; align-items: end; }
+    .hr-dl:first-child .hr-dl__ikona { height: 120%; width: auto; }
+    .hr-dl:first-child .hr-dl__obr { height: 100%; }
+  }
+
   /* Tablet a mobil: maskot jako kompaktní lišta nad mřížkou */
   @media (max-width: 860px) {
     .hr { grid-template-columns: minmax(0, 1fr); align-content: start; min-height: 0; gap: 0.8rem; padding-top: 0.6rem; }
@@ -270,14 +285,26 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     .hr-postava__dalsi { display: none; }
     .hr-postava__odkaz { min-height: 34px; font-size: var(--t-7); justify-self: start; padding: 0 0.9rem; background: var(--hra-plocha); color: var(--navy); }
     .hr-postava__odkaz:hover { color: var(--navy); }
-    .hr-mrizka { gap: 0.65rem; }
-    .hr-dl { height: auto; grid-template-rows: 92px auto; align-content: start; }
-    .hr-dl__ikona { height: 118%; }
-    .hr-dl__text { gap: 2px; padding: 4px 12px 12px; align-content: start; }
+    .hr-mrizka { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
+    .hr-dl { height: auto; grid-template-rows: 78px auto; align-content: start; }
+    .hr-dl:first-child { grid-row: auto; grid-column: 1 / 3; grid-template-rows: 104px; grid-template-columns: 112px minmax(0, 1fr); align-items: center; align-content: center; }
+    .hr-dl:first-child .hr-dl__obr { height: 100%; }
+    .hr-dl:first-child .hr-dl__text { padding: 8px 12px 8px 6px; align-content: center; }
+    .hr-dl__ikona, .hr-dl:first-child .hr-dl__ikona { width: auto; height: 118%; }
+    .hr-dl__text, .hr-dl:not(:first-child) .hr-dl__text { gap: 1px; padding: 2px 12px 9px; align-content: start; }
     .hr-dl__text > b { font-size: var(--t-4); }
-    .hr-dl__popis { font-size: var(--t-7); line-height: 1.35; }
+    .hr-dl__popis { font-size: var(--t-7); line-height: 1.3; }
     .hr-dl__meta [data-dl-moje] { display: none; }
     .hr-dl__hrat { display: none; }
+  }
+
+  /* Nižší telefon: maskot je menší a čtyři malé dlaždice jsou bez popisu, ať je všech pět her vidět najednou */
+  @media (max-width: 860px) and (max-height: 760px) {
+    .hr { padding-top: 0; gap: 0.4rem; }
+    .hr-postava { grid-template-columns: 78px minmax(0, 1fr); row-gap: 0.3rem; padding-bottom: 0.3rem; }
+    .hr-postava__scena { height: 104px; }
+    .hr-dl:not(:first-child) .hr-dl__popis { display: none; }
+    .hr-dl:first-child { grid-template-rows: 96px; }
   }
 
   /* ---------- Profil, žebříček ---------- */
@@ -416,6 +443,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   import { vysledekTop5, cisloHry, pocetRazitek } from '../../lib/top5';
   import { sadaDne, vysledekSady } from '../../lib/kdeakdy-stav';
   import { dnesniCislo, vysledekSpojek, serieSpojek } from '../../lib/spojky-stav';
+  import { cisloLetenek, vysledekLetenek, rozehraneLetenky, serieLetenek, NAZEV as LETEM, CESTA as LETEM_CESTA } from '../../lib/letenky-stav';
   import { spustUcet, stavUctu, naZmenuUctu, nactiZebricek, type RadekZebricku } from '../../lib/ucet';
   import { vlozUcet, otevriPrihlaseni, otevriZebricek } from '../../lib/ucet-panel';
   import { stavOdznaku, noveOdznaky, ikonaOdznaku } from '../../lib/odznaky';
@@ -494,6 +522,12 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     const objev = (p.objev.vlajky ?? []).length;
     const stav: Record<string, { s: string; hotovo?: boolean; moje: string[] }> = {};
     {
+      const v = vysledekLetenek(dnes()), r = rozehraneLetenky(dnes()), ser = serieLetenek();
+      stav.letenky = { s: v ? t('Dohráno', 'Played') : r ? t('Rozehráno', 'In progress') : `${t('Dnes', 'Today')} #${cisloLetenek()}`, hotovo: !!v, moje: [] };
+      if (v) stav.letenky.moje.push(bodu(v.b));
+      if (ser > 1) stav.letenky.moje.push(`${ser} ${sklonuj(ser, 'den', 'dny', 'dní', 'day', 'days')} ${t('v řadě', 'in a row')}`);
+    }
+    {
       const c = dnesniCislo(), v = vysledekSpojek(c), ser = serieSpojek();
       stav.spojky = { s: v ? (v.ok ? t('Vyřešeno', 'Solved') : t('Dohráno', 'Played')) : `${t('Dnes', 'Today')} #${c}`, hotovo: !!v, moje: [] };
       if (v) stav.spojky.moje.push(bodu(v.b));
@@ -557,11 +591,12 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     $('[data-zal-pocet="vybava"]').textContent = `${uMaskota(u.cislo)}/${MAX_UROVEN}`;
 
     // Sbírky
-    const raz = (p.objev.top5 ?? []).length, mista = (p.objev.kdeakdy ?? []).length, sp = p.hry.spojky ?? {};
+    const raz = (p.objev.top5 ?? []).length, mista = (p.objev.kdeakdy ?? []).length, zemi = (p.objev.letenky ?? []).length, sp = p.hry.spojky ?? {};
     const karta = (href: string, barva: string, nazev: string, hodnota: string, popis: string, obsah = '') => `<a class="hr-sb" href="${odkaz(href)}"><span class="hr-sb__hlava"><b>${nazev}</b><span class="hr-sb__cislo">${hodnota}</span></span>${obsah}<span class="hr-pruh" style="margin:0"><i style="width:${barva}"></i></span><span class="hr-sb__popis">${popis}</span></a>`;
     const podil = (a: number, b: number) => `${Math.min(100, (a / Math.max(1, b)) * 100).toFixed(1)}%`;
     $('[data-sbirky]').innerHTML = [
       karta('/hry/vlajky-sveta/', podil(objev, VSECH_STATU), t('Vlajky světa', 'World Flags'), `${objev}<small>/${VSECH_STATU}</small>`, t('Objevené státy. Každý správně uhodnutý stát se sem zapíše.', 'Countries discovered. Every country you get right is added here.'), `<span class="hr-sb__mozaika" data-mozaika></span>`),
+      karta(LETEM_CESTA, podil(zemi, VSECH_STATU), LETEM, `${zemi}<small>/${VSECH_STATU}</small>`, t('Země, kde jsi správně přistál s Václavem.', 'Countries where you landed correctly with Václav.')),
       karta('/hry/petiboj/', podil(raz, pocetRazitek()), t('Datový pas', 'Data passport'), `${raz}<small>/${pocetRazitek()}</small>`, t('Razítka států a krajů z Pětiboje.', 'Stamps of countries and regions from Pětiboj.')),
       karta('/hry/kde-a-kdy/', podil(mista, 40), t('Album míst', 'Album of places'), `${mista}`, t('Fotky, u kterých ses trefil na pár desítek kilometrů.', 'Photos you placed within a few dozen kilometres.')),
       karta('/hry/spojky/', podil(sp.vyhry ?? 0, sp.hry ?? 1), t('Vyřešené Spojky', 'Solved Spojky'), `${sp.vyhry ?? 0}<small>/${sp.hry ?? 0}</small>`, `${t('Nejdelší série dní ve všech hrách', 'Longest daily streak across all games')}: ${p.den.nejdelsi}`),
