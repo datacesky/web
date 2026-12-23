@@ -130,7 +130,7 @@ import { t } from '../lib/jazyk';
       let vysledky: Polozka[];
       if (!d) {
         // Bez dotazu: hlavní stránky a interaktivní mapy z videí
-        const TIPY = ['/mapa/#v=vlaky', '/mapa/#cesko-3d', '/svet/#capi'];
+        const TIPY = ['/mapa/kraje/#v=vlaky', '/mapa/kraje/#cesko-3d', '/mapa/#v=vlaky', '/mapa/#cesko-3d', '/svet/#capi'];
         vysledky = data.filter((p) => p.druh === 'stranka' || TIPY.includes(p.url.replace(/^\/en\//, '/')));
         nadpis.textContent = t('Kam dál', 'Where next');
       } else {

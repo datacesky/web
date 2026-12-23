@@ -109,13 +109,14 @@ export async function polozkyMenu(pathname: string): Promise<PolozkaMenu[]> {
     },
     {
       id: 'mapy', nazev: t('Mapy', 'Maps'), href: odkaz('/mapa/'), aktivni: je('/mapa', SUPERMARKETY),
-      perex: t('Kraje, obchody, vlaky i reliéf Česka na interaktivních mapách.', 'Regions, shops, trains and the terrain of Czechia on interactive maps.'),
+      perex: t('Obce, řeky, vlaky, hrady, obchody i reliéf Česka na interaktivních mapách.', 'Regions, shops, trains and the terrain of Czechia on interactive maps.'),
       vse: t('Otevřít mapu Česka', 'Open the map of Czechia'),
       odkazy: [
-        { href: odkaz('/mapa/'), nazev: t('Kraje v číslech', 'Regions in numbers'), popis: t('Srovnání krajů na mapě', 'Compare the regions on a map'), ikona: 'kraje', d: I.mapa },
+        ...(en ? [] : [{ href: '/mapa/', nazev: 'Mapa Česka', popis: 'Lidé, příroda, doprava i památky', ikona: 'kraje', d: I.mapa }]),
         { href: SUPERMARKETY, nazev: t('Supermarkety', 'Supermarkets'), popis: t('Prodejny řetězců na mapě', 'Every chain store on a map'), ikona: 'supermarkety', d: I.kosik, cz: en },
-        { href: odkaz('/mapa/#v=vlaky'), nazev: t('Vlaky za 24 hodin', 'Trains in 24 hours'), popis: t('Jak jezdí vlaky během dne', 'How trains run through the day'), ikona: 'vlaky', d: I.vlak },
-        { href: odkaz('/mapa/#cesko3d'), nazev: t('Česko ve 3D', 'Czechia in 3D'), popis: t('Reliéf celé republiky', 'The terrain of the whole country'), ikona: 'cesko-3d', d: I.hory },
+        { href: odkaz('/mapa/kraje/'), nazev: t('Kraje v čase', 'Regions in numbers'), popis: t('Vývoj krajů a měst', 'Compare the regions on a map'), ikona: en ? 'kraje' : 'mapa-v-case', d: en ? I.mapa : I.cas },
+        { href: odkaz('/mapa/kraje/#v=vlaky'), nazev: t('Vlaky za 24 hodin', 'Trains in 24 hours'), popis: t('Jak jezdí vlaky během dne', 'How trains run through the day'), ikona: 'vlaky', d: I.vlak },
+        { href: odkaz('/mapa/kraje/#cesko-3d'), nazev: t('Česko ve 3D', 'Czechia in 3D'), popis: t('Reliéf celé republiky', 'The terrain of the whole country'), ikona: 'cesko-3d', d: I.hory },
       ],
       tip: { href: SUPERMARKETY, stitek: t('Nejnavštěvovanější', 'Most visited'), nazev: t('Mapa supermarketů', 'Supermarket map'), obr: '/nahledy/supermarkety.webp', cz: en },
     },

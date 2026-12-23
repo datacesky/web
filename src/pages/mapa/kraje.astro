@@ -1,15 +1,15 @@
 ---
-import Base from '../layouts/Base.astro';
-import MapyPrepinac from '../components/MapyPrepinac.astro';
-import { geo } from '../lib/kraje';
-import podklad from '../data/cesko-mapa.json';
-import mestaData from '../data/mesta.json';
-import { vrstvy, nazevSkupiny } from '../data/vrstvy';
-import { t, jeEn, lokal } from '../lib/jazyk';
-import { hranice, barvaKraje } from '../lib/mapa';
-import Cesko3D from '../components/Cesko3D.astro';
-import Vlaky from '../components/Vlaky.astro';
-import { IKONY } from '../lib/ikony';
+import Base from '../../layouts/Base.astro';
+import MapyPrepinac from '../../components/MapyPrepinac.astro';
+import { geo } from '../../lib/kraje';
+import podklad from '../../data/cesko-mapa.json';
+import mestaData from '../../data/mesta.json';
+import { vrstvy, nazevSkupiny } from '../../data/vrstvy';
+import { t, jeEn, lokal } from '../../lib/jazyk';
+import { hranice, barvaKraje } from '../../lib/mapa';
+import Cesko3D from '../../components/Cesko3D.astro';
+import Vlaky from '../../components/Vlaky.astro';
+import { IKONY } from '../../lib/ikony';
 
 const prvni = vrstvy[0];
 const hr = prvni.typ === 'ciselna' ? hranice(Object.values(prvni.hodnoty).map(Number)) : [];
@@ -52,16 +52,17 @@ const data = JSON.stringify({
 
 <Base
   obrazek="/og/mapa.png"
-  titul={t('Mapa Česka po krajích — data.cesky', 'Map of Czechia by region — data.cesky')}
-  popis={t('Interaktivní mapa Česka: obyvatelé, hustota, věk, plodnost, mzdy, ceny bytů, HDP a 40 největších měst od roku 1971. Nově všech 9 143 vlaků jednoho dne a 3D model všech 6 254 obcí.', 'Interactive map of Czechia: population, density, age, fertility, wages, flat prices, GDP and the 40 largest cities since 1971. Plus all 9,143 trains of one day and a 3D model of all 6,254 municipalities.')}
+  titul={t('Kraje v čase, vlaky a Česko ve 3D — data.cesky', 'Map of Czechia by region — data.cesky')}
+  popis={t('Mapa krajů Česka s vývojem v čase: obyvatelé, hustota, věk, plodnost, mzdy, ceny bytů, HDP a 40 největších měst od roku 1971. K tomu všech 9 143 vlaků jednoho dne a 3D model všech 6 254 obcí.', 'Interactive map of Czechia: population, density, age, fertility, wages, flat prices, GDP and the 40 largest cities since 1971. Plus all 9,143 trains of one day and a 3D model of all 6,254 municipalities.')}
 >
   <section class="obal sekce--mala sloupec mapa-stranka" style="gap: 1.25rem; --obal: 1320px;">
     <div class="mapa-hlava">
       <div class="sloupec" style="gap: 0.5rem; max-width: 62ch;">
         <MapyPrepinac aktivni="cesko" />
-        <h1 class="mapa-titul">{t('Mapa Česka', 'Map of Czechia')}</h1>
+        <h1 class="mapa-titul">{t('Kraje a města v čase', 'Map of Czechia')}</h1>
         <p class="perex">{t('Vyber, co chceš vidět: kraje se přebarví, u měst naskočí bubliny. Jde to i na satelitu.', 'Pick what you want to see: the regions change colour and bubbles pop up over cities. Works on the satellite view too.')}</p>
         <div class="mapa-odkazy">
+          {!jeEn() && <a class="mapa-3d-odkaz mapa-3d-odkaz--svetly" href="/mapa/">Podrobná mapa Česka: obce, řeky, vlaky i hrady</a>}
           <a class="mapa-3d-odkaz" href="#v=vlaky" data-vlaky-odkaz><span>{t('Nově', 'New')}</span>{t('Vlaky za 24 hodin: každá tečka je jeden vlak', 'Trains in 24 hours: every dot is one train')}</a>
           <a class="mapa-3d-odkaz mapa-3d-odkaz--svetly" href="#cesko-3d">{t('Česko ve 3D: všech 6 254 obcí ↓', 'Czechia in 3D: all 6,254 municipalities ↓')}</a>
         </div>
@@ -519,10 +520,10 @@ const data = JSON.stringify({
 </style>
 
 <script>
-  import { hranice, barvaKraje, barvaTridy, trida, svetlaBarva, BEZ_DAT, type Vrstva } from '../lib/mapa';
-  import { zoomSkupiny } from '../lib/zoom';
-  import { naseptavac, type Polozka } from '../lib/naseptavac';
-  import { t, lokal, jeEn } from '../lib/jazyk';
+  import { hranice, barvaKraje, barvaTridy, trida, svetlaBarva, BEZ_DAT, type Vrstva } from '../../lib/mapa';
+  import { zoomSkupiny } from '../../lib/zoom';
+  import { naseptavac, type Polozka } from '../../lib/naseptavac';
+  import { t, lokal, jeEn } from '../../lib/jazyk';
 
   type Mesta = { roky: number[]; mesta: { n: string; kraj: string; x: number; y: number; h: number[] }[] };
   const { vrstvy, kraje, kratce, mesta: M, sirka, vyska } = JSON.parse(document.getElementById('mapa-data')!.dataset.json!) as {
@@ -567,6 +568,12 @@ const data = JSON.stringify({
   const meritko = () => { u = sirka / Math.max(240, svg.getBoundingClientRect().width); svg.style.setProperty('--u', u.toFixed(3)); nastavS(); };
   new ResizeObserver(() => { meritko(); if (typeof kresliMesta === 'function') kresliMesta(); }).observe(svg);
   meritko();
+
+  // Odkaz přímo na 3D model: adresu hned přepíše stav mapy, na model proto stránku posune skript
+  if (/^#cesko-?3d/.test(location.hash)) {
+    const na3D = () => document.getElementById('cesko-3d')?.scrollIntoView({ block: 'start' });
+    if (document.readyState === 'complete') na3D(); else addEventListener('load', na3D, { once: true });
+  }
 
   // --- stav (z odkazu, případně z paměti prohlížeče)
   const par = new URLSearchParams(location.hash.slice(1).includes('=') ? location.hash.slice(1) : `v=${location.hash.slice(1)}`);

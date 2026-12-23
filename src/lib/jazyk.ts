@@ -22,7 +22,9 @@ export const bezJazyka = (cesta: string) => (jazykAdresy(cesta) === 'en' ? cesta
 // Stránky, které mají anglickou verzi. Mapa supermarketů je mezi grafy, ale zůstává česky.
 const SUPERMARKETY = '/grafy/supermarkety-v-cesku/';
 // Hra Pětiboj (dřív Top 5 dne) má otázky o českých značkách a krajích, je proto jen česky
-const JEN_CESKY = [SUPERMARKETY, '/hry/letem-svetem/', '/hry/petiboj/', '/hry/top-5-dne/', '/hry/kde-a-kdy/', '/hry/spojky/'];
+// Dřívější mapa krajů má anglickou verzi na /en/mapa/, na české /mapa/ je od 23. 12. 2026 nová mapa přes celou obrazovku
+const MAPA_KRAJU = '/mapa/kraje/';
+const JEN_CESKY = [SUPERMARKETY, MAPA_KRAJU, '/hry/letem-svetem/', '/hry/petiboj/', '/hry/top-5-dne/', '/hry/kde-a-kdy/', '/hry/spojky/'];
 export const maPreklad = (cesta: string) => {
   const c = bezJazyka(cesta);
   if (JEN_CESKY.some((p) => c.startsWith(p))) return false;
@@ -33,6 +35,7 @@ export const maPreklad = (cesta: string) => {
 export const odkaz = (cesta: string, j: Jazyk = jazyk()) => {
   if (j !== 'en' || !cesta.startsWith('/') || cesta.startsWith('/en/')) return cesta;
   const [c, kotva = ''] = cesta.split('#');
+  if (c === MAPA_KRAJU) return `/en/mapa/${kotva ? '#' + kotva : ''}`;
   return maPreklad(c) ? `/en${c}${kotva ? '#' + kotva : ''}` : cesta;
 };
 

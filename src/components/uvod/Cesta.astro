@@ -272,7 +272,7 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
       <p class="krok__dalsi">
         {en
           ? <>More maps of Czechia: <a href="/en/mapa/">regions in numbers</a>, <a href="/en/mapa/#v=vlaky">trains in 24 hours</a> and <a href="/en/mapa/#cesko-3d">Czechia in 3D</a>.</>
-          : <>Další mapy Česka: <a href="/mapa/">kraje v číslech</a>{nove('cesko').map((x) => <>, <a href={x.href}>{x.titul.toLowerCase()}</a></>)} a <a href="/mapa/#cesko3d">Česko ve 3D</a>.</>}
+          : <>Další mapy Česka: <a href="/mapa/">celé Česko podrobně</a>, <a href="/mapa/kraje/">kraje v čase</a>{nove('cesko').map((x) => <>, <a href={x.href}>{x.titul.toLowerCase()}</a></>)} a <a href="/mapa/kraje/#cesko-3d">Česko ve 3D</a>.</>}
       </p>
     </article>
   </div>

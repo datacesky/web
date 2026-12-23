@@ -37,7 +37,9 @@ Po `git push` do větve main se web sám nasadí.
 | Novinky z dat | `src/content/novinky/RRRR-MM.md`, připravuje je `skripty/novinky.py`, stránka `src/pages/novinky.astro`, seznam čísel `src/components/NovinkySeznam.astro`, zdroje dole `src/components/NovinkyZdroje.astro`, titulky zpráv `src/lib/zpravy.ts`, fotky k tématům `public/novinky/foto/` a `src/data/novinky-foto.json` (na úvodu je souhrn měsíce jako první kapitola v `src/components/uvod/Cesta.astro`, karta `src/components/NovinkaKarta.astro`) |
 | Náhledy novinek | `src/components/NahledNovinky.astro`, ilustrace podle ikony `src/lib/ilustrace.ts`, siluety map `public/novinky/mapy/` (vyrábí `skripty/mapy_novinek.py`) |
 | 3D model Česka | `public/data/cesko3d.json`, obnoví ho `python3 skripty/data_3d.py` |
-| Vlaky za 24 hodin (Mapa Česka) | `public/data/vlaky.json`, vyrobí ho `python3 skripty/data_vlaky.py` z GTFS jízdního řádu (postup je v hlavičce skriptu) |
+| Mapa Česka (`/mapa/`) | stránka `src/pages/mapa/index.astro`, témata, filtry, texty a zdroje `src/lib/mapa-ceska/temata.js`, mapa a ovládání `mapa.js` tamtéž, vzhled `src/styles/mapa-ceska.css`. Data `public/mapa-ceska/data/` (hranice a čáry jsou zabalené jako Google polyline, 4 desetinná místa, pořadí délka a šířka), reliéf a satelit `public/mapa-ceska/obr/`. Od přiblížení 10,5 se přidají ulice z OpenFreeMap. S `?ladeni` v adrese je mapa v konzoli jako `__mapa` |
+| Kraje a města v čase (`/mapa/kraje/`, anglicky `/en/mapa/`) | `src/pages/mapa/kraje.astro`: dřívější mapa krajů s vývojem, vlaky za 24 hodin a 3D modelem. Staré odkazy `/mapa/#v=…` sem samy přesměrují |
+| Vlaky za 24 hodin (Kraje a města v čase) | `public/data/vlaky.json`, vyrobí ho `python3 skripty/data_vlaky.py` z GTFS jízdního řádu (postup je v hlavičce skriptu) |
 | Cesta čápů (Svět) | `src/data/capi.json`, vyrobí ho `python3 skripty/data_capi.py` ze zamčených dat `skripty/capi_data.py` |
 | „Nově na webu“ v kapitolách úvodu | `src/data/nove-na-webu.ts` (kapitola svet nebo cesko), náhledy v `public/nahledy/` |
 | Rozcestník na úvodu (tečky vpravo) | `src/components/uvod/Rozcestnik.astro`, seznam částí v `src/pages/index.astro` |

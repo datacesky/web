@@ -47,7 +47,8 @@ export async function GET() {
   radky.push(
     ['stranka', t('Novinky z dat', 'Data news (in Czech)'), t('Nová čísla z Česka, Evropy a světa', 'New figures from Czechia, Europe and the world'), '/novinky/', 'blesk'],
     ['stranka', t('Žebříčky', 'Rankings'), t('Kde je Česko ve světě a žebříčky z Česka', 'Where Czechia ranks in the world and rankings from Czechia'), o('/zebricky/'), 'graf'],
-    ['stranka', t('Mapa Česka', 'Map of Czechia'), t('Kraje, města, vývoj v čase', 'Regions, cities, change over time'), o('/mapa/'), 'mapa'],
+    ['stranka', t('Mapa Česka', 'Map of Czechia'), t('Obce, řeky, vlaky, hrady, mzdy i ceny bytů', 'Regions, cities, change over time'), o('/mapa/'), 'mapa', t('mapa česka obce okresy kraje příroda doprava památky služby', 'map regions cities')],
+    ...(en ? [] : [['stranka', 'Kraje a města v čase', 'Mapa krajů s vývojem, vlaky za 24 hodin a Česko ve 3D', '/mapa/kraje/', 'mapa'] as Radek]),
     ['stranka', t('Svět', 'World'), t('Glóbus a srovnání s Českem', 'Globe and comparison with Czechia'), o('/svet/'), 'svet'],
     ['stranka', t('Hry', 'Games'), t('Hry s daty, celkové skóre a síň slávy', 'Data games, total score and hall of fame'), o('/hry/'), 'kostka', t('hra hry skóre úroveň síň slávy zábava', 'game games score level hall of fame fun')],
     ['stranka', t('Vlajky světa', 'World Flags'), t('Kostka, kartičky a bleskovka se 197 státy', 'Dice, cards and a blitz round with 197 countries'), o('/hry/vlajky-sveta/'), 'kostka', t('hra vlajky kvíz státy hlavní města měny jazyky sousedé', 'game flags quiz countries capitals currencies languages neighbours')],
@@ -60,8 +61,8 @@ export async function GET() {
     ...(en ? [] : [['stranka', 'Historické okénko', 'Česko na mapě rok po roku od Sámovy říše po dnešek', '/historie/', 'kniha', 'historie dějiny mapa v čase území panovníci králové prezidenti rody osobnosti války mor'] as Radek]),
     ['stranka', t('Metodika a zdroje', 'Methodology and sources'), t('Odkud jsou data a jak s nimi pracujeme', 'Where the data come from and how we work with them'), o('/metodika/'), 'kniha', t('opravy chyby licence cc by', 'corrections errors licence cc by')],
     ['stranka', t('Soukromí a cookies', 'Privacy and cookies'), t('Co web ukládá', 'What the site stores'), o('/metodika/#soukromi'), 'stit', 'gdpr'],
-    ['mapa', t('Vlaky za 24 hodin', 'Trains in 24 hours'), t('Mapa Česka · všech 9 143 vlaků jednoho dne', 'Map of Czechia · all 9,143 trains of one day'), o('/mapa/#v=vlaky'), 'vlak', t('železnice jízdní řád doprava', 'railway timetable transport')],
-    ['mapa', t('Česko ve 3D', 'Czechia in 3D'), t('Mapa Česka · 6 254 obcí jako sloupce', 'Map of Czechia · 6,254 municipalities as columns'), o('/mapa/#cesko-3d'), 'kostka', t('obce 3d model', 'municipalities towns 3d model')],
+    ['mapa', t('Vlaky za 24 hodin', 'Trains in 24 hours'), t('Mapa Česka · všech 9 143 vlaků jednoho dne', 'Map of Czechia · all 9,143 trains of one day'), o('/mapa/kraje/#v=vlaky'), 'vlak', t('železnice jízdní řád doprava', 'railway timetable transport')],
+    ['mapa', t('Česko ve 3D', 'Czechia in 3D'), t('Mapa Česka · 6 254 obcí jako sloupce', 'Map of Czechia · 6,254 municipalities as columns'), o('/mapa/kraje/#cesko-3d'), 'kostka', t('obce 3d model', 'municipalities towns 3d model')],
     ['mapa', t('Kam letí čeští čápi', 'Where Czech storks fly'), t('Svět · cesta devíti čápů na zimu', 'World · nine storks’ journey for the winter'), o('/svet/#capi'), 'ptak', t('čáp čápi migrace ptáci', 'stork storks migration birds')],
     ['mapa', t('Konflikty ve světě', 'Conflicts in the world'), t('Svět · války a ozbrojené konflikty na glóbusu', 'World · wars and armed conflicts on the globe'), o('/svet/#v=konflikty'), 'svet', t('války válka boje konflikt ukrajina gaza súdán ucdp', 'wars war fighting conflict ukraine gaza sudan ucdp')],
   );
@@ -81,15 +82,22 @@ export async function GET() {
   }
   if (hlasovaniZapnute) radky.push(['stranka', t('Hlasuj o dalším dílu', 'Vote for the next episode'), t('Vyber zemi pro Česko vs. svět', 'Pick a country for Czechia vs. the World'), o('/hlasovani/'), 'hlas', t('hlasování anketa', 'vote poll')]);
 
+  // Témata nové mapy Česka (jen česky)
+  if (!en) for (const [h, n, p, k] of [
+    ['priroda', 'Příroda na mapě', 'řeky, lesy, hory a chráněná území', 'národní parky chko rybníky potoky vrcholy památné stromy rezervace'], ['zeleznice', 'Vlaky právě teď', 'poloha podle jízdního řádu a odjezdy ze stanic', 'železnice tratě stanice odjezdy'],
+    ['silnice', 'Dálnice a silnice', 'dálnice, silnice, čerpací stanice a nabíječky', 'doprava benzinka elektromobil nehody'], ['pamatky', 'Památky na mapě', 'hrady, zámky, rozhledny, jeskyně a UNESCO', 'výlety zříceniny muzea zoo vodopády kláštery'], ['sluzby', 'Služby na mapě', 'nemocnice, lékárny, pošty a školy', 'policie knihovny divadla vysoké školy'],
+    ['nezamestnanost', 'Nezaměstnanost podle obcí', 'kraje, okresy i obce', 'práce úřad práce'], ['stehovani', 'Stěhování podle obcí', 'kam se lidé stěhují', 'přírůstek úbytek obyvatel'],
+  ]) radky.push(['mapa', n, `Mapa Česka · ${p}`, `/mapa/#${h}`, 'mapa', k]);
+
   // Vrstvy mapy Česka
-  for (const v of vrstvy) radky.push(['mapa', v.nazev, `${t('Mapa Česka', 'Map of Czechia')} · ${v.popis}`, o(`/mapa/#v=${v.id}`), 'mapa']);
+  for (const v of vrstvy) radky.push(['mapa', v.nazev, `${t('Mapa Česka', 'Map of Czechia')} · ${v.popis}`, o(`/mapa/kraje/#v=${v.id}`), 'mapa']);
 
   // Kraje a města
   for (const k of (krajeData as { kraje: { id: string; nazev: string }[] }).kraje) {
-    radky.push(['kraj', k.nazev, t('Kraj · na Mapě Česka', 'Region · on the Map of Czechia'), o(`/mapa/#v=obyvatele&k=${k.id}`), 'spendlik']);
+    radky.push(['kraj', k.nazev, t('Kraj · na Mapě Česka', 'Region · on the Map of Czechia'), o(`/mapa/kraje/#v=obyvatele&k=${k.id}`), 'spendlik']);
   }
   (mestaData as { mesta: { n: string }[] }).mesta.forEach((m, i) => {
-    radky.push(['mesto', en && m.n === 'Praha' ? 'Prague' : m.n, t('Město · vývoj počtu obyvatel', 'City · population over time'), o(`/mapa/#v=mesta&c=${i}`), 'mesto', en && m.n === 'Praha' ? 'Praha' : undefined]);
+    radky.push(['mesto', en && m.n === 'Praha' ? 'Prague' : m.n, t('Město · vývoj počtu obyvatel', 'City · population over time'), o(`/mapa/kraje/#v=mesta&c=${i}`), 'mesto', en && m.n === 'Praha' ? 'Praha' : undefined]);
   });
 
   // Světové žebříčky

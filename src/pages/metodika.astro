@@ -44,7 +44,19 @@ const vrstvy = SVET_VRSTVY.filter((v) => v.id !== 'epizody');
       ))}
     </ul>
 
-    <h2 id="mapa">Data na Mapě Česka</h2>
+    <h2 id="mapa-ceska">Mapa Česka</h2>
+    <p>
+      <a href="/mapa/">Mapa Česka</a> má u každé vrstvy v nabídce napsaný zdroj a rok. Čísla za kraje, okresy a obce jsou z ČSÚ, HDP krajů z Eurostatu.
+      Chráněná území, památné stromy, lesy, podnebí a výškopis jsou z otevřených dat AOPK ČR, hranice obcí z ČÚZK. Nezaměstnanost za jednotlivé
+      obce má ČSÚ naposledy ke konci roku 2024.
+    </p>
+    <p>
+      Řeky, silnice, tratě, památky a služby jsou z OpenStreetMap (licence ODbL), odkazy na články z Wikidat. Není to úřední evidence, něco může chybět,
+      proto u počtů píšu „na mapě je“. Vlaky jedou podle jízdního řádu pro běžný pracovní den (úterý 6. 10. 2026) a zpoždění mapa nezná.
+      Délky řek a silnic jsou změřené z mapy, od úředních se můžou o pár procent lišit. Ulice po přiblížení dodává OpenFreeMap.
+    </p>
+
+    <h2 id="mapa">Kraje a města v čase</h2>
     <p>
       Krajské vrstvy s vývojem v čase pocházejí z Eurostatu (kraje jsou tam regiony NUTS 3), ostatní z ČSÚ. Počty obyvatel měst jsou
       z databáze ČSÚ za vybraná města a platí vždy v hranicích města v daném roce, takže skoky můžou způsobit i připojení obcí.
@@ -222,6 +234,10 @@ const vrstvy = SVET_VRSTVY.filter((v) => v.id !== 'epizody');
       </p>
     </>}
     <p>
+      <strong>Mapa Česka</strong> se tě na polohu zeptá, jen když klikneš na Moje okolí. Poloha se nikam neukládá a obec, ve které jsi, najde přímo tvůj prohlížeč.
+      Když polohu povolíš, mapa se na telefonu příště otevře rovnou u tebe.
+    </p>
+    <p>
       <strong>Mapa supermarketů</strong> se tě na polohu zeptá, jen když klikneš na Najít nejbližší. Poloha se nikam neukládá a nejbližší prodejny
       spočítá přímo tvůj prohlížeč.{web.trasy && ' Kvůli času a vzdálenosti cesty pošle mapa polohu zaokrouhlenou asi na 10 m a polohy nejbližších prodejen přes server webu (Cloudflare) do Mapy.com.'}
     </p>
@@ -233,7 +249,7 @@ const vrstvy = SVET_VRSTVY.filter((v) => v.id !== 'epizody');
       {web.umami && <li><strong>Umami</strong> měří návštěvnost bez cookies a bez ukládání čehokoli do prohlížeče. Vidí tvou IP adresu, ale neukládá ji. Já vidím jen souhrnná čísla: které stránky se čtou, odkud lidé přišli (třeba z Instagramu), z jaké země a z jakého zařízení. U her a mapy supermarketů se navíc počítá, kolik her se spustí a dohraje a kolikrát někdo použije trasu nebo navigaci k prodejně, a to bez tvé polohy. U hlasování se počítá, pro kterou zemi hlasy padají, u přepínače jazyka, kolikrát se použije.</li>}
       {ucet && <li><strong>Supabase</strong>, jen když jsi ve hrách přihlášený: vidí tvou IP adresu, e-mail a herní data. Služba, která posílá e-maily s kódem, uvidí tvou e-mailovou adresu.</li>}
       {ucet && <li><strong>Google</strong>, když se přihlásíš přes Google: dozví se, že ses přihlásil(a) do her na data.cesky.</li>}
-      <li><strong>OpenFreeMap</strong>, odkud se načítá podklad mapy supermarketů (ulice, řeky, názvy). Uvidí tvou IP adresu a kterou část mapy si prohlížíš. Cookies nepoužívá.</li>
+      <li><strong>OpenFreeMap</strong>, odkud se načítá podklad mapy supermarketů a ulice na Mapě Česka po přiblížení. Uvidí tvou IP adresu a kterou část mapy si prohlížíš. Cookies nepoužívá.</li>
       {web.trasy && <li><strong>Cloudflare a Mapy.com (Seznam.cz)</strong>, jen když na mapě supermarketů hledáš nejbližší prodejny: Cloudflare vidí tvou IP adresu, Mapy.com jen zaokrouhlenou polohu, ze které počítají trasu.</li>}
     </ul>
     <p>Písma, vlajky, mapy i data grafů jsou uložené přímo na webu, nic dalšího se odjinud nenačítá. Jedinou výjimkou je podklad mapy supermarketů{web.umami && ', měřicí skript Umami'}{ucet && ' a spojení se Supabase, když jsi ve hrách přihlášený'}. Odkazy na Instagram, TikTok a Facebook jsou obyčejné odkazy, jejich obsah se sem nevkládá.</p>

@@ -1,5 +1,5 @@
-// Mapa Česka přes celou obrazovku (zkušební stránka /ladeni/mapa/). Jedna mapa (MapLibre), šest témat.
-// Obsah, texty a barvy jsou v temata.js, data v public/ladeni/mapa/data/. Ulice po přiblížení dává OpenFreeMap.
+// Mapa Česka přes celou obrazovku (/mapa/). Jedna mapa (MapLibre), šest témat.
+// Obsah, texty a barvy jsou v temata.js, data v public/mapa-ceska/data/. Ulice po přiblížení dává OpenFreeMap.
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { IKONY, RADY, DVE, UKAZATELE, TEMATA, BARVY, LES, KLIMA, VYSKA, PROUD, BODY, DRUH, OSM } from './temata.js';
@@ -13,7 +13,7 @@ const bezDia = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLower
 const uzka = () => innerWidth <= 860;
 const klid = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const soubory = {}, hotove = {};
-const nacti = (f) => (soubory[f] ??= fetch(`/ladeni/mapa/data/${f}.json`).then((r) => { if (!r.ok) throw Error(f); return r.json(); }).then((d) => (hotove[f] = d)).catch((e) => { delete soubory[f]; throw e; }));
+const nacti = (f) => (soubory[f] ??= fetch(`/mapa-ceska/data/${f}.json`).then((r) => { if (!r.ok) throw Error(f); return r.json(); }).then((d) => (hotove[f] = d)).catch((e) => { delete soubory[f]; throw e; }));
 
 // ---------- Geometrie: souřadnice jsou v souborech zabalené jako text
 const dec = (s) => { let i = 0, x = 0, y = 0; const o = []; const n = () => { let r = 0, b, h = 0; do { b = s.charCodeAt(i++) - 63; r |= (b & 31) << h; h += 5; } while (b >= 32); return r & 1 ? ~(r >> 1) : r >> 1; }; while (i < s.length) { x += n(); y += n(); o.push([x / 1e4, y / 1e4]); } return o; };
@@ -123,7 +123,7 @@ vr('vyber', 'vyberCara', 'line', 'vyberCara', { layout: KULATE, paint: { 'line-c
 vr('vyber', 'vyberBod', 'circle', 'vyberBod', { paint: { 'circle-radius': 15, 'circle-color': '#F08829', 'circle-opacity': 0.25, 'circle-stroke-color': '#F08829', 'circle-stroke-width': 3 } });
 vr('popisky', 'ja', 'circle', 'ja', { paint: { 'circle-radius': 8, 'circle-color': '#2F7FBE', 'circle-stroke-color': '#FFFFFF', 'circle-stroke-width': 3 } });
 vr('mesta', 'mesta', 'circle', 'mesta', { paint: { 'circle-radius': ['interpolate', ['linear'], ['get', 'p'], 0, 2, 20000, 3.4, 300000, 6], 'circle-stroke-width': 1.4 } });
-vr('popisky', 'sousede', 'symbol', 'sousede', { layout: { 'text-field': ['get', 'n'], 'text-font': TEXT, 'text-size': ['match', ['get', 's'], 1, 15, 12], 'text-letter-spacing': ['match', ['get', 's'], 1, 0.12, 0], 'symbol-sort-key': ['-', 0, ['get', 's']] }, paint: { 'text-opacity': ['match', ['get', 's'], 1, 0.95, 0.75] } });
+vr('popisky', 'sousede', 'symbol', 'sousede', { layout: { 'text-field': ['get', 'n'], 'text-font': TEXT, 'text-size': ['match', ['get', 's'], 1, 15, 12], 'symbol-sort-key': ['-', 0, ['get', 's']] }, paint: { 'text-opacity': ['match', ['get', 's'], 1, 0.95, 0.75] } });
 vr('popisky', 'popisky', 'symbol', 'popisky', { layout: { 'text-field': ['format', ['get', 'n'], { 'font-scale': 0.92 }, '\n', {}, ['get', 'h'], { 'font-scale': 1.1 }], 'text-font': NAZEV, 'text-size': zoomy(5, 11, 6, 12, 7, 14, 9, 17), 'text-line-height': 1.15, 'text-padding': 1 }, paint: { 'text-halo-width': 1.6 } });
 vr('popisky', 'mestaJmena', 'symbol', 'mesta', { layout: { 'text-field': ['get', 'n'], 'text-font': NAZEV, 'text-size': ['interpolate', ['linear'], ['get', 'p'], 0, 11.5, 20000, 13, 300000, 16.5], 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 0.6, 'text-justify': 'auto', 'symbol-sort-key': ['-', 0, ['get', 'p']], 'text-padding': 3 }, paint: { 'text-halo-width': 1.8 } });
 
@@ -164,7 +164,7 @@ const VRSTVY = {
     const R = await nacti('reky'); V.toky = [...R.toky];
     zdroj('reky', fc(R.toky.map((r, i) => prvek(cary(r[6]), { i, n: r[0], d: r[2] })).concat(prvek(cary(R.bez), { i: -1, n: '', d: 1 }))));
     vr('reky', 'reky', 'line', 'reky', { layout: KULATE, paint: { 'line-color': '#2F7FBE', 'line-width': ['interpolate', ['linear'], ['zoom'], ...SIRKA(5, 0.7), ...SIRKA(8, 1.5), ...SIRKA(12, 3.6)] } });
-    vr('popisky', 'rekyJm', 'symbol', 'reky', { minzoom: 7, filter: ['>=', ['get', 'd'], 100], layout: { 'symbol-placement': 'line', 'symbol-spacing': 340, 'text-field': ['get', 'n'], 'text-font': NAZEV, 'text-size': 12.5, 'text-letter-spacing': 0.04, 'symbol-sort-key': ['-', 0, ['get', 'd']], 'text-max-angle': 32 }, paint: { 'text-color': '#1C5F94', 'text-halo-color': '#EFF6F6', 'text-halo-width': 1.8 } });
+    vr('popisky', 'rekyJm', 'symbol', 'reky', { minzoom: 7, filter: ['>=', ['get', 'd'], 100], layout: { 'symbol-placement': 'line', 'symbol-spacing': 340, 'text-field': ['get', 'n'], 'text-font': NAZEV, 'text-size': 12.5, 'symbol-sort-key': ['-', 0, ['get', 'd']], 'text-max-angle': 32 }, paint: { 'text-color': '#1C5F94', 'text-halo-color': '#EFF6F6', 'text-halo-width': 1.8 } });
     pasma(true); const p = await nacti('potoky'), n0 = R.toky.length; V.toky.push(...p);
     zdroj('potoky', fc(p.map((r, i) => prvek(cary(r[6]), { i: n0 + i, n: r[0], d: r[2] }))));
     vr('potoky', 'potoky', 'line', 'potoky', { layout: KULATE, paint: { 'line-color': '#3E8CC7', 'line-width': zoomy(5, 0.22, 6.5, 0.4, 8, 0.8, 11, 1.7, 14, 3), 'line-opacity': zoomy(5, 0.3, 6.5, 0.42, 8.5, 0.95) } });
@@ -177,7 +177,7 @@ const VRSTVY = {
   } },
   lesy: { vrstvy: ['lesy'], async pridej() { const d = await nacti('lesy'); zdroj('lesy', fc(d.map(([n, p]) => prvek(plocha(p), { n })))); vr('lesy', 'lesy', 'fill', 'lesy', { paint: { 'fill-color': ['match', ['get', 'n'], ...Object.entries(LES).flat(), '#8DB26B'], 'fill-opacity': zoomy(11.5, 0.62, 14, 0.35), 'fill-antialias': false } }); } },
   klima: { vrstvy: ['klima'], async pridej() { const d = (await nacti('priroda')).klima; zdroj('klima', fc(d.map(([n, p]) => prvek(plocha(p), { n })))); vr('klima', 'klima', 'fill', 'klima', { paint: { 'fill-color': ['match', ['get', 'n'], ...Object.entries(KLIMA).flat(), '#ddd'], 'fill-opacity': 0.85 } }); } },
-  vyska: obraz('vyska', '/ladeni/mapa/obr/vyska.webp', RELIEF, 1), satelit: obraz('satelit', '/ladeni/mapa/obr/satelit.webp', [12.00697, 48.50994, 18.9066, 51.08338], 1), relief: obraz('relief', '/ladeni/mapa/obr/relief.webp', RELIEF, 0.9),
+  vyska: obraz('vyska', '/mapa-ceska/obr/vyska.webp', RELIEF, 1), satelit: obraz('satelit', '/mapa-ceska/obr/satelit.webp', [12.00697, 48.50994, 18.9066, 51.08338], 1), relief: obraz('relief', '/mapa-ceska/obr/relief.webp', RELIEF, 0.9),
   vrcholy: { vrstvy: ['vrcholy'], async pridej() {
     const d = await nacti('vrcholy'); zdroj('vrcholy', fc(d.map((r, i) => bod(r[0], r[1], { i, n: r[2], m: r[3], z: r[5] }))));
     vr('popisky', 'vrcholy', 'symbol', 'vrcholy', { layout: { 'icon-image': 'vrchol', 'icon-size': zoomy(5, 0.75, 9, 1), 'text-field': ['concat', ['get', 'n'], '\n', ['to-string', ['get', 'm']], ' m'], 'text-font': NAZEV, 'text-size': 12, 'text-variable-anchor': ['left', 'right', 'top', 'bottom'], 'text-radial-offset': 0.8, 'text-justify': 'auto', 'text-optional': true, 'text-line-height': 1.1, 'symbol-sort-key': ['-', 0, ['get', 'z']], 'icon-padding': 3 }, paint: { 'text-color': '#5A4220', 'text-halo-color': '#F6FAEE', 'text-halo-width': 1.8 } }); pasma(true);
@@ -343,7 +343,7 @@ function kresliInfo() {
   navod = [...navod, stav.tema === 'priroda' ? 'Klikni na kraj a uvidíš jeho lesy, řeky a nejvyšší horu.' : 'Klikni na kraj: mapa se přiblíží a ukáže jeho obce.', 'Čím víc přiblížíš, tím menší místa uvidíš.'];
   $('#titul').textContent = nb(titul); $('#popis').textContent = nb(popis); leg$.innerHTML = leg; $('#navod').innerHTML = navod.map((x) => `<li>${nb(x)}</li>`).join('');
   $('#zdroj').textContent = nb(`Zdroj: ${[...new Set(zdroje)].join('. ')}. Hranice: ČÚZK a ČSÚ.`);
-  document.title = `Mapa Česka: ${T().n}`;
+  document.title = `Mapa Česka: ${T().n} — data.cesky`;
 }
 $('#poradi').onclick = (e) => { const b = e.target.closest('[data-jdi]'); if (b) { otevri(false); jdi(b.dataset.jdi); } };
 const obnov = () => { kresliPanel(); kresliInfo(); prekresli(); obnovDetail(); };
@@ -391,10 +391,10 @@ const udaj = (h, p) => `<div>${nb(h)}<span>${nb(p)}</span></div>`;
 const udaje = (l) => { const z = l.filter(Boolean); return z.length ? `<div class="udaje">${z.join('')}</div>` : ''; };
 const velke = (h, p) => `<p class="velke">${nb(h)}<small>${nb(p)}</small></p>`;
 const radek = (kam, n, h = '') => (kam ? `<button type="button" data-jdi="${esc(kam)}">${nb(esc(n))}<span>${nb(h)}</span></button>` : `<p>${nb(esc(n))}<span>${nb(h)}</span></p>`);
-const rada = (n, l, dal = '') => (l.length ? `<div class="rada"><h3>${n}</h3>${l.join('')}${dal ? `<p class="pozn">${nb(dal)}</p>` : ''}</div>` : '');
+const rada = (n, l, dal = '') => (l.length ? `<div class="mc-rada"><h3>${n}</h3>${l.join('')}${dal ? `<p class="pozn">${nb(dal)}</p>` : ''}</div>` : '');
 const odkaz = (u, n = 'Víc na Wikipedii') => `<a class="wiki" href="${u}" target="_blank" rel="noopener">${n}</a>`;
 const mapy = (x, y) => `https://mapy.com/fnc/v1/showmap?center=${x},${y}&zoom=17&marker=true`;
-const hlava = (n, kde) => `<div class="hlavicka"><div><h2>${esc(n)}</h2>${kde ? `<p class="kde">${nb(esc(kde))}</p>` : ''}</div></div>`;
+const hlava = (n, kde) => `<div class="mc-hlava"><div><h2>${esc(n)}</h2>${kde ? `<p class="kde">${nb(esc(kde))}</p>` : ''}</div></div>`;
 const pozn = (s) => `<p class="pozn">${nb(s)}</p>`;
 function ukazKartu(html) { D.innerHTML = `<button type="button" class="zavri" aria-label="Zavřít">${IK.x}</button>${html}`; D.hidden = false; D.scrollTop = 0; $('#app').classList.add('sDetailem'); }
 function zvyrazni({ pl = [], ca = [], bo = [] } = {}) { map.getSource('vyberPlocha').setData(fc(pl)); map.getSource('vyberCara').setData(fc(ca)); map.getSource('vyberBod').setData(fc(bo)); }
@@ -555,7 +555,7 @@ function coJePod(p, dotyk) {
   const o = dotyk ? 13 : 5, b = [[p.x - o, p.y - o], [p.x + o, p.y + o]], vid = (l) => l.filter((x) => map.getLayer(x) && map.getLayoutProperty(x, 'visibility') !== 'none');
   const najdi = (l) => { const w = vid(l); if (!w.length) return; return map.queryRenderedFeatures(b, { layers: w }).map((f) => { const g = f.geometry.type === 'Point' ? map.project(f.geometry.coordinates) : p; return [Math.hypot(g.x - p.x, g.y - p.y), f]; }).sort((x, y) => x[0] - y[0])[0]?.[1]; };
   const pod = (l) => { const w = vid(l); return w.length ? map.queryRenderedFeatures(p, { layers: w })[0] : undefined; }; let f;
-  const s = vlaky.pod(p, dotyk ? 14 : 8); if (s && map.getZoom() > 6.4) return ['vlak', String(s.i), `${s.n} → ${s.cil}`, 'Klikni a uvidíš další zastávky'];
+  const s = vlaky.pod(p, dotyk ? 14 : 8); if (s && map.getZoom() > 6.4) return ['vlak', String(s.i), `${s.n} směr ${s.cil}`, 'Klikni a uvidíš další zastávky'];
   const body = zapnute().filter((q) => BODY[q.id]).flatMap((q) => [`b-${q.id}`, `s-${q.id}`]);
   if ((f = najdi(body))) { const id = f.layer.id.slice(2), q = V[id][f.properties.i]; return ['bod', `${id}:${f.properties.i}`, q.n, id === 'firmy' ? `${cis(q.v)} mld. Kč` : id === 'elektrarny' ? `${q.d} elektrárna`.replace(/^(na \S+) elektrárna$/, 'elektrárna $1') : q.d || DRUH[id]]; }
   if ((f = najdi(['stanice', 'staniceJm']))) return ['stanice', String(f.properties.i), f.properties.n, `${cis(f.properties.o)} odjezdů za den`];
@@ -608,7 +608,7 @@ addEventListener('keydown', (e) => { if (e.key !== 'Escape' || document.activeEl
 // ---------- Přepnutí tématu a odkaz na konkrétní pohled
 const adresa = () => { const a = `#${C().druh === 'volba' ? stav.volba[stav.tema] ?? stav.tema : T().casti.length > 1 ? C().id : stav.tema}`; if (location.hash !== a) history.replaceState(null, '', a); };
 function tema(q, bezDetailu) {
-  stav.tema = q; document.body.dataset.tema = q; if (stav.urovenPred && !stav.kraj) { stav.uroven = stav.urovenPred; stav.urovenPred = null; }
+  stav.tema = q; $('#app').dataset.tema = q; if (stav.urovenPred && !stav.kraj) { stav.uroven = stav.urovenPred; stav.urovenPred = null; }
   if (stav.kraj && ukaz() && stav.uroven === 'kraj') { stav.urovenPred = 'kraj'; stav.uroven = 'obec'; }
   for (const b of document.querySelectorAll('#temata button')) { const a = b.dataset.t === q; b.setAttribute('aria-pressed', String(a)); if (a && uzka()) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: klid ? 'auto' : 'smooth' }); }
   if (bezDetailu || (stav.detail && !OBLASTI.includes(stav.detail[0]))) zavri();
@@ -616,6 +616,7 @@ function tema(q, bezDetailu) {
 }
 stav.volba.lide = 'obyvatele';
 function zAdresy() {
+  if (/^#(v=|k=|cesko-?3d)/.test(location.hash)) { location.replace(`/mapa/kraje/${location.hash}`); return; } // odkazy na dřívější mapu krajů
   const h = decodeURIComponent(location.hash.slice(1)); if (TEMATA[h]) { tema(h); return; }
   for (const [a, q] of Object.entries(TEMATA)) for (const c of q.casti) { if (c.id === h && q.casti.length > 1) { stav.cast[a] = h; tema(a); return; } const f = c.filtry.find((x) => x.id === h); if (f) { stav.cast[a] = c.id; if (c.druh === 'volba') stav.volba[a] = h; else { f.zap = 1; stav.posledni[c.id] = h; podklad(h, true); } tema(a); return; } }
   tema('lide');
@@ -624,5 +625,5 @@ addEventListener('hashchange', zAdresy);
 if (uzka()) $('#cist').open = false;
 zAdresy(); srovnej();
 if (uzka() && !location.hash.includes('=')) navigator.permissions?.query({ name: 'geolocation' }).then((p) => { if (p.state === 'granted') mojePoloha(true); }).catch(() => {});
-window.__mapa = { map, stav, vyberOblast, vyberPrvek, jdi, tema, obce, vlaky, celeCesko, zajisti, V, TEMATA, spocti, ukaz, coJePod };
+if (new URLSearchParams(location.search).has('ladeni')) window.__mapa = { map, stav, vyberOblast, vyberPrvek, jdi, tema, obce, vlaky, celeCesko, zajisti, V, TEMATA, spocti, ukaz, coJePod };
 })();
