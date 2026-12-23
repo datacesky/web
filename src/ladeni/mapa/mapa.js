@@ -245,7 +245,7 @@ function barviUlice() {
   if (dlazdice) for (const [id, vl] of [['reky', 'line-opacity'], ['voda', 'fill-opacity'], ['trateH', 'line-opacity'], ['trateM', 'line-opacity'], ['dalnicePod', 'line-opacity'], ['dalnice', 'line-opacity'], ['s1', 'line-opacity'], ['s2', 'line-opacity']]) barva(id, vl, zoomy(11.8, 1, 12.5, 0));
   if (dlazdice) barva('potoky', 'line-opacity', zoomy(5, 0.3, 6.5, 0.42, 8.5, 0.95, 11.8, 0.95, 12.5, 0));
   barva('u-sidla', 'fill-color', b.cizina); viditelne('u-sidla', !u && !zap('satelit')); barva('u-budovy', 'fill-color', b.cara); barva('u-cesty', 'line-color', b.cara); barva('u-koleje', 'line-color', zap('hlavni') || zap('mistni') ? '#3E5688' : b.okoli); barva('u-koleje', 'line-width', zap('hlavni') || zap('mistni') ? zoomy(12, 2, 16, 4) : zoomy(12, 0.8, 16, 2));
-  for (const id of ['jmena', 'casti']) { barva(`u-${id}`, 'text-color', b.okoli); barva(`u-${id}`, 'text-halo-color', b.halo); }
+  for (const id of ['jmena', 'casti']) { barva(`u-${id}`, 'text-color', u ? b.text : b.okoli); barva(`u-${id}`, 'text-halo-color', b.halo); }
 }
 map.on('zoomend', () => { if (map.getZoom() >= ULICE_OD - 0.5) pridejUlice(); });
 
