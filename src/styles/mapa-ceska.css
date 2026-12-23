@@ -15,7 +15,7 @@ html:has(.mapa-ceska) .patka, html:has(.mapa-ceska) .dok { display: none !import
 .mapa-ceska button { cursor: pointer; touch-action: manipulation; }
 .mapa-ceska svg { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .mapa-ceska :focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
-.mapa-ceska h1, .mapa-ceska h2 { font-family: var(--f-titulky); margin: 0; text-wrap: balance; }
+.mapa-ceska h2 { font-family: var(--f-titulky); margin: 0; text-wrap: balance; }
 .mapa-ceska p, .mapa-ceska ul, .mapa-ceska ol { margin: 0; padding: 0; }
 .mapa-ceska ul, .mapa-ceska ol { list-style: none; }
 .mapa-ceska .mapa { position: absolute; inset: 0 0 0 392px; overflow: hidden; background: var(--pozadi); transition: background-color .4s; }
@@ -35,6 +35,8 @@ html:has(.mapa-ceska) .patka, html:has(.mapa-ceska) .dok { display: none !import
 .mapa-ceska #navrhy li small { color: var(--druhy); font-size: var(--t-6); text-align: right; }
 .mapa-ceska #navrhy li:hover, .mapa-ceska #navrhy li[aria-selected=true] { background: var(--najeto); }
 .mapa-ceska .temata { display: grid; grid-template-columns: 1.16fr 1fr 1fr; gap: 4px; flex: none; }
+/* místo na tlačítka témat, než je doplní skript, ať panel neposkočí */
+.mapa-ceska .temata:empty { min-height: 100px; }
 .mapa-ceska .temata button { display: flex; align-items: center; gap: 5px; height: 48px; padding: 0 5px; border: 0; border-radius: var(--r-2); background: none; font-size: var(--t-6); font-weight: 700; }
 .mapa-ceska .temata img { width: 32px; height: 32px; flex: none; }
 .mapa-ceska .temata button:hover { background: var(--najeto); }
@@ -73,11 +75,13 @@ html:has(.mapa-ceska) .patka, html:has(.mapa-ceska) .dok { display: none !import
 .mapa-ceska .poradi li span:first-child { color: var(--druhy); }
 .mapa-ceska .poradi li b { font-weight: 700; }
 .mapa-ceska .zdroj { font-size: var(--t-7); color: var(--druhy); }
+.mapa-ceska .dalsi p { color: var(--druhy); font-size: var(--t-6); line-height: 1.5; padding: 4px 0 8px; }
+.mapa-ceska .dalsi li a { display: inline-block; padding: 6px 0; color: inherit; font-size: var(--t-5); }
 .mapa-ceska .spodni { pointer-events: none; }
 .mapa-ceska .mc-nadpis { position: absolute; z-index: 2; left: 420px; top: 22px; max-width: min(780px,calc(100% - 460px)); transition: opacity .3s; }
 .mapa-ceska.siroka .mc-nadpis, .mapa-ceska.siroka .mc-legenda { left: 28px; }
 .mapa-ceska.zblizka .mc-nadpis { opacity: 0; }
-.mapa-ceska h1 { font-size: var(--t-3); line-height: 1.15; font-weight: 800; }
+.mapa-ceska .mc-nadpis h2 { font-size: var(--t-3); line-height: 1.15; font-weight: 800; }
 .mapa-ceska .mc-popis { color: var(--druhy); max-width: 60ch; margin-top: 8px; }
 .mapa-ceska .mc-legenda { position: absolute; z-index: 3; left: 412px; bottom: 36px; max-width: calc(100% - 500px); display: flex; flex-wrap: wrap; gap: 6px 16px; padding: 12px 16px; border-radius: var(--r-2); background: var(--plovouci); font-size: var(--t-6); font-variant-numeric: tabular-nums; }
 .mapa-ceska .mc-legenda:empty { display: none; }
@@ -136,6 +140,7 @@ html:has(.mapa-ceska) .patka, html:has(.mapa-ceska) .dok { display: none !import
   .mapa-ceska .mc-hledani input { border: 0; height: 48px; }
   .mapa-ceska .mc-hledani>svg { top: 14px; }
   .mapa-ceska #navrhy { top: 54px; }
+  .mapa-ceska .temata:empty { min-height: 56px; }
   .mapa-ceska .temata { display: flex; overflow-x: auto; padding: 2px 10px 12px; scrollbar-width: none; }
   .mapa-ceska .temata::-webkit-scrollbar { display: none; }
   .mapa-ceska .temata button, .mapa-ceska .temata button:hover { flex: none; height: 42px; padding: 0 14px 0 6px; border-radius: var(--r-3); background: var(--plovouci); }
@@ -151,7 +156,7 @@ html:has(.mapa-ceska) .patka, html:has(.mapa-ceska) .dok { display: none !import
   .mapa-ceska .filtry button { min-height: 46px; }
   .mapa-ceska .spodni { pointer-events: auto; position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; display: flex; flex-direction: column; gap: 10px; padding: 14px 16px 16px; background: var(--panel); border-radius: var(--r-2) var(--r-2) 0 0; }
   .mapa-ceska .mc-nadpis, .mapa-ceska.siroka .mc-nadpis, .mapa-ceska.zblizka .mc-nadpis { position: static; max-width: none; opacity: 1; }
-  .mapa-ceska h1 { font-size: var(--t-4); line-height: 1.25; }
+  .mapa-ceska .mc-nadpis h2 { font-size: var(--t-4); line-height: 1.25; }
   .mapa-ceska .mc-popis { display: none; }
   .mapa-ceska .mc-legenda, .mapa-ceska.siroka .mc-legenda { position: static; max-width: none; padding: 0; background: none; box-shadow: none; border-radius: 0; gap: 4px 14px; }
   .mapa-ceska .mc-legenda.skala { grid-auto-columns: minmax(0,1fr); }

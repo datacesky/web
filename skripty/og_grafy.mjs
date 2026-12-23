@@ -1,0 +1,69 @@
+// Náhledové obrázky pro sdílení (1200 × 630) ke stránkám /grafy/…: public/og/graf-<id>.png a anglicky graf-<id>-en.png.
+// Data bere ze src/content/grafy/, u supermarketů z public/data/obchody.json. Po změně dat spustit znovu:
+//   node skripty/og_grafy.mjs            (všechny)
+//   node skripty/og_grafy.mjs nejbohatsi-cesi
+// Potřebuje Google Chrome, cestu jde dát do proměnné CHROME.
+import { execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import yaml from 'js-yaml';
+
+const CHROME = process.env.CHROME ?? ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
+const cs = (n, d = 0) => n.toLocaleString('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d });
+const en = (n, d = 0) => n.toLocaleString('en-GB', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+// n = nadpis, p = co je v grafu, h = zápis hodnoty, r = kolik řádků, z = zdroj
+const GRAFY = {
+  'nejbohatsi-cesi': { n: ['Nejbohatší Češi 2026', 'Richest Czechs 2026'], p: ['Majetek v miliardách korun', 'Wealth in billions of Czech crowns'], z: ['Forbes Česko, 2026', 'Forbes Česko, 2026'], cele: true },
+  'nejvetsi-ceske-firmy': { n: ['Největší české firmy', 'Largest Czech companies'], p: ['Tržby za rok 2024 v miliardách korun', 'Revenue for 2024 in billions of Czech crowns'], z: ['CZECH TOP 100, tržby za rok 2024', 'CZECH TOP 100, revenue for 2024'], d: 1 },
+  'supermarkety-v-cesku': { n: ['Supermarkety v Česku'], p: ['Počet prodejen podle řetězců'], z: ['OpenStreetMap, 2026'], r: 7 },
+  'vysokoskolaci-v-evrope': { n: ['Vysokoškoláci v Evropě', 'University graduates in Europe'], p: ['Podíl lidí ve věku 25 až 34 let, rok 2025', 'Share of people aged 25 to 34, 2025'], z: ['Eurostat, 2025', 'Eurostat, 2025'], d: 1, konec: '%', cesko: true },
+  'zahranicni-turiste-2025': { n: ['Zahraniční turisté v Česku 2025', 'Foreign tourists in Czechia 2025'], p: ['Hosté v tisících podle země, kde žijí', 'Guests in thousands by country of residence'], z: ['ČSÚ, 2025', 'Czech Statistical Office, 2025'], deleno: 1000 },
+};
+
+const pismo = (f) => `data:font/woff2;base64,${readFileSync(`node_modules/${f}`).toString('base64')}`;
+const FONTY = [
+  ['Montserrat', 900, '@fontsource/montserrat/files/montserrat-latin-900-normal.woff2', 'U+0000-00FF'],
+  ['Montserrat', 900, '@fontsource/montserrat/files/montserrat-latin-ext-900-normal.woff2', 'U+0100-02BA'],
+  ['Archivo', '100 900', '@fontsource-variable/archivo/files/archivo-latin-wght-normal.woff2', 'U+0000-00FF,U+2000-206F'],
+  ['Archivo', '100 900', '@fontsource-variable/archivo/files/archivo-latin-ext-wght-normal.woff2', 'U+0100-02BA'],
+].map(([n, w, f, u]) => `@font-face{font-family:${n};font-weight:${w};src:url(${pismo(f)}) format('woff2');unicode-range:${u}}`).join('');
+
+const stranka = (nadpis, podnadpis, zdroj, radky) => {
+  const max = Math.max(...radky.map((r) => r.v)), vys = radky.length > 5 ? 40 : 52, mez = radky.length > 5 ? 9 : 16;
+  return `<!doctype html><meta charset="utf-8"><style>${FONTY}
+*{box-sizing:border-box;margin:0}body{width:1200px;height:630px;padding:52px 60px 40px;background:#F3EFE6;color:#1B2A4A;font-family:Archivo;display:flex;flex-direction:column}
+header{display:flex;justify-content:space-between;align-items:flex-start;gap:40px}h1{font:900 56px/1.12 Montserrat;letter-spacing:-.02em}
+.logo{font:900 34px/1.2 Montserrat;letter-spacing:-.02em;white-space:nowrap;padding-top:10px}.logo i{font-style:normal;color:#F0882A}
+p{margin-top:10px;font-size:27px;font-weight:600;color:#4A5670}ol{list-style:none;padding:0;margin:auto 0;display:grid;gap:${mez}px}
+li{display:grid;grid-template-columns:300px 1fr;align-items:center;gap:20px;font-size:27px;font-weight:700;height:${vys}px}
+li>span:first-child{white-space:nowrap}.d{display:flex;align-items:center;gap:16px}.d b{display:block;height:${vys - 8}px;border-radius:8px;background:#1B2A4A}
+.d strong{font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}li.o .d b{background:#F0882A}footer{font-size:21px;font-weight:600;color:#4A5670;display:flex;justify-content:space-between}
+</style><header><div><h1${nadpis.length > 25 ? ' style="font-size:45px"' : ''}>${nadpis}</h1><p>${podnadpis}</p></div><div class="logo">data<i>.cesky</i></div></header>
+<ol>${radky.map((r) => `<li class="${r.o ? 'o' : ''}"><span>${r.n}</span><span class="d"><b style="width:${(r.v / max) * 610}px"></b><strong>${r.t}</strong></span></li>`).join('')}</ol>
+<footer><span>${zdroj}</span><span>datacesky.cz</span></footer>`;
+};
+
+// Rodina se píše krátce („Kellnerovi“), hvězdičky k poznámkám na obrázek nepatří
+const jmeno = (cele, kratce) => (/rodinou$|family$/.test(cele) ? kratce : cele).replace('*', '');
+const slozka = mkdtempSync(join(tmpdir(), 'og-'));
+const jen = process.argv[2];
+for (const [id, g] of Object.entries(GRAFY)) {
+  if (jen && jen !== id) continue;
+  const data = yaml.load(readFileSync(`src/content/grafy/${id}.md`, 'utf-8').split(/^---$/m)[1]);
+  const polozky = id === 'supermarkety-v-cesku'
+    ? JSON.parse(readFileSync('public/data/obchody.json', 'utf-8')).retezce.map((r) => ({ nazev: r.nazev, hodnota: r.pocet })).sort((a, b) => b.hodnota - a.hodnota)
+    : data.polozky;
+  g.n.forEach((nadpis, j) => {
+    const f = j ? en : cs, nazvy = j ? (g.cele ? data.en.cele : data.en.polozky) : polozky.map((p) => (g.cele ? p.cele : p.nazev));
+    const vse = polozky.map((p, i) => ({ n: jmeno(nazvy?.[i] ?? p.nazev, j ? data.en.polozky?.[i] : p.nazev), v: p.hodnota, t: `${f(p.hodnota / (g.deleno ?? 1), g.d ?? 0)}${g.konec ? `${j ? '' : ' '}${g.konec}` : ''}`, i }));
+    let radky = vse.slice(0, g.r ?? 5);
+    if (g.cesko) { const c = vse.findIndex((_, i) => polozky[i].kategorie === 'Česko'); radky = [...vse.slice(0, 4), { ...vse[c], n: j ? `${vse[c].n} (24th)` : `${vse[c].n} (24.)`, o: true }]; }
+    else radky[0].o = true;
+    const html = join(slozka, 'og.html'), cil = `public/og/graf-${id}${j ? '-en' : ''}.png`;
+    writeFileSync(html, stranka(nadpis, g.p[j], `${j ? 'Source' : 'Zdroj'}: ${g.z[j]}`, radky));
+    execFileSync(CHROME, ['--headless=new', '--no-sandbox', '--hide-scrollbars', '--force-device-scale-factor=1', '--virtual-time-budget=2000', '--window-size=1200,630', `--screenshot=${cil}`, `file://${html}`], { stdio: 'ignore' });
+    console.log(cil);
+  });
+}

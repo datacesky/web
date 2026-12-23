@@ -1,6 +1,8 @@
 ---
 titul: "Největší české firmy podle tržeb"
 perex: "Nejvíc utržila v roce 2024 skupina EP Group, 692 miliard korun. Druhá Škoda Auto měla 639,8 miliardy."
+titulHledani: "Největší české firmy: top 10 podle tržeb"
+popisHledani: "Deset největších firem v Česku podle tržeb (obratu) za rok 2024: EP Group 692 miliard korun, Škoda Auto 639,8, ČEZ 344,7 a Agrofert 211,7. Zdroj CZECH TOP 100."
 datum: 2026-09-17
 tema: "Peníze"
 zdroj: "CZECH TOP 100, 31. ročník (tržby za rok 2024)"
@@ -28,6 +30,8 @@ polozky:
 en:
   popisy: ["Daniel Křetínský’s holding: energy group EPH (gas, power, heat), Britain’s Royal Mail with the GLS parcel network and a stake in Metro.", "Car maker in the Volkswagen Group with plants in Mladá Boleslav, Kvasiny and Vrchlabí.", "Majority state-owned energy company: generates electricity (Temelín and Dukovany nuclear plants, coal, renewables), distributes and sells it.", "A conglomerate of about 200 companies: farming, food (Kostelecké uzeniny, Penam, Olma) and chemicals.", "Hyundai’s only plant in the EU, in Nošovice. In 2025 it built 276,000 cars, three quarters of them Tucsons, plus the Kona Electric and i30.", "Czech arm of Taiwan’s Foxconn: it assembles computers for HP in Pardubice and servers and supercomputers for HPE in Kutná Hora.", "Refineries in Litvínov and Kralupy nad Vltavou, petrochemicals and Orlen filling stations. Owned by Poland’s Orlen.", "State-owned (the finance ministry is the sole shareholder): fuel depots and pipelines and 285 EuroOil and Robin Oil filling stations.", "Hypermarket chain from Germany’s Schwarz Group, which also owns Lidl.", "Sells steel from the Třinecké železárny – Moravia Steel group: rails, wire, bars and other rolled products. Třinecké železárny is the largest steelmaker in Czechia."]
   titul: "Largest Czech companies by revenue"
+  titulHledani: "Largest Czech companies: top 10 by revenue"
+  popisHledani: "The biggest companies in the Czech Republic by 2024 revenue: EP Group (CZK 692bn), Škoda Auto (640bn), ČEZ (345bn), Agrofert, Hyundai and Foxconn. Source: CZECH TOP 100."
   perex: "EP Group took in the most in 2024, CZK 692 billion. Second-placed Škoda Auto had CZK 639.8 billion."
   zdroj: "CZECH TOP 100, 31st edition (revenue for 2024)"
   jednotka: "CZK bn"

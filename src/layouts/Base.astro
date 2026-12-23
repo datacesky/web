@@ -18,6 +18,10 @@ interface Props {
   obrazek?: string;
   // stránka, která anglickou verzi nemá, i když její adresa mezi přeloženými je (třeba nový graf bez bloku en)
   jenCesky?: boolean;
+  // krátký název stránky do drobečkové navigace pro vyhledávače; bez něj se vezme začátek titulku
+  nazev?: string;
+  // stránka nemá být ve vyhledávačích (dílny /ladeni/ se poznají samy)
+  neindexovat?: boolean;
   // lev Václav v patičce (404 má vlastního nahoře)
   sVaclavem?: boolean;
 }
@@ -27,6 +31,8 @@ const {
   popis = t('Česko v mapách, grafech a číslech. Ověřená data z ČSÚ, Eurostatu a dalších primárních zdrojů.', 'Czechia in maps, charts and numbers. Verified data from the Czech Statistical Office, Eurostat and other primary sources.'),
   obrazek,
   jenCesky = false,
+  nazev,
+  neindexovat = false,
   sVaclavem = true,
 } = Astro.props;
 
@@ -38,9 +44,11 @@ const ogObrazek = new URL(obrazek ?? '/og/uvod.png', Astro.site);
 const cesta = bezJazyka(Astro.url.pathname);
 const aktivni = (prefix: string) => (cesta.startsWith(prefix) ? 'page' : undefined);
 // Stejná stránka v druhém jazyce: přepínač CZ / EN a odkazy hreflang pro vyhledávače
-const preklad = !jenCesky && maPreklad(cesta);
+const mapaKraju = cesta === '/mapa/kraje/';
+const preklad = !jenCesky && (maPreklad(cesta) || mapaKraju);
 const druha = preklad ? protejsek(cesta) : { cs: cesta, en: '/en/' };
-const hreflang = preklad ? [
+// Nová česká /mapa/ vede přepínačem na anglickou mapu krajů, ale není to stejná stránka, proto bez hreflang
+const hreflang = preklad && (en || cesta !== '/mapa/') ? [
   { j: 'cs', href: new URL(druha.cs, Astro.site) },
   { j: 'en', href: new URL(druha.en, Astro.site) },
   { j: 'x-default', href: new URL(druha.cs, Astro.site) },
@@ -55,7 +63,8 @@ const vaclav = sVaclavem ? pruvodce(cesta) : null;
 const ukazatelPostupu = cesta !== '/' && !supermarkety;
 
 // Drobečková navigace pro vyhledávače (BreadcrumbList)
-const nazevStranky = titul.split(/ — | \| /)[0];
+const nazevStranky = nazev ?? titul.split(/ — | \| /)[0];
+const skryta = neindexovat || cesta.startsWith('/ladeni/');
 const SEKCE_DROBKU = [
   { p: SUPERMARKETY, n: t('Mapy Česka', 'Maps of Czechia'), h: odkaz('/mapa/') },
   { p: '/novinky', n: t('Novinky z dat', 'Data news'), h: '/novinky/' },
@@ -75,7 +84,7 @@ const drobky: { n: string; h?: string }[] = cesta === '/' ? [] : [
   ...(sekceDrobku ? [{ n: sekceDrobku.n, h: sekceDrobku.h }] : []),
   ...(!sekceDrobku || bezJazyka(sekceDrobku.h) !== cesta ? [{ n: nazevStranky }] : []),
 ];
-const drobkyLd = drobky.length > 1 ? {
+const drobkyLd = drobky.length > 1 && !skryta ? {
   '@context': 'https://schema.org', '@type': 'BreadcrumbList',
   itemListElement: drobky.map((d, i) => ({ '@type': 'ListItem', position: i + 1, name: d.n, item: new URL(d.h ?? Astro.url.pathname, Astro.site).href })),
 } : null;
@@ -83,7 +92,7 @@ const drobkyLd = drobky.length > 1 ? {
 const organizaceLd = {
   '@context': 'https://schema.org', '@type': 'Organization', name: 'data.cesky', alternateName: 'Data Česky', url: 'https://datacesky.cz/',
   logo: 'https://datacesky.cz/logo.png', email: 'data.cesky@gmail.com',
-  sameAs: ['https://www.instagram.com/data.cesky/', 'https://www.tiktok.com/@data.cesky', 'https://www.facebook.com/data.cesky'],
+  sameAs: ['https://www.instagram.com/data.cesky/', 'https://www.tiktok.com/@data.cesky', 'https://www.youtube.com/@data.cesky.youtube', 'https://www.facebook.com/data.cesky'],
 };
 
 const IG = 'https://www.instagram.com/data.cesky/';
@@ -162,13 +171,13 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
     <meta name="twitter:title" content={titul} />
     <meta name="twitter:description" content={popis} />
     <meta name="twitter:image" content={ogObrazek} />
-    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1" />
+    <meta name="robots" content={skryta ? 'noindex' : 'index, follow, max-image-preview:large, max-snippet:-1'} />
     <meta name="theme-color" content="#F2EDE3" data-barva-listy />
     <meta name="color-scheme" content="light dark" />
     {web.google && <meta name="google-site-verification" content={web.google} />}
     {web.seznam && <meta name="seznam-wmt" content={web.seznam} />}
     {cesta === '/' && (
-      <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'data.cesky', alternateName: 'Data Česky', url: en ? 'https://datacesky.cz/en/' : 'https://datacesky.cz/', inLanguage: jazyk, description: popis, sameAs: [IG, TT, FB] })} />
+      <script is:inline type="application/ld+json" set:html={JSON.stringify({ '@context': 'https://schema.org', '@type': 'WebSite', name: 'data.cesky', alternateName: 'Data Česky', url: en ? 'https://datacesky.cz/en/' : 'https://datacesky.cz/', inLanguage: jazyk, description: popis, sameAs: [IG, TT, 'https://www.youtube.com/@data.cesky.youtube', FB] })} />
     )}
     {drobkyLd && <script is:inline type="application/ld+json" set:html={JSON.stringify(drobkyLd)} />}
     {cesta === '/' && <script is:inline type="application/ld+json" set:html={JSON.stringify(organizaceLd)} />}

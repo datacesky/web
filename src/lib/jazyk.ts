@@ -40,8 +40,10 @@ export const odkaz = (cesta: string, j: Jazyk = jazyk()) => {
 };
 
 // Stejná stránka v druhém jazyce (pro přepínač a hreflang). Česká stránka bez překladu vede na anglický úvod.
-export const protejsek = (cesta: string): { cs: string; en: string } => {
+// Mapa krajů je česky na /mapa/kraje/ a anglicky na /en/mapa/, nová /mapa/ anglickou verzi nemá.
+export const protejsek = (cesta: string, zAnglicke = jeEn()): { cs: string; en: string } => {
   const c = bezJazyka(cesta);
+  if (c === MAPA_KRAJU || (zAnglicke && c === '/mapa/')) return { cs: MAPA_KRAJU, en: '/en/mapa/' };
   return { cs: c, en: maPreklad(c) ? `/en${c}` : '/en/' };
 };
 

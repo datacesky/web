@@ -6,6 +6,9 @@ const grafy = defineCollection({
   schema: z.object({
     titul: z.string(),
     perex: z.string(),
+    // Titulek a popis jen pro vyhledávače (co lidi opravdu hledají), na stránce zůstává titul a perex
+    titulHledani: z.string().optional(),
+    popisHledani: z.string().optional(),
     datum: z.date(),
     tema: z.enum([
       'Peníze',
@@ -68,6 +71,8 @@ const grafy = defineCollection({
       .object({
         titul: z.string(),
         perex: z.string(),
+        titulHledani: z.string().optional(),
+        popisHledani: z.string().optional(),
         serie: z.string().optional(),
         zdroj: z.string().optional(),
         jednotka: z.string().optional(),

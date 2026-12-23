@@ -1,6 +1,7 @@
 ---
 titul: "Supermarkety v Česku: mapa všech prodejen"
 perex: "Mapa supermarketů Penny, Albert, Lidl, Billa, Tesco, Kaufland a Globus v Česku. Najdi nejbližší prodejnu, její otevírací dobu a cestu k ní."
+titulHledani: "Supermarkety v ČR: mapa a počet prodejen řetězců"
 datum: 2026-06-18
 tema: "Peníze"
 zdroj: "OpenStreetMap, účetní závěrky řetězců"

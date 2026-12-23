@@ -16,7 +16,7 @@
 //   Oba údaje jsou veřejné a patří přímo sem. Dokud jsou prázdné, hry ukládají skóre jen do prohlížeče jako dřív.
 export const web = {
   google: '',
-  seznam: '',
+  seznam: 'PmaRSsV3LYcJ8C97HNY0DFtFUsD62CVj',
   goatcounter: '',
   umami: 'fc92b933-d96f-4b1f-af03-347bd21ca0f7',
   trasy: 'https://datacesky-trasy.reporting-annicka.workers.dev',

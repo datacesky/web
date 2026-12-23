@@ -1,6 +1,8 @@
 ---
 titul: "Nejbohatší Češi 2026"
 perex: "Poprvé za 15 let nejsou na prvním místě Kellnerovi. Žebříček vede Michal Strnad s majetkem 533 miliard korun."
+titulHledani: "Nejbohatší Češi 2026: žebříček podle majetku"
+popisHledani: "Kdo je nejbohatší Čech? Michal Strnad s 533 miliardami korun, druhá je rodina Kellnerových (466) a třetí Daniel Křetínský (381). Prvních deset podle Forbes Česko."
 datum: 2026-06-20
 tema: "Peníze"
 zdroj: "Forbes Česko"
@@ -28,6 +30,8 @@ polozky:
 en:
   popisy: ["Owns the defence group CSG: ammunition (about 60% of revenue) and military vehicles from Tatra and Excalibur Army. CSG has been listed in Amsterdam since January 2026.", "The family owns the PPF group: operator O2 and the Cetin network, TV Nova, train maker Škoda Group and a stake in InPost.", "Majority owner of the energy holding EPH (gas, power, heat). His group also includes Britain’s Royal Mail, a stake in Metro and Sparta Prague.", "The KKCG group: lotteries and betting Allwyn (formerly Sazka), oil and gas producer MND, IT company Aricoma and yacht maker Ferretti.", "The Sev.en group: coal mining and coal power plants in Czechia (e.g. Počerady) and abroad. He also owns Slavia Prague and stakes in ČEZ and Moneta.", "Real estate group CPI Property Group: offices (the most valuable in Berlin), shopping centres, hotels and flats across Europe.", "The Agrofert conglomerate, about 200 companies: farming, food (Kostelecké uzeniny, Penam, Olma) and chemicals.", "STV Group is the only maker of large-calibre ammunition in Czechia (artillery and tank rounds). It also repairs military equipment; over 90% of revenue comes from exports.", "Founder of the online store Alza.cz: electronics and much more, plus a network of AlzaBox pick-up lockers.", "Energo-Pro: over 50 hydropower plants in Georgia, Turkey, Bulgaria, Spain and Brazil, plus electricity distribution in Georgia and Bulgaria."]
   titul: "Richest Czechs 2026"
+  titulHledani: "Richest Czechs 2026: top 10 by net worth"
+  popisHledani: "Who is the richest person in the Czech Republic? Michal Strnad with CZK 533 billion, ahead of the Kellner family (466) and Daniel Křetínský (381). Source: Forbes Česko."
   perex: "For the first time in 15 years, the Kellner family is not in first place. The ranking is led by Michal Strnad with a fortune of CZK 533 billion."
   jednotka: "CZK bn"
   popisGrafu: "Wealth in billions of CZK according to the Forbes Česko ranking"

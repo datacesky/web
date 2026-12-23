@@ -36,8 +36,9 @@ const nazevPilulky = (m: Mesic) => (m.rok === letos?.rok ? m.nazev : `${m.nazev}
 ---
 
 <Base
-  titul="Novinky z dat — data.cesky"
-  popis="Nejzajímavější nová čísla z Česka, Evropy i světa: inflace, ceny, mzdy, bydlení, energie, HDP a další. Data ČSÚ, Eurostatu a Světové banky s grafy a odkazy na zdroje."
+  titul={letos ? `Inflace, mzdy a ceny v Česku: ${letos.nazev.toLowerCase()} ${letos.rok} — data.cesky` : 'Novinky z dat — data.cesky'}
+  nazev="Novinky z dat"
+  popis="Co ukázala nová čísla: inflace, mzdy, ceny bytů, nafty i energií, HDP a nezaměstnanost. Každý měsíc přehledně s grafy z dat ČSÚ, Eurostatu a Světové banky."
 >
   <div class="obal sekce--mala nov">
     {letos ? (

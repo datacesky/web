@@ -71,7 +71,9 @@ const tydneEn = en && tydne ? (tydne.data as any).en : undefined;
 const tydneTitul = tydneEn?.titul ?? tydne?.data.titul;
 ---
 
-<Base titul={t('data.cesky — Česko v mapách, grafech a číslech', 'data.cesky — Czechia in maps, charts and numbers')} obrazek="/og/uvod.png">
+<Base titul={t('data.cesky — česká data v mapách, grafech a číslech', 'data.cesky — Czechia in maps, charts and numbers')}
+  popis={t('Česko v mapách, grafech a číslech: obyvatelé, mzdy, ceny, firmy i supermarkety. Ověřená data z ČSÚ, Eurostatu a dalších zdrojů, u každého grafu zdroj a rok.', 'Czechia in maps, charts and numbers. Verified data from the Czech Statistical Office, Eurostat and other primary sources.')}
+  obrazek="/og/uvod.png">
   <div class="uvod-pozadi" id="nahoru">
     <Cesta />
   </div>

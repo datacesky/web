@@ -18,6 +18,7 @@ import { datum } from '../../lib/format';
 import { t, jeEn, odkaz } from '../../lib/jazyk';
 import { lokalizujGraf, lokalizujRadu, maAnglictinu } from '../../lib/grafy';
 import { KOTVA_GRAFU } from '../../lib/zebricky';
+import { nactiObchody } from '../../lib/obchody';
 
 export async function getStaticPaths() {
   const grafy = await getCollection('grafy');
@@ -37,6 +38,12 @@ const souvisejici = [...stejneTema, ...ostatni].slice(0, 3);
 
 // Supermarkety: mapa přes celou obrazovku hned pod hlavičkou, graf s počty nahradila fakta pod mapou
 const plnaMapa = graf.id === 'supermarkety-v-cesku';
+// Popis pro vyhledávače: u supermarketů rovnou počty z mapy, lidi se nejčastěji ptají „kolik je Lidlů v ČR“
+const popisHledani = plnaMapa
+  ? `Kolik má Lidl nebo Kaufland prodejen v ČR? ${[...nactiObchody().retezce].sort((a, b) => b.pocet - a.pocet).map((r) => `${r.nazev} ${r.pocet}`).join(', ')}. Na mapě najdeš nejbližší prodejnu i otevírací dobu.`
+  : data.popisHledani ?? data.perex;
+// Náhled pro sdílení (skripty/og_grafy.mjs)
+const obrazek = data.obrazek ?? `/og/graf-${graf.id}${EN ? '-en' : ''}.png`;
 // Nejbohatší Češi a největší firmy: 3D scéna přes celou šířku místo pruhového grafu v kartě
 const scena3d = data.scena3d;
 
@@ -61,7 +68,7 @@ const poradi = {
 };
 ---
 
-<Base titul={`${data.titul} — data.cesky`} popis={data.perex} obrazek={data.obrazek} jenCesky={!graf.data.en}>
+<Base titul={`${data.titulHledani ?? data.titul} — data.cesky`} nazev={data.titul} popis={popisHledani} obrazek={obrazek} jenCesky={!graf.data.en}>
   <script is:inline type="application/ld+json" set:html={JSON.stringify(datovaSada)} />
   {!plnaMapa && <script is:inline type="application/ld+json" set:html={JSON.stringify(poradi)} />}
   {plnaMapa && <SupermarketyMapa />}

@@ -19,6 +19,9 @@ jobs:
     steps:
       - name: Checkout your repository using git
         uses: actions/checkout@v7
+        with:
+          # celá historie: podle ní mapa webu ví, kdy se která stránka naposledy změnila (skripty/zmeny-stranek.mjs)
+          fetch-depth: 0
       - name: Install, build, and upload your site
         uses: withastro/action@v6
 
@@ -32,3 +35,20 @@ jobs:
       - name: Deploy to GitHub Pages
         id: deployment
         uses: actions/deploy-pages@v5
+
+  # Změněné stránky nahlásí Seznamu a Bingu. Když se to nepovede, web je nasazený i tak.
+  indexnow:
+    needs: deploy
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - name: Checkout your repository using git
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - name: Nahlásit změněné stránky (IndexNow)
+        env:
+          OD: ${{ github.event.before }}
+          DO: ${{ github.sha }}
+        run: node skripty/indexnow.mjs "$OD" "$DO"

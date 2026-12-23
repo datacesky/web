@@ -9,6 +9,9 @@
   --hra-dilek: color-mix(in srgb, var(--line-2) 26%, var(--cream));
 }
 
+/* Hra se dokreslí až skriptem. Stránka proto od začátku drží výšku obrazovky, ať pod ní patička neposkočí. */
+main > :is([data-t5], [data-sp], [data-kk], [data-hra], [data-lt-stranka]) { min-height: calc(100dvh - var(--hlavicka-vyska, 64px)); }
+
 .hry-profil {
   display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 0.9rem;
   padding: 0.85rem 1rem; border-radius: var(--r-2); background: var(--panel); color: var(--na-panelu);

@@ -25,6 +25,8 @@ export function lokalizujGraf<T extends Record<string, any>>(data: T): T {
     ...data,
     titul: en.titul,
     perex: en.perex,
+    titulHledani: en.titulHledani,
+    popisHledani: en.popisHledani,
     tema: TEMA_EN[data.tema] ?? data.tema,
     serie: en.serie ?? data.serie,
     zdroj: en.zdroj ?? data.zdroj,

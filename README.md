@@ -32,7 +32,9 @@ Po `git push` do větve main se web sám nasadí.
 | Loga firem a obchodů | `public/loga/{název bez diakritiky}.png`, třeba `penny.png`, `skoda-auto.png`; v grafech a mapách se ukážou samy |
 | Hlasování o dalším dílu | `src/data/hlasovani.ts`, skript `navody/hlasovani-apps-script.gs` |
 | Ověření pro Google, Seznam a měření návštěvnosti | `src/data/web.ts` |
-| Náhledové obrázky pro sdílení | `public/og/` |
+| Náhledové obrázky pro sdílení | `public/og/`, ke grafům je vyrobí `node skripty/og_grafy.mjs` (po změně dat spustit znovu) |
+| Titulky a popisy pro vyhledávače | `titul` a `popis` v každé stránce, u grafů `titulHledani` a `popisHledani` v `src/content/grafy/` (na stránce zůstává `titul` a `perex`), u supermarketů se popis s počty skládá sám v `src/pages/grafy/[slug].astro`. Stránku skryje z vyhledávačů `neindexovat` u `Base` |
+| Data změn v mapě webu a hlášení vyhledávačům | `skripty/zmeny-stranek.mjs` ví, ze kterých souborů stránka vzniká (nová data stránky přidej tam). Podle toho má mapa webu datum poslední změny a po nasazení `skripty/indexnow.mjs` nahlásí změněné adresy Seznamu a Bingu |
 | Vývoj v čase a „Porovnej se“ u grafů | `src/data/grafy/*.json`, obnoví je `python3 skripty/data_grafu.py` |
 | Novinky z dat | `src/content/novinky/RRRR-MM.md`, připravuje je `skripty/novinky.py`, stránka `src/pages/novinky.astro`, seznam čísel `src/components/NovinkySeznam.astro`, zdroje dole `src/components/NovinkyZdroje.astro`, titulky zpráv `src/lib/zpravy.ts`, fotky k tématům `public/novinky/foto/` a `src/data/novinky-foto.json` (na úvodu je souhrn měsíce jako první kapitola v `src/components/uvod/Cesta.astro`, karta `src/components/NovinkaKarta.astro`) |
 | Náhledy novinek | `src/components/NahledNovinky.astro`, ilustrace podle ikony `src/lib/ilustrace.ts`, siluety map `public/novinky/mapy/` (vyrábí `skripty/mapy_novinek.py`) |

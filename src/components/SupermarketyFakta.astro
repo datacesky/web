@@ -38,6 +38,16 @@ const vetaVede = Object.entries(kolikVede).sort((a, b) => b[1] - a[1])
 const nejhustsi = [...kraje].sort((a, b) => b.naSto - a.naSto)[0];
 const nejridsi = [...kraje].sort((a, b) => a.naSto - b.naSto)[0];
 const posledni = retezce[retezce.length - 1];
+
+// „Kolik má Lidl prodejen v ČR“: na tohle se lidi ptají ve vyhledávači nejčastěji (Search Console, prosinec 2026).
+// Vedle počtu z mapy stojí číslo řetězců a Kupi.cz z června 2026 (stejné jako v metodice), mapa se od něj může o pár prodejen lišit.
+const CERVEN_2026: Record<string, number> = { penny: 443, albert: 348, lidl: 326, billa: 289, tesco: 184, kaufland: 147, globus: 16 };
+const lidi = Object.values(obyvatele).reduce((s, n) => s + n, 0);
+const naProdejnu = (n: number) => cislo(Math.round(lidi / n / 1000));
+const otazky = retezce.map((r) => ({
+  id: r.id, nazev: r.nazev, pocet: r.pocet, cerven: CERVEN_2026[r.id], lidi: naProdejnu(r.pocet),
+  pozn: r.id === 'globus' ? ' Mapa počítá i malé prodejny Globus Fresh.' : r.id === 'tesco' ? ' Mapa počítá i malé prodejny Tesco Expres.' : '',
+}));
 ---
 
 <section class="sf" id="supermarkety-v-cislech" data-sf>
@@ -98,9 +108,18 @@ const posledni = retezce[retezce.length - 1];
     </section>
   </div>
 
+  <div class="sf__otazky">
+    {otazky.map((o) => (
+      <div>
+        <h3>Kolik prodejen má {o.nazev} v ČR?</h3>
+        <p>Na mapě jich je <strong>{cislo(o.pocet)}</strong>, podle čísel řetězců jich v&nbsp;červnu 2026 bylo {cislo(o.cerven)}. Jedna připadá asi na {o.lidi}&nbsp;tisíc lidí.{o.pozn}</p>
+      </div>
+    ))}
+  </div>
+
   <p class="drobne sf__zdroj">
     Spočítáno z mapy výše: prodejny z OpenStreetMap, stav {datum(new Date(data.stav))}, obnovuje se jednou měsíčně.
-    Počet obyvatel krajů: ČSÚ, k 31. 12. 2025. OpenStreetMap nemusí mít úplně všechny prodejny, porovnání s čísly řetězců je v metodice.
+    Počet obyvatel krajů: ČSÚ, k 31. 12. 2025. OpenStreetMap nemusí mít úplně všechny prodejny, porovnání s čísly řetězců je v metodice. Počty z června 2026: řetězce a Kupi.cz.
   </p>
 </section>
 
@@ -162,6 +181,10 @@ const posledni = retezce[retezce.length - 1];
   .sf__legenda i { width: 10px; height: 10px; border-radius: var(--r-1); background: var(--barva); }
   .sf__zdroj { line-height: 1.6; max-width: 90ch; }
 
+  .sf__otazky { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: var(--m-5) var(--m-6); margin-top: var(--m-5); }
+  .sf__otazky h3 { font-size: var(--t-5); line-height: 1.35; }
+  .sf__otazky p { margin: var(--m-1) 0 0; font-size: var(--t-6); line-height: 1.6; color: var(--text-2); }
+  .sf__otazky strong { color: var(--navy); font-variant-numeric: tabular-nums; }
   @media (max-width: 860px) { .sf__mrizka { grid-template-columns: 1fr; } }
   @media (max-width: 560px) { .sf__souhrn { grid-template-columns: 1fr; } }
   @media (prefers-reduced-motion: reduce) { .sf__vypln { transition: none; } :global(html.js) .sf:not(.je-videt) .sf__vypln { transform: none; } }
