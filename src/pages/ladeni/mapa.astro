@@ -1,0 +1,78 @@
+---
+// Zkušební stránka nové Mapy Česka přes celou obrazovku (claude/web.md, část 8). Na webu se nikde neodkazuje,
+// není v mapě webu a vyhledávače ji nemají ukládat. Skripty a vzhled: src/ladeni/mapa/, data: public/ladeni/mapa/.
+import '@fontsource/montserrat/800.css';
+import '@fontsource/montserrat/900.css';
+import '@fontsource-variable/archivo/wght.css';
+import '../../ladeni/mapa/styl.css';
+---
+
+<!doctype html>
+<html lang="cs">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="robots" content="noindex, nofollow" />
+    <title>Mapa Česka: zkušební verze — data.cesky</title>
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="preconnect" href="https://tiles.openfreemap.org" crossorigin />
+  </head>
+  <body data-tema="lide">
+<header class="web">
+  <a class="logo" href="/">data<span>.cesky</span></a>
+  <nav aria-label="Hlavní menu">
+    <a href="/novinky/">Novinky</a>
+    <a href="/zebricky/">Žebříčky</a>
+    <a aria-current="page" href="#lide">Mapa Česka</a>
+    <a href="/svet/">Svět</a>
+    <a href="/historie/">Historie</a>
+    <a href="/hry/">Hry</a>
+  </nav>
+</header>
+<main class="app" id="app">
+  <div class="mapa" id="obalMapy">
+    <div class="vrstevnice" aria-hidden="true"></div>
+    <div id="mapa"></div>
+    <canvas id="vlakyPlatno" aria-hidden="true" hidden></canvas>
+    <div class="bublina" id="bublina" hidden></div>
+  </div>
+  <section class="panel" aria-label="Co ukázat na mapě">
+    <div class="hledani">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6"/></svg>
+      <input id="hledat" type="search" placeholder="Najdi obec, řeku, horu, hrad…" aria-label="Najdi místo na mapě" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="navrhy">
+      <ul id="navrhy" role="listbox" hidden></ul>
+    </div>
+    <div class="temata" id="temata" role="group" aria-label="Téma mapy"></div>
+    <div class="seznam" id="seznam">
+      <button type="button" class="zavri" id="zavriSeznam" aria-label="Zavřít nabídku"></button>
+      <h2 class="jenMobil">Co ukázat na mapě</h2>
+      <div class="casti" id="casti" role="group" aria-label="Část tématu"></div>
+      <div class="filtry" id="filtry"></div>
+      <div class="uroven" id="uroven" role="group" aria-label="Podrobnost mapy"></div>
+      <details class="cist" id="cist" open><summary>Jak mapu číst</summary><ul id="navod"></ul></details>
+      <details class="poradi" id="poradiObal"><summary id="poradiNazev">Pořadí</summary><ol id="poradi"></ol></details>
+      <p class="zdroj" id="zdroj"></p>
+      <button type="button" class="vybrat" id="hotovo">Ukázat na mapě</button>
+    </div>
+  </section>
+  <div class="spodni" id="spodni">
+    <div class="nadpis"><h1 id="titul">Mapa Česka</h1><p class="popis" id="popis">Načítám mapu…</p></div>
+    <div class="legenda" id="legenda"></div>
+    <p class="osm">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, <a href="https://openfreemap.org">OpenFreeMap</a></p>
+    <button type="button" class="vybrat" id="vybrat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4l8 4-8 4-8-4z M4 12l8 4 8-4 M4 16l8 4 8-4"/></svg>Vybrat, co ukázat</button>
+  </div>
+  <button type="button" class="zpet" id="zpet" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 6l-6 6 6 6"/></svg><span>Celé Česko</span></button>
+  <p class="hlaska" id="hlaska" role="status" hidden></p>
+  <div class="ovladani">
+    <button type="button" id="ja" aria-label="Ukázat moje okolí" title="Moje okolí"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8a4 4 0 1 0 0-8 M12 2v3 M12 19v3 M2 12h3 M19 12h3"/></svg><span>Moje okolí</span></button>
+    <button type="button" id="plus" aria-label="Přiblížit">+</button>
+    <button type="button" id="minus" aria-label="Oddálit">−</button>
+    <button type="button" id="siroko" aria-label="Skrýt panel" title="Jen mapa"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"/></svg></button>
+  </div>
+  <aside class="detail" id="detail" aria-live="polite" hidden></aside>
+</main>
+    <script>
+      import '../../ladeni/mapa/mapa.js';
+    </script>
+  </body>
+</html>
