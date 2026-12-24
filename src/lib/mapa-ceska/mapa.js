@@ -618,6 +618,8 @@ stav.volba.lide = 'obyvatele';
 function zAdresy() {
   if (/^#(v=|k=|cesko-?3d)/.test(location.hash)) { location.replace(`/mapa/kraje/${location.hash}`); return; } // odkazy na dřívější mapu krajů
   const h = decodeURIComponent(location.hash.slice(1)); if (TEMATA[h]) { tema(h); return; }
+  // #obec=Horní Lhota, Blansko: odkaz z hledání na webu rovnou na obec (za čárkou je okres)
+  if (h.startsWith('obec=')) { const [n, okres] = h.slice(5).split(', '), o = obce.find((x) => x.n === n && (!okres || x.okres === okres)); tema('lide'); if (o) jdi(`obec:${o.i}`); return; }
   for (const [a, q] of Object.entries(TEMATA)) for (const c of q.casti) { if (c.id === h && q.casti.length > 1) { stav.cast[a] = h; tema(a); return; } const f = c.filtry.find((x) => x.id === h); if (f) { stav.cast[a] = c.id; if (c.druh === 'volba') stav.volba[a] = h; else { f.zap = 1; stav.posledni[c.id] = h; podklad(h, true); } tema(a); return; } }
   tema('lide');
 }

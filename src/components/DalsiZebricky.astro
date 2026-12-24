@@ -1,0 +1,34 @@
+---
+// Řada „Další žebříčky“ na konci stránky žebříčku: pilulky s ikonou jako nahoře na stránce Žebříčky, bez té, na které zrovna jsi.
+// Seznam je v src/lib/menu.ts (ZEBRICKY_STRANKY).
+import { ZEBRICKY_STRANKY } from '../lib/menu';
+import { t, odkaz, jeEn, bezJazyka } from '../lib/jazyk';
+
+const cesta = bezJazyka(Astro.url.pathname);
+const dalsi = ZEBRICKY_STRANKY.filter((z) => (!jeEn() || z.en) && z.href !== cesta && !z.dalsi?.includes(cesta));
+---
+
+<nav class="dz" aria-labelledby="dz-nadpis">
+  <h2 id="dz-nadpis">{t('Další žebříčky', 'More rankings')}</h2>
+  <ul role="list">
+    {dalsi.map((z) => (
+      <li><a href={odkaz(z.href)}><img src={`/ikony/${z.ikona}-96.webp`} alt="" width="36" height="36" loading="lazy" decoding="async" />{t(...z.n)}</a></li>
+    ))}
+    <li><a href={odkaz('/zebricky/')}><img src="/ikony/pohar-96.webp" alt="" width="36" height="36" loading="lazy" decoding="async" />{t('Všechny žebříčky', 'All rankings')}</a></li>
+  </ul>
+</nav>
+
+<style>
+  .dz { display: flex; flex-direction: column; gap: var(--m-4); margin-top: var(--m-7); }
+  .dz h2 { font-size: var(--t-3); }
+  .dz ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--m-2); }
+  .dz a { display: inline-flex; align-items: center; gap: var(--m-2); min-height: 48px; padding: 0 var(--m-4) 0 var(--m-3); border-radius: var(--r-3); background: var(--hover); color: var(--navy); font-size: var(--t-5); font-weight: 600; text-decoration: none; transition: background-color 0.2s var(--ease-out); }
+  .dz img { width: 36px; height: 36px; }
+  @media (hover: hover) and (pointer: fine) { .dz a:hover { background: var(--hover-silny); color: var(--navy); } }
+  /* Telefon: dva sloupce, ať jde seznam přečíst jedním pohledem */
+  @media (max-width: 640px) {
+    .dz ul { display: grid; grid-template-columns: 1fr 1fr; }
+    .dz a { width: 100%; min-height: 52px; padding: var(--m-1) var(--m-3) var(--m-1) var(--m-2); font-size: var(--t-6); line-height: 1.2; }
+    .dz img { width: 32px; height: 32px; flex: none; }
+  }
+</style>

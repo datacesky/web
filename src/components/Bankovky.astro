@@ -1,0 +1,70 @@
+---
+// Řady bankovek: jedna = 20 000 dolarů HDP na obyvatele za rok, poslední je uříznutá, takže délka řady přesně odpovídá číslu.
+// Kresba bankovky je v src/lib/bankovka.ts, na stránku se vkládá jednou jako symbol #bankovka (symbol = true u první řady).
+import { kresbaBankovky, radaBankovek, BANKOVKA } from '../lib/bankovka';
+import type { ZemeHdp } from '../lib/hdp';
+
+interface Props { zeme: ZemeHdp[]; max: number; symbol?: boolean; popis: string; ukazka?: boolean }
+const { zeme, max, symbol = false, popis, ukazka = false } = Astro.props;
+const cislo = (n: number) => n.toLocaleString('cs-CZ');
+---
+
+{symbol && <svg class="bk-symbol" width="0" height="0" aria-hidden="true"><symbol id="bankovka" viewBox={`0 0 ${BANKOVKA.sirka} ${BANKOVKA.vyska}`} set:html={kresbaBankovky()} /></svg>}
+
+<div class="bk" style={`--max: ${(max / BANKOVKA.hodnota).toFixed(3)};`}>
+  {ukazka && (
+    <p class="bk__ukazka">
+      <svg viewBox={`0 0 ${BANKOVKA.sirka} ${BANKOVKA.vyska}`} aria-hidden="true"><use href="#bankovka" /></svg>
+      <span>Jedna bankovka je 20 000 dolarů na osobu za rok, po přepočtu na stejné ceny.</span>
+    </p>
+  )}
+  <ol class="bk__rada" aria-label={popis} data-bk-rada>
+    {zeme.map((z, i) => (
+      <li class:list={{ 'je-cz': z.a3 === 'CZE', 'je-mezera': i > 0 && z.r > zeme[i - 1].r + 1 && ukazka }} data-bk={z.a3}>
+        <span class="bk__p">{z.r}.</span>
+        <img src={`/vlajky/${z.a2}.svg`} alt="" width="28" height="20" />
+        <strong>{z.n}</strong>
+        <Fragment set:html={radaBankovek(z.v)} />
+        <span class="bk__h">{cislo(z.v)} $</span>
+      </li>
+    ))}
+  </ol>
+</div>
+
+<style is:global>
+  .bk-symbol { position: absolute; }
+  /* --krok = šířka jedné bankovky i s mezerou. Řádek je tak vysoký, aby se deset zemí a Česko vešly na jednu obrazovku. */
+  .bk { position: relative; container-type: inline-size; --bk-papir: color-mix(in srgb, var(--teal) 17%, var(--plocha-2)); --bk-tisk: var(--teal-text); }
+  .bk p { margin: 0; }
+  .bk__rada { --vyska: clamp(30px, calc((100svh - 372px) / 11 - 8px), 46px); --krok: min(calc((100cqw - 372px) / var(--max)), calc(var(--vyska) * 2.28)); list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--m-2); }
+  .bk__rada li { display: flex; align-items: center; gap: var(--m-3); font-size: var(--t-5); }
+  .bk__rada svg { flex: none; display: block; width: calc(var(--n) * var(--krok)); height: auto; }
+  .bk__rada img { flex: none; width: 28px; height: 20px; object-fit: cover; outline: 1px solid var(--line); }
+  .bk__p { flex: none; width: 2rem; text-align: right; color: var(--muted); font-size: var(--t-6); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .bk__rada strong { flex: none; width: 160px; font-weight: 700; line-height: 1.2; }
+  .bk__h { font-family: var(--f-titulky); font-weight: 800; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .bk__rada .je-cz { --bk-papir: color-mix(in srgb, var(--orange) 26%, var(--plocha-2)); --bk-tisk: var(--orange-text); }
+  .bk__rada .je-cz strong, .bk__rada .je-cz .bk__h, .bk__rada .je-cz .bk__p { color: var(--orange-text); }
+  .bk__rada .je-mezera { margin-top: var(--m-4); }
+  .bk__rada .je-nova svg { animation: bk-vyjed 0.3s var(--ease-out) both; }
+  @keyframes bk-vyjed { from { clip-path: inset(0 100% 0 0); } to { clip-path: inset(0 0 0 0); } }
+
+  /* Ukázka jedné bankovky ve volném místě vpravo dole, na užší obrazovce řádek nad pořadím */
+  .bk__ukazka { position: absolute; right: 0; bottom: 0; width: 250px; display: flex; flex-direction: column; gap: var(--m-3); font-size: var(--t-6); line-height: 1.45; color: var(--text-2); }
+  .bk__ukazka svg { display: block; width: 100%; height: auto; }
+  @container (max-width: 1040px) {
+    .bk__ukazka { position: static; width: auto; flex-direction: row; align-items: center; margin-bottom: var(--m-4) !important; }
+    .bk__ukazka svg { width: 88px; }
+  }
+  /* Telefon: jméno a číslo nahoře, bankovky pod nimi přes celou šířku */
+  @container (max-width: 700px) {
+    .bk__rada { --krok: calc(100cqw / var(--max)); gap: var(--m-3); }
+    .bk__rada li { display: grid; grid-template-columns: auto auto minmax(0, 1fr) auto; gap: var(--m-1) var(--m-2); }
+    .bk__rada li svg { grid-row: 2; grid-column: 1 / -1; }
+    .bk__rada img { width: 24px; height: 17px; }
+    .bk__p { width: auto; min-width: 1.4rem; text-align: left; }
+    .bk__rada strong { width: auto; }
+    .bk__h { font-size: var(--t-6); }
+  }
+  @media (prefers-reduced-motion: reduce) { .bk__rada .je-nova svg { animation: none; } }
+</style>

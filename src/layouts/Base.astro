@@ -11,6 +11,7 @@ import HorniMenu from '../components/HorniMenu.astro';
 import BocniPanel from '../components/BocniPanel.astro';
 import { t, odkaz, protejsek, maPreklad, bezJazyka } from '../lib/jazyk';
 import { pruvodce } from '../lib/maskot-data';
+import { zebrickyStranky } from '../lib/menu';
 
 interface Props {
   titul: string;
@@ -189,6 +190,7 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
     {web.umami && <script is:inline defer src="https://cloud.umami.is/script.js" data-website-id={web.umami} data-domains="datacesky.cz,www.datacesky.cz" data-exclude-hash="true"></script>}
   </head>
   <body>
+    <a class="preskocit" href="#obsah">{t('Přeskočit na obsah', 'Skip to content')}</a>
     <header class="hlavicka">
       <div class="obal hlavicka__obsah">
         <a class="logo" href={odkaz('/')} aria-label={t('data.cesky, úvodní stránka', 'data.cesky, home')}>data<span class="logo__cesky">.cesky</span></a>
@@ -210,7 +212,7 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
     </header>
     <div class="menu-clona" data-menu-clona hidden></div>
 
-    <main>
+    <main id="obsah" tabindex="-1">
       <slot />
     </main>
 
@@ -237,11 +239,18 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
               <li><a href="/novinky/">{t('Novinky z dat', 'Data news (in Czech)')}</a></li>
               <li><a href={odkaz('/zebricky/')}>{t('Žebříčky a grafy', 'Rankings and charts')}</a></li>
               <li><a href={odkaz('/mapa/')}>{t('Mapa Česka', 'Map of Czechia')}</a></li>
-              <li><a href={odkaz('/svet/')}>{t('Svět', 'World')}</a></li>
+              <li><a href={odkaz('/svet/')}>{t('Svět na glóbusu', 'World')}</a></li>
               <li><a href={SUPERMARKETY}>{t('Mapa supermarketů', 'Supermarket map (in Czech)')}</a></li>
-              {!en && <li><a href="/historie/">Historické okénko: Česko na mapě v čase</a></li>}
-              <li><a href={odkaz('/hry/')}>{t('Hry: Pětiboj, Kde a kdy? a Vlajky', 'Games: World Flags and more')}</a></li>
+              {!en && <li><a href="/historie/">Historické okénko</a></li>}
+              <li><a href={odkaz('/hry/')}>{t('Hry a denní kvízy', 'Games: World Flags and more')}</a></li>
+              {!en && <li><a href="/videa/">Videa</a></li>}
               {hlasovaniZapnute && <li><a href={odkaz('/hlasovani/')}>{t('Hlasuj o dalším dílu', 'Vote for the next episode')}</a></li>}
+            </ul>
+          </div>
+          <div class="sloupec">
+            <h2>{t('Žebříčky', 'Rankings')}</h2>
+            <ul class="patka__odkazy">
+              {zebrickyStranky().map((z) => <li><a href={z.href}>{z.nazev}</a></li>)}
             </ul>
           </div>
           <div class="sloupec">

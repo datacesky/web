@@ -2,6 +2,7 @@
 // Největší města v Česku podle počtu obyvatel. Všechno se počítá z public/mapa-ceska/data/obce.json (ČSÚ, k 1. 1. 2026).
 // 1) plakáty deseti největších měst s hledáním obce (MestaPlakaty), 2) rozbalovací řádky: celé pořadí a krátké odpovědi. Jen česky.
 import Base from '../../layouts/Base.astro';
+import DalsiZebricky from '../../components/DalsiZebricky.astro';
 import MestaPlakaty from '../../components/MestaPlakaty.astro';
 import { vsechnyObce, velkaMesta } from '../../lib/mesta';
 
@@ -65,6 +66,7 @@ const ld = {
       </details>
       <p class="nm-zdroj">Počet obyvatel k 1. 1. 2026. Zdroj: <a href={ZDROJ} rel="noopener">ČSÚ, Města ČR 2026</a>.</p>
     </section>
+    <DalsiZebricky />
   </article>
 </Base>
 

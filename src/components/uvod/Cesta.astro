@@ -11,6 +11,7 @@ import { geo } from '../../lib/kraje';
 import podklad from '../../data/cesko-mapa.json';
 import { epizody, posledniDil, odkazDilu } from '../../data/epizody';
 import { noveNaWebu } from '../../data/nove-na-webu';
+import { shrnutiZebricku } from '../../lib/zebricky';
 import { ZEME, vlajka, vrstvaPodleId, pocet, poradiZeme, zebricek, jmeno } from '../../lib/svet';
 import { vydaniNovinek, posledniSouhrn, nazevVydani } from '../../lib/novinky';
 import { nezalomit } from '../../lib/format';
@@ -40,7 +41,7 @@ const ZEBRICKY = ['stesti', 'hdp', 'doziti', 'tisk', 'korupce', 'bm'];
 const zebricky = ZEBRICKY.map((id) => {
   const v = vrstvaPodleId(id)!;
   const z = zebricek(id);
-  return { id, nazev: v.nazev, slovo: v.poradiSlovo, ikona: v.ikona, r: poradiZeme(id, 'CZE')!, n: pocet(id), prvni: jmeno(z[0].a3), zdroj: v.zdroj };
+  return { id, nazev: v.nazev, slovo: v.poradiSlovo, ikona: v.ikona, r: poradiZeme(id, 'CZE')!, n: pocet(id), prvni: jmeno(z.find((x) => x.r === 1)!.a3), zdroj: v.zdroj, ...shrnutiZebricku(id) };
 });
 
 // --- 3. Evropa: ukazatele z novinek, které mají srovnání zemí EU (nejnovější výskyt každého)
@@ -225,10 +226,8 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
       <div class="zeb__detail">
         {zebricky.map((z, i) => (
           <p data-zebricek-detail={z.id} hidden={i !== 0}>
-            {en
-              ? <>Czechia is the <strong>{radova(z.r)} {z.slovo}</strong> country of {z.n}. In first place: {z.prvni}.{' '}</>
-              : <>Česko je <strong>{z.r}. {z.slovo}</strong> země {zZe(z.n)} {z.n}. Na prvním místě: {z.prvni}.{' '}</>}
-            <a href={odkaz(`/zebricky/#z=${z.id}`)}>{t('Celý žebříček →', 'Full ranking →')}</a>
+            {z.veta[0]}<strong>{z.veta[1]}</strong>{z.veta[2]}. {t('Na prvním místě:', 'In first place:')} {z.prvni}.{' '}
+            <a href={z.href}>{t('Celý žebříček →', 'Full ranking →')}</a>
           </p>
         ))}
       </div>

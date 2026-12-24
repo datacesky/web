@@ -2,6 +2,7 @@
 // Hokejové tituly: kdo kolikrát a kdy vyhrál nejvyšší soutěž, 1936/37 až dnes. Všechno se počítá z src/data/hokej-mistri.ts.
 // 1) mistrovské vlajky (HokejVlajky), 2) ostatní mistři, 3) kluziště se všemi sezonami, 4) krátké odpovědi. Jen česky.
 import Base from '../../layouts/Base.astro';
+import DalsiZebricky from '../../components/DalsiZebricky.astro';
 import HokejVlajky from '../../components/HokejVlajky.astro';
 import HokejLogo from '../../components/HokejLogo.astro';
 import { MISTRI, KLUBY, BEZ_TITULU, sezona } from '../../data/hokej-mistri';
@@ -110,6 +111,7 @@ const ld = {
         <p>V sezoně 1938/39 ligu zrušili po mnichovské dohodě, 1944/45 se kvůli válce nehrálo a 2019/20 play off zastavil covid.</p>
       </details>
     </section>
+    <DalsiZebricky />
   </article>
 </Base>
 

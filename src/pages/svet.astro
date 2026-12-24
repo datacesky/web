@@ -470,7 +470,7 @@ const czPoradi = Object.fromEntries(
   import svet from '../data/svet.json';
   import { epizody, odkazDilu } from '../data/epizody';
   import { hranice, trida } from '../lib/mapa';
-  import { SVET_VRSTVY, ZVLASTNI, ZEME, zebricek, pocet, hodnota, rok, poradiZeme, jmeno, vlajka, vrstvaPodleId, cislo, type SvetVrstva } from '../lib/svet';
+  import { SVET_VRSTVY, ZVLASTNI, ZEME, zebricek, pocet, hodnota, rok, poradiZeme, jeUzemi, ze, jmeno, vlajka, vrstvaPodleId, cislo, type SvetVrstva } from '../lib/svet';
   import { STATY, STATY_PORADI, NAZEV_UROVNE, STAV, REEL, type StatVKonfliktu } from '../data/konflikty';
   import { naseptavac } from '../lib/naseptavac';
   import { t, radova, datumEn } from '../lib/jazyk';
@@ -511,7 +511,7 @@ const czPoradi = Object.fromEntries(
     i.alt = ''; i.loading = 'lazy';
     return i;
   };
-  const poradiText = (v: SvetVrstva, r: number) => t(`${r}. ${v.poradiSlovo} z ${pocet(v.id)}`, `${radova(r)} ${v.poradiSlovo} of ${pocet(v.id)}`);
+  const poradiText = (v: SvetVrstva, r: number) => t(`${r}. ${v.poradiSlovo} ${ze(pocet(v.id))} ${pocet(v.id)}`, `${radova(r)} ${v.poradiSlovo} of ${pocet(v.id)}`);
 
   // --- stav (z odkazu: #v=tisk&z=BOL)
   const par = new URLSearchParams(location.hash.slice(1));
@@ -826,7 +826,7 @@ const czPoradi = Object.fromEntries(
     if (cz) {
       const txt = el('span');
       txt.style.display = 'flex'; txt.style.flexDirection = 'column';
-      txt.append(el('span', 'velke', t(`${cz.r}. místo`, `${radova(cz.r)} place`)), el('span', 'male', t(`Česko je ${cz.r}. ${vrstva.poradiSlovo} z ${pocet(vrstva.id)}`, `Czechia is ${radova(cz.r)} ${vrstva.poradiSlovo} of ${pocet(vrstva.id)}`)));
+      txt.append(el('span', 'velke', t(`${cz.r}. místo`, `${radova(cz.r)} place`)), el('span', 'male', t(`Česko je ${cz.r}. ${vrstva.poradiSlovo} ${ze(pocet(vrstva.id))} ${pocet(vrstva.id)}`, `Czechia is ${radova(cz.r)} ${vrstva.poradiSlovo} of ${pocet(vrstva.id)}`)));
       czKarta.replaceChildren(obrVlajka('CZE', ''), txt, el('span', 'hodnota', vrstva.format(cz.v)));
     }
     seznam.replaceChildren(...z.map((x, i) => {
@@ -899,7 +899,7 @@ const czPoradi = Object.fromEntries(
       if (v !== undefined) {
         const r = poradiZeme(vrstva.id, a3)!;
         const y = rok(vrstva.id, a3);
-        box.append(el('strong', undefined, vrstva.format(v)), el('span', undefined, `${vrstva.nazev}: ${r ? poradiText(vrstva, r) : t('závislé území, v pořadí států není', 'territory, not ranked among countries')}${y ? t(`, rok ${y}`, `, year ${y}`) : ''}`));
+        box.append(el('strong', undefined, vrstva.format(v)), el('span', undefined, `${vrstva.nazev}: ${r ? poradiText(vrstva, r) : jeUzemi(a3) ? t('závislé území, v pořadí států není', 'territory, not ranked among countries') : t('starší údaj, v pořadí není', 'older figure, not ranked')}${y ? t(`, rok ${y}`, `, year ${y}`) : ''}`));
       } else box.append(el('strong', undefined, t('Bez dat', 'No data')), el('span', undefined, t(`${vrstva.nazev} pro tuto zemi v datech není.`, `${vrstva.nazev}: no data for this country.`)));
       pohledStat.append(box);
     }
@@ -972,7 +972,9 @@ const czPoradi = Object.fromEntries(
           pozn = p >= 1.1 ? t(`${cislo(p, p >= 10 ? 0 : 1)}× víc než Česko`, `${cislo(p, p >= 10 ? 0 : 1)}× Czechia`) : p <= 1 / 1.1 ? t(`${cislo(1 / p, 1 / p >= 10 ? 0 : 1)}× méně než Česko`, `${cislo(1 / p, 1 / p >= 10 ? 0 : 1)}× less than Czechia`) : t('skoro stejně', 'about the same');
         } else {
           const rx = poradiZeme(v.id, a3)!, rc = poradiZeme(v.id, 'CZE')!;
-          pozn = rx === rc ? t('stejné místo', 'same place') : rx < rc ? t(`${jmeno(a3)} je výš`, `${jmeno(a3)} ranks higher`) : t('Česko je výš', 'Czechia ranks higher');
+          // země bez místa v pořadí (území, starší údaj) se porovná podle hodnoty
+          const vys = rx ? rx < rc : v.smer === 'vzestupne' ? x < cz : x > cz;
+          pozn = rx === rc ? t('stejné místo', 'same place') : vys ? t(`${jmeno(a3)} je výš`, `${jmeno(a3)} ranks higher`) : t('Česko je výš', 'Czechia ranks higher');
         }
         ul.append(radekSrovnani(v.nazev, pozn, [[t('Česko', 'Czechia'), cz, f(cz), ORANZ], [jmeno(a3), x, f(x), NAVY]]));
       }

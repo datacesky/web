@@ -12,6 +12,7 @@ import { MISTRI, KLUBY } from '../src/data/hokej-mistri.ts';
 import { velkaMesta } from '../src/lib/mesta.ts';
 import { PLAKATY } from '../src/lib/plakaty-mest.ts';
 import { kresba } from '../src/lib/tvar-statu.ts';
+import { kresbaBankovky, radaBankovek } from '../src/lib/bankovka.ts';
 
 const CHROME = process.env.CHROME ?? ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
 const cs = (n, d = 0) => n.toLocaleString('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -37,6 +38,11 @@ const svet = JSON.parse(readFileSync('src/data/svet.json', 'utf-8')), tvary = JS
 const stat = (vrstva) => (a3) => ({ a3, a2: svet.zeme[a3][1], n: svet.zeme[a3][0], v: svet.vrstvy[vrstva][a3][0], tvar: tvary[a3] });
 GRAFY['staty-obyvatele'] = { n: ['Největší státy světa'], p: ['Čím větší tvar, tím víc lidí v zemi žije'], z: ['Světová banka, 2025'], staty: ['IND', 'CHN', 'USA', 'IDN', 'CZE'].map(stat('pop')), soubor: 'staty-obyvatele' };
 GRAFY['staty-rozloha'] = { n: ['Největší státy podle rozlohy'], p: ['Tvary ve stejném měřítku'], z: ['OSN, Demografická ročenka 2025'], staty: ['RUS', 'CAN', 'USA', 'CZE'].map(stat('area')), soubor: 'staty-rozloha' };
+
+// HDP na obyvatele: pět nejbohatších zemí a Česko. Pořadí jako v src/lib/svet.ts: bez závislých území a jen země s číslem za stejný rok.
+const UZEMI = new Set(readFileSync('src/lib/svet.ts', 'utf-8').match(/const UZEMI = new Set\('([^']+)'/)[1].split(' '));
+const hdp = Object.entries(svet.vrstvy.hdp).filter(([a3, [, rok]]) => !UZEMI.has(a3) && rok === svet.meta.roky.hdp).map(([a3, [v]]) => ({ a3, a2: svet.zeme[a3][1], n: svet.zeme[a3][0], v })).sort((a, b) => b.v - a.v).map((z, i) => ({ ...z, r: i + 1 }));
+GRAFY['hdp-na-obyvatele'] = { n: ['Nejbohatší země světa'], p: [`HDP na obyvatele, rok ${svet.meta.roky.hdp}`], z: [`Světová banka, ${svet.meta.roky.hdp}`], hdp: [...hdp.slice(0, 5), hdp.find((z) => z.a3 === 'CZE')], soubor: 'hdp-na-obyvatele' };
 
 const pismo = (f) => `data:font/woff2;base64,${readFileSync(`node_modules/${f}`).toString('base64')}`;
 const FONTY = [
@@ -106,13 +112,25 @@ ol{position:absolute;left:44px;right:0;bottom:66px;list-style:none;padding:0;dis
 </style><h1>${nadpis}</h1><p>${podnadpis}</p><ol>${staty.map(li).join('')}</ol><div class="logo">data<u>.cesky</u></div><footer>${zdroj}</footer>`;
 };
 
+// HDP: řady bankovek jako na stránce (src/components/Bankovky.astro), jedna = 20 000 dolarů na osobu
+const strankaHdp = (nadpis, podnadpis, zdroj, zeme) => `<!doctype html><meta charset="utf-8"><style>${FONTY}
+*{box-sizing:border-box;margin:0}body{position:relative;width:1200px;height:630px;padding:36px 44px;background:#F3EFE6;color:#1B2A4A;font-family:Archivo}
+h1{font:900 50px/1.1 Montserrat;letter-spacing:-.02em}body>p{margin-top:6px;font-size:27px;font-weight:600;color:#4A5670}
+ol{position:absolute;left:44px;right:0;bottom:72px;list-style:none;padding:0;display:grid;gap:12px;--bk-papir:#D3E3DD;--bk-tisk:#146F66}li{display:flex;align-items:center;gap:14px;font-size:27px;font-weight:800}
+li>b{width:44px;text-align:right;color:#4A5670;font-size:23px}li>img{width:44px;height:32px;object-fit:cover}li>span{width:190px;white-space:nowrap}li>svg{height:52px;flex:none}li>strong{font:800 24px Montserrat;white-space:nowrap}
+li.o{--bk-papir:#F5D9B9;--bk-tisk:#9A520E;color:#9A520E;margin-top:10px}li.o>b{color:#9A520E}
+.logo{position:absolute;right:44px;top:40px;font:900 34px/1.2 Montserrat;letter-spacing:-.02em}.logo u{text-decoration:none;color:#F0882A}footer{position:absolute;left:44px;right:44px;bottom:24px;display:flex;justify-content:space-between;font-size:20px;font-weight:600;color:#4A5670}
+</style><svg width="0" height="0" style="position:absolute"><symbol id="bankovka" viewBox="0 0 220 100">${kresbaBankovky()}</symbol></svg><h1>${nadpis}</h1><p>${podnadpis}</p>
+<ol>${zeme.map((z) => `<li class="${z.a3 === 'CZE' ? 'o' : ''}"><b>${z.r}.</b><img src="data:image/svg+xml;base64,${readFileSync(`public/vlajky/${z.a2}.svg`).toString('base64')}"><span>${z.n}</span>${radaBankovek(z.v).replace(/viewBox="0 0 ([\d.]+) 100"/, (s, w) => `${s} width="${(w * 0.35).toFixed(1)}"`)}<strong>${cs(z.v)} $</strong></li>`).join('')}</ol>
+<div class="logo">data<u>.cesky</u></div><footer><span>${zdroj}</span><span>1 bankovka = 20 000 dolarů na osobu za rok</span></footer>`;
+
 // Rodina se píše krátce („Kellnerovi“), hvězdičky k poznámkám na obrázek nepatří
 const jmeno = (cele, kratce) => (/rodinou$|family$/.test(cele) ? kratce : cele).replace('*', '');
 const slozka = mkdtempSync(join(tmpdir(), 'og-'));
 const jen = process.argv[2];
 for (const [id, g] of Object.entries(GRAFY)) {
   if (jen && jen !== id) continue;
-  const data = g.vlajky || g.mesta || g.staty ? {} : yaml.load(readFileSync(`src/content/grafy/${id}.md`, 'utf-8').split(/^---$/m)[1]);
+  const data = g.vlajky || g.mesta || g.staty || g.hdp ? {} : yaml.load(readFileSync(`src/content/grafy/${id}.md`, 'utf-8').split(/^---$/m)[1]);
   const polozky = id === 'supermarkety-v-cesku'
     ? JSON.parse(readFileSync('public/data/obchody.json', 'utf-8')).retezce.map((r) => ({ nazev: r.nazev, hodnota: r.pocet })).sort((a, b) => b.hodnota - a.hodnota)
     : data.polozky ?? [];
@@ -123,7 +141,7 @@ for (const [id, g] of Object.entries(GRAFY)) {
     if (g.cesko) { const c = vse.findIndex((_, i) => polozky[i].kategorie === 'Česko'); radky = [...vse.slice(0, 4), { ...vse[c], n: j ? `${vse[c].n} (24th)` : `${vse[c].n} (24.)`, o: true }]; }
     else if (radky[0]) radky[0].o = true;
     const html = join(slozka, 'og.html'), cil = `public/og/${g.soubor ?? `graf-${id}`}${j ? '-en' : ''}.png`;
-    writeFileSync(html, (g.vlajky ? strankaVlajky : g.mesta ? strankaMesta : g.staty ? strankaStaty : stranka)(nadpis, g.p[j], `${j ? 'Source' : 'Zdroj'}: ${g.z[j]}`, g.vlajky ?? g.mesta ?? g.staty ?? radky));
+    writeFileSync(html, (g.vlajky ? strankaVlajky : g.mesta ? strankaMesta : g.staty ? strankaStaty : g.hdp ? strankaHdp : stranka)(nadpis, g.p[j], `${j ? 'Source' : 'Zdroj'}: ${g.z[j]}`, g.vlajky ?? g.mesta ?? g.staty ?? g.hdp ?? radky));
     execFileSync(CHROME, ['--headless=new', '--no-sandbox', '--hide-scrollbars', '--force-device-scale-factor=1', '--virtual-time-budget=2000', '--window-size=1200,630', `--screenshot=${cil}`, `file://${html}`], { stdio: 'ignore' });
     console.log(cil);
   });

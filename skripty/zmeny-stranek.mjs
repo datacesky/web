@@ -14,6 +14,7 @@ const DATA = {
   '/zebricky/nejvetsi-mesta/': ['public/mapa-ceska/data/obce.json'],
   '/zebricky/staty-podle-poctu-obyvatel/': ['src/data/svet.json'],
   '/zebricky/staty-podle-rozlohy/': ['src/data/svet.json'],
+  '/zebricky/hdp-na-obyvatele/': ['src/data/svet.json', 'src/data/hdp-eu.ts'],
   '/svet/': ['src/data/svet.json', 'src/data/epizody.ts', 'src/data/capi.json'],
   '/videa/': ['src/data/serie.ts', 'src/data/epizody.ts'],
   '/hlasovani/': ['src/data/hlasovani.ts', 'src/data/epizody.ts'],

@@ -1,0 +1,189 @@
+---
+// HDP na obyvatele: 1) deset nejbohatších zemí a Česko jako řady bankovek (Bankovky), 2) Česko a sousedé, další zemi jde přidat hledáním,
+// 3) rozbalovací řádky s celým pořadím, EU a krátkými odpověďmi. Jen česky. Data src/lib/hdp.ts (Světová banka) a src/data/hdp-eu.ts (Eurostat).
+import Base from '../../layouts/Base.astro';
+import Bankovky from '../../components/Bankovky.astro';
+import PrepinacStatu from '../../components/PrepinacStatu.astro';
+import DalsiZebricky from '../../components/DalsiZebricky.astro';
+import { hdpZemi, HDP_META, HDP_ROK } from '../../lib/hdp';
+import { HDP_EU } from '../../data/hdp-eu';
+import { jmeno, ze } from '../../lib/svet';
+
+const BANKA = 'https://data.worldbank.org/indicator/NY.GDP.PCAP.PP.CD';
+const EUROSTAT = 'https://ec.europa.eu/eurostat/statistics-explained/index.php?title=GDP_per_capita,_consumption_per_capita_and_price_level_indices';
+const zeme = hdpZemi(), n = zeme.length;
+const najdi = (a3: string) => zeme.find((z) => z.a3 === a3)!;
+const cz = najdi('CZE'), at = najdi('AUT'), sk = najdi('SVK'), de = najdi('DEU');
+const prvni = [...zeme.slice(0, 10), cz];
+const sousede = ['AUT', 'DEU', 'CZE', 'POL', 'SVK'].map(najdi).sort((a, b) => a.r - b.r);
+const cislo = (x: number, d = 0) => x.toLocaleString('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d });
+const procent = (a: number, b: number) => Math.round((a / b) * 100);
+const eu = Object.entries(HDP_EU.zeme).map(([a3, v]) => ({ a3, n: jmeno(a3), v })).sort((a, b) => b.v - a.v || a.n.localeCompare(b.n, 'cs'));
+const poradiEu = eu.findIndex((x) => x.v === HDP_EU.zeme.CZE) + 1;
+
+const ld = {
+  '@context': 'https://schema.org', '@type': 'Dataset', name: `HDP na obyvatele podle zemí ${HDP_ROK}`, inLanguage: 'cs',
+  description: `Pořadí ${n} zemí světa podle hrubého domácího produktu na obyvatele v paritě kupní síly v roce ${HDP_ROK}, v mezinárodních dolarech.`,
+  url: 'https://datacesky.cz/zebricky/hdp-na-obyvatele/', license: 'https://creativecommons.org/licenses/by/4.0/', isAccessibleForFree: true,
+  creator: { '@type': 'Organization', name: 'data.cesky', url: 'https://datacesky.cz/' }, isBasedOn: BANKA, temporalCoverage: String(HDP_ROK), spatialCoverage: 'Svět',
+};
+---
+
+<Base
+  titul={`Nejbohatší země světa podle HDP na obyvatele ${HDP_ROK} — data.cesky`}
+  nazev="HDP na obyvatele"
+  popis={`HDP na obyvatele ${HDP_ROK}: ${zeme.slice(0, 3).map((z) => `${z.n} ${cislo(z.v)} $`).join(', ')}. Česko je ${cz.r}. ${ze(n)} ${n} zemí s ${cislo(cz.v)} $. Celé pořadí, Evropská unie i porovnání se sousedy.`}
+  obrazek="/og/hdp-na-obyvatele.png"
+  jenCesky
+>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(ld)} />
+  <article class="obal hd">
+    <header>
+      <nav class="drobecky" aria-label="Drobečková navigace"><a href="/zebricky/#hdp">Žebříčky</a><span aria-hidden="true">/</span><span aria-current="page">HDP na obyvatele</span></nav>
+      <h1>Česko je <span>{cz.r}.</span> nejbohatší země {ze(n)} {n}</h1>
+      <p class="perex">Nejbohatší země světa podle HDP na obyvatele v roce {HDP_ROK}.</p>
+    </header>
+    <div class="hd-lista">
+      <PrepinacStatu ted="hdp" />
+      <a href="/svet/#v=hdp">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" /></svg>
+        Ukázat na glóbusu
+      </a>
+    </div>
+    <Bankovky zeme={prvni} max={zeme[0].v} symbol ukazka popis="Deset nejbohatších zemí a Česko" />
+
+    <section class="hd-sousede" data-hd aria-labelledby="hd-nadpis">
+      <h2 id="hd-nadpis" data-hd-nadpis aria-live="polite">Rakousko je o <span>{procent(at.v, cz.v) - 100} %</span> bohatší než Česko, Slovensko o <span>{100 - procent(sk.v, cz.v)} %</span> chudší</h2>
+      <p>V roce 2000 mělo Česko {procent(HDP_META.cesko2000, HDP_META.nemecko2000)} % německého HDP na obyvatele, v roce {HDP_ROK} už {procent(cz.v, de.v)} %. Průměr Evropské unie je {cislo(HDP_META.eu)} $, světa {cislo(HDP_META.svet)} $.</p>
+      <div class="hd-pole">
+        <label for="hd-zeme">Přidej zemi a porovnej ji s Českem</label>
+        <div>
+          <input id="hd-zeme" type="text" autocomplete="off" spellcheck="false" placeholder="Třeba Itálie" />
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
+          <ul class="naseptavac" hidden></ul>
+        </div>
+      </div>
+      <Bankovky zeme={sousede} max={zeme[0].v} popis="Česko a sousedé" />
+    </section>
+
+    <section class="hd-radky" aria-label="Celé pořadí a časté otázky">
+      <details>
+        <summary><h2>Pořadí všech {n} zemí podle HDP na obyvatele</h2></summary>
+        <ol data-hd-vsechny>{zeme.map((z) => <li class:list={{ cz: z.a3 === 'CZE' }} data-a3={z.a3} data-a2={z.a2} data-v={z.v}><span>{z.r}.</span><strong>{z.n}</strong><em>{cislo(z.v)} $</em></li>)}</ol>
+      </details>
+      <details>
+        <summary><h2>Kolikáté je Česko v Evropské unii?</h2></summary>
+        <p>{poradiEu}. z {eu.length}. Podle Eurostatu má {HDP_EU.zeme.CZE} % průměru unie, hned před ním je {eu[poradiEu - 2].n} a za ním {eu[poradiEu].n}. Průměr EU = 100, rok {HDP_EU.rok}.</p>
+        <ol class="eu">{eu.map((x) => <li class:list={{ cz: x.a3 === 'CZE' }}><span>{eu.findIndex((y) => y.v === x.v) + 1}.</span><strong>{x.n}</strong><em>{x.v}</em></li>)}</ol>
+      </details>
+      <details>
+        <summary><h2>Kolik je HDP na obyvatele Česka v korunách?</h2></summary>
+        <p>V roce {HDP_ROK} to bylo {cislo(Math.round(HDP_META.ceskoKc / 1000))} tisíc korun na osobu. Není to výplata ani příjem domácnosti. Je to hodnota všeho, co se v zemi za rok vyrobí, vydělená počtem obyvatel, tedy i zisky firem, daně a investice.</p>
+      </details>
+      <details>
+        <summary><h2>Proč jsou Lucembursko a Irsko tak vysoko?</h2></summary>
+        <p>Do Lucemburska dojíždí za prací hodně lidí ze sousedních zemí. HDP zvyšují, ale mezi obyvatele se nepočítají. Irsku číslo zvyšují velké nadnárodní firmy, které tam mají patenty a jiné duševní vlastnictví. Velká část těchto příjmů ale odchází majitelům do ciziny. Píše to <a href={EUROSTAT} rel="noopener">Eurostat</a>.</p>
+      </details>
+      <details>
+        <summary><h2>Proč v pořadí chybí Monako a Lichtenštejnsko?</h2></summary>
+        <p>Světová banka u nich HDP v paritě kupní síly nemá. Další země, třeba San Marino, mají jen starší údaj, takže v pořadí za rok {HDP_ROK} nejsou. Závislá území jako Macao nebo Bermudy nejsou samostatné státy.</p>
+      </details>
+      <p class="hd-zdroj">Parita kupní síly přepočítává HDP tak, jako by všude platily stejné ceny. Jednotkou je mezinárodní dolar. Zdroj: <a href={BANKA} rel="noopener">Světová banka, {HDP_ROK}</a>, vydání z prosince 2026. Evropská unie: <a href={HDP_EU.zdrojUrl} rel="noopener">Eurostat, {HDP_EU.rok}</a>.</p>
+    </section>
+    <DalsiZebricky />
+  </article>
+</Base>
+
+<script>
+  import { naseptavac, type Polozka } from '../../lib/naseptavac';
+  import { radaBankovek } from '../../lib/bankovka';
+
+  const koren = document.querySelector<HTMLElement>('[data-hd]');
+  if (koren) {
+    // Čísla všech zemí jsou v celém pořadí dole na stránce, zvlášť se nestahují
+    const zeme = [...document.querySelectorAll<HTMLElement>('[data-hd-vsechny] li')].map((li) => ({ a3: li.dataset.a3!, a2: li.dataset.a2!, v: Number(li.dataset.v), r: parseInt(li.children[0].textContent!, 10), n: li.children[1].textContent! }));
+    const rada = koren.querySelector<HTMLOListElement>('[data-bk-rada]')!, nadpis = koren.querySelector<HTMLElement>('[data-hd-nadpis]')!, pole = koren.querySelector<HTMLInputElement>('input')!;
+    const cz = zeme.find((z) => z.a3 === 'CZE')!;
+    const MNOZNE = new Set(['USA', 'PHL', 'ARE', 'MDV', 'BHS', 'SYC', 'COM', 'MHL', 'SLB', 'CPV']); // „USA jsou“
+    const cislo = (x: number, d = 0) => x.toLocaleString('cs-CZ', { maximumFractionDigits: d });
+    const oranzove = (s: string) => Object.assign(document.createElement('span'), { textContent: s });
+
+    const porovnej = (z: (typeof zeme)[number]) => {
+      const p = z.v / cz.v, je = MNOZNE.has(z.a3) ? 'jsou' : 'je';
+      if (p > 0.985 && p < 1.015) nadpis.textContent = `${z.n} a Česko jsou na tom skoro stejně`;
+      else if (p >= 1.95) nadpis.replaceChildren(`${z.n} ${je} `, oranzove(`${cislo(p, 1)}krát`), ` bohatší než Česko`);
+      else if (p <= 1 / 1.95) nadpis.replaceChildren('Česko je ', oranzove(`${cislo(1 / p, 1 / p < 10 ? 1 : 0)}krát`), ` bohatší než ${z.n}`);
+      else nadpis.replaceChildren(`${z.n} ${je} o `, oranzove(`${cislo(Math.abs(p - 1) * 100)} %`), ` ${p > 1 ? 'bohatší' : 'chudší'} než Česko`);
+    };
+
+    let pridane: string[] = [];
+    const pridej = (a3: string) => {
+      const z = zeme.find((x) => x.a3 === a3)!;
+      if (a3 !== 'CZE') porovnej(z);
+      if (rada.querySelector(`[data-bk="${a3}"]`)) return;
+      // nejvýš tři přidané země, pak se nejstarší nahradí
+      if (pridane.length === 3) rada.querySelector(`[data-bk="${pridane.shift()}"]`)?.remove();
+      pridane.push(a3);
+      const li = document.createElement('li');
+      li.dataset.bk = a3; li.className = 'je-nova';
+      li.innerHTML = `<span class="bk__p">${z.r}.</span><img src="/vlajky/${z.a2}.svg" alt="" width="28" height="20"><strong></strong>${radaBankovek(z.v)}<span class="bk__h">${cislo(z.v)} $</span>`;
+      li.querySelector('strong')!.textContent = z.n;
+      const za = [...rada.children].find((x) => parseInt(x.querySelector('.bk__p')!.textContent!, 10) > z.r);
+      rada.insertBefore(li, za ?? null);
+    };
+    naseptavac(pole, koren.querySelector('ul.naseptavac')!, zeme.map((z): Polozka => ({ kod: z.a3, nazev: z.n })), (p) => {
+      pridej(p.kod);
+      if (matchMedia('(pointer: coarse)').matches) pole.blur();
+    }, { max: 6, vymazat: true });
+  }
+</script>
+
+<style>
+  .hd { display: flex; flex-direction: column; gap: var(--m-5); padding-block: var(--m-5) var(--m-8); }
+  .hd p { margin: 0; }
+  .hd h1 { margin-top: var(--m-3); font-size: var(--t-2); line-height: 1.12; text-wrap: balance; }
+  .hd h1 span, .hd-sousede h2 :global(span) { color: var(--orange-text); }
+  .hd .perex { margin-top: var(--m-2); max-width: 90ch; }
+  .hd-lista { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--m-3) var(--m-6); }
+  .hd-lista > a { display: inline-flex; align-items: center; gap: var(--m-2); min-height: 48px; font-size: var(--t-5); font-weight: 700; color: var(--navy); }
+
+  .hd-sousede { display: flex; flex-direction: column; gap: var(--m-4); margin-top: var(--m-8); }
+  .hd-sousede h2 { font-size: var(--t-2); line-height: 1.12; max-width: 26ch; text-wrap: balance; }
+  .hd-sousede > p { font-size: var(--t-5); line-height: 1.6; color: var(--text-2); max-width: 65ch; }
+  .hd-pole { display: flex; flex-wrap: wrap; align-items: center; gap: var(--m-2) var(--m-4); margin-block: var(--m-2); }
+  .hd-pole label { font-size: var(--t-5); font-weight: 700; }
+  .hd-pole > div { position: relative; flex: 0 1 320px; }
+  .hd-pole input { width: 100%; height: 48px; padding: 0 44px 0 var(--m-4); border: 1px solid var(--line-2); border-radius: var(--r-3); background: var(--plocha-2); color: var(--navy); font: inherit; font-size: 16px; }
+  .hd-pole input::placeholder { color: var(--placeholder); }
+  .hd-pole > div > svg { position: absolute; right: var(--m-4); top: 15px; color: var(--muted); pointer-events: none; }
+
+  .hd-radky { margin-top: var(--m-7); }
+  .hd-radky details { border-bottom: 1px solid var(--line); }
+  .hd-radky summary { display: flex; align-items: center; justify-content: space-between; gap: var(--m-4); padding-block: var(--m-4); cursor: pointer; list-style: none; }
+  .hd-radky summary::-webkit-details-marker { display: none; }
+  .hd-radky summary::after { content: '+'; font-size: var(--t-3); line-height: 1; color: var(--muted); }
+  .hd-radky details[open] summary::after { content: '–'; }
+  .hd-radky h2 { font-size: var(--t-4); line-height: 1.35; }
+  .hd-radky details p { padding-bottom: var(--m-4); font-size: var(--t-5); line-height: 1.6; color: var(--text-2); max-width: 65ch; }
+  .hd-radky ol { list-style: none; margin: 0 0 var(--m-5); padding: 0; columns: 4; column-gap: var(--m-6); }
+  .hd-radky li { break-inside: avoid; display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto; gap: var(--m-1); align-items: baseline; font-size: var(--t-6); line-height: 1.5; }
+  .hd-radky li span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .hd-radky li strong { font-weight: 600; }
+  .hd-radky li em { font-style: normal; font-variant-numeric: tabular-nums; }
+  .hd-radky li.cz strong, .hd-radky li.cz em { font-weight: 900; color: var(--orange-text); }
+  .hd-zdroj { margin-top: var(--m-4) !important; font-size: var(--t-7); line-height: 1.5; color: var(--muted); max-width: 90ch; }
+  .hd-zdroj a { color: inherit; }
+  @media (max-width: 1100px) { .hd-radky ol { columns: 3; } }
+  @media (max-width: 820px) { .hd-radky ol { columns: 2; } }
+  /* Telefon: odkaz na glóbus až pod bankovkami, ať je pořadí vidět hned */
+  @media (max-width: 600px) {
+    .hd { padding-top: var(--m-4); gap: var(--m-4); }
+    .hd-lista { display: contents; }
+    .hd > :global(.bk) { order: 1; }
+    .hd-lista > a { order: 2; }
+    .hd-sousede { order: 3; margin-top: var(--m-7); }
+    .hd-radky { order: 4; }
+    .hd > :global(.dz) { order: 5; }
+    .hd-radky ol { columns: 1; }
+  }
+</style>

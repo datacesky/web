@@ -1,9 +1,10 @@
 ---
 // Deset největších států jako skutečné tvary vyplněné vlajkou, v jedné řadě na podkladu atlasu, která se posouvá doprava.
 // Plocha tvaru odpovídá počtu obyvatel (rezim pop) nebo rozloze (rezim area), všechny jsou ve stejném měřítku.
-// Přepínač jsou dva odkazy na dvě stránky; tvary mají view-transition-name, takže prohlížeč při přepnutí
+// Přepínač (PrepinacStatu) jsou odkazy na tři stránky; mezi obyvateli a rozlohou tvary mají view-transition-name, takže prohlížeč při přepnutí
 // plynule změní jejich velikost i pořadí. Klik na stát ho pošle do porovnání (StatyPorovnani, událost porovnej-stat).
 import AtlasPozadi from './AtlasPozadi.astro';
+import PrepinacStatu from './PrepinacStatu.astro';
 import { staty, type Rezim } from '../lib/staty';
 import { kresba, type Tvar } from '../lib/tvar-statu';
 import tvary from '../data/staty-tvary.json';
@@ -21,10 +22,7 @@ const kratce = (v: number) => (rezim === 'pop' ? (v >= 1e9 ? `${cislo(v / 1e9, 2
 
 <div class="st" data-st style={`--vys: ${vys.toFixed(3)}; --sir: ${sir.toFixed(3)};`}>
   <div class="st__lista">
-    <nav class="st__prepinac" aria-label="Podle čeho státy seřadit">
-      <a href="/zebricky/staty-podle-poctu-obyvatel/" aria-current={rezim === 'pop' ? 'page' : undefined}>Podle obyvatel</a>
-      <a href="/zebricky/staty-podle-rozlohy/" aria-current={rezim === 'area' ? 'page' : undefined}>Podle rozlohy</a>
-    </nav>
+    <div class="st__prepinac"><PrepinacStatu ted={rezim} /></div>
     <p class="st__cesko">
       <svg viewBox={`0 0 ${T.CZE[0]} ${T.CZE[1]}`} style={`--s: ${(pom(cz.v) * T.CZE[0] / 500).toFixed(4)}; view-transition-name: stat-CZE;`} aria-hidden="true" set:html={kresba('CZE', cz.a2, T.CZE, 'st-CZE')} />
       <span><strong>{cz.poradi}. Česko</strong>{kratce(cz.v)}</span>
@@ -75,9 +73,6 @@ const kratce = (v: number) => (rezim === 'pop' ? (v >= 1e9 ? `${cislo(v / 1e9, 2
   .st { --radek: clamp(200px, calc(100vh - 500px), 460px); --m: min(calc(var(--radek) / var(--vys)), calc(74vw / var(--sir))); --presah: max(1.25rem, calc((100vw - var(--obal)) / 2)); display: flex; flex-direction: column; gap: var(--m-5); }
   .st p { margin: 0; }
   .st__lista { display: flex; align-items: center; gap: var(--m-4) var(--m-6); }
-  .st__prepinac { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line-2); border-radius: var(--r-3); background: var(--plocha-2); }
-  .st__prepinac a { display: inline-flex; align-items: center; min-height: 42px; padding: 0 var(--m-4); border-radius: var(--r-3); font-size: var(--t-5); font-weight: 700; color: var(--navy); text-decoration: none; white-space: nowrap; }
-  .st__prepinac a[aria-current] { background: var(--navy); color: var(--cream); }
 
   .st__cesko svg, .st__rada svg { display: block; flex: none; width: calc(var(--s) * var(--m)); height: auto; overflow: visible; }
   .st :global(.obrys) { fill: none; stroke: var(--navy); stroke-opacity: 0.45; stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
@@ -116,7 +111,6 @@ const kratce = (v: number) => (rezim === 'pop' ? (v >= 1e9 ? `${cislo(v / 1e9, 2
     .st { --radek: clamp(170px, calc(100vh - 540px), 290px); gap: var(--m-4); }
     .st__lista { display: grid; grid-template-columns: auto auto; justify-content: space-between; }
     .st__prepinac { grid-column: 1 / -1; }
-    .st__prepinac a { flex: 1; justify-content: center; }
     .st__nav { display: none; }
     .st__rada { gap: var(--m-5); padding-block: var(--m-4); }
   }

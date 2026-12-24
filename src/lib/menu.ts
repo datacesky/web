@@ -1,12 +1,10 @@
 // Obsah navigace webu na jednom místě: horní menu na počítači (HorniMenu.astro) a boční panel na telefonu
 // (BocniPanel.astro) ukazují stejné sekce a podstránky. Nová podstránka = nový řádek tady.
 import { existsSync } from 'node:fs';
-import { getCollection } from 'astro:content';
 import { HRY } from '../data/hry';
 import { KLICOVE_ROKY } from '../data/historie-cas';
 import { hlasovaniZapnute } from '../data/hlasovani';
 import { t, odkaz, jeEn, bezJazyka } from './jazyk';
-import { lokalizujGraf, maAnglictinu } from './grafy';
 
 // Čárové ikony (Tabler, obrys 24×24): záloha pro panely, které ještě nemají všechny 3D ikony, a ovládání
 export const IKONY = {
@@ -48,13 +46,20 @@ export const SUPERMARKETY = '/grafy/supermarkety-v-cesku/';
 const maIkonu = (n?: string) => !!n && existsSync(`${process.cwd()}/public/ikony/${n}-96.webp`);
 const sjednotIkony = (odkazy: OdkazMenu[]) => (odkazy.every((o) => maIkonu(o.ikona)) ? odkazy : odkazy.map((o) => ({ ...o, ikona: undefined })));
 
-// Žebříčky z Česka: krátký název a ikona
-const GRAFY: Record<string, { n: [string, string]; ikona: string; d: string }> = {
-  'nejbohatsi-cesi': { n: ['Nejbohatší Češi', 'Richest Czechs'], ikona: 'nejbohatsi-cesi', d: IKONY.mince },
-  'nejvetsi-ceske-firmy': { n: ['Největší firmy', 'Largest companies'], ikona: 'nejvetsi-firmy', d: IKONY.firma },
-  'vysokoskolaci-v-evrope': { n: ['Vysokoškoláci v Evropě', 'Graduates in Europe'], ikona: 'vysokoskolaci', d: IKONY.cepice },
-  'zahranicni-turiste-2025': { n: ['Zahraniční turisté', 'Foreign tourists'], ikona: 'zahranicni-turiste', d: IKONY.letadlo },
-};
+// Žebříčky s vlastní stránkou, seřazené podle toho, co lidé nejvíc hledají. Odtud je bere horní menu, boční panel na telefonu,
+// patička a řada „Další žebříčky“ na konci stránek (DalsiZebricky.astro). Nová stránka žebříčku = nový řádek tady.
+// en = stránka má i anglickou verzi, dalsi = adresy, které patří pod stejný řádek (přepínač na stránce).
+export const ZEBRICKY_STRANKY: { href: string; n: [string, string]; ikona: string; d: string; en?: boolean; dalsi?: string[] }[] = [
+  { href: '/grafy/nejbohatsi-cesi/', n: ['Nejbohatší Češi', 'Richest Czechs'], ikona: 'nejbohatsi-cesi', d: IKONY.mince, en: true },
+  { href: '/grafy/nejvetsi-ceske-firmy/', n: ['Největší firmy', 'Largest companies'], ikona: 'nejvetsi-firmy', d: IKONY.firma, en: true },
+  { href: '/zebricky/nejvetsi-mesta/', n: ['Největší města', 'Largest cities'], ikona: 'bydleni', d: IKONY.dum },
+  { href: '/zebricky/staty-podle-poctu-obyvatel/', n: ['Největší státy světa', 'Largest countries'], ikona: 'pocet-obyvatel', d: IKONY.globus, dalsi: ['/zebricky/staty-podle-rozlohy/'] },
+  { href: '/zebricky/hdp-na-obyvatele/', n: ['Nejbohatší země', 'Richest countries'], ikona: 'hdp', d: IKONY.mince },
+  { href: '/zebricky/hokejove-tituly/', n: ['Hokejové tituly', 'Ice hockey titles'], ikona: 'hokej', d: IKONY.pohar },
+  { href: '/grafy/zahranicni-turiste-2025/', n: ['Zahraniční turisté', 'Foreign tourists'], ikona: 'zahranicni-turiste', d: IKONY.letadlo, en: true },
+  { href: '/grafy/vysokoskolaci-v-evrope/', n: ['Vysokoškoláci v Evropě', 'Graduates in Europe'], ikona: 'vysokoskolaci', d: IKONY.cepice, en: true },
+];
+export const zebrickyStranky = (): OdkazMenu[] => ZEBRICKY_STRANKY.filter((z) => !jeEn() || z.en).map((z) => ({ href: odkaz(z.href), nazev: t(...z.n), ikona: z.ikona, d: z.d }));
 
 // Hry: krátký popisek do menu
 const KRATKE_HRY: Record<string, [string, string]> = {
@@ -76,19 +81,6 @@ export async function polozkyMenu(pathname: string): Promise<PolozkaMenu[]> {
   const je = (...prefixy: string[]) => prefixy.some((p) => cesta.startsWith(p));
   const I = IKONY;
 
-  const grafy: OdkazMenu[] = (await getCollection('grafy'))
-    .filter((g) => g.id !== 'supermarkety-v-cesku' && (!en || maAnglictinu(g)))
-    .sort((a, b) => b.data.datum.valueOf() - a.data.datum.valueOf())
-    .map((g) => {
-      const l = lokalizujGraf(g.data);
-      return {
-        href: odkaz(`/grafy/${g.id}/`),
-        nazev: GRAFY[g.id] ? t(...GRAFY[g.id].n) : l.titul,
-        popis: String(l.zdroj ?? '').replace(/\s*\(.*\)$/, '').replace(/,.*$/, ''),
-        ikona: GRAFY[g.id]?.ikona, d: GRAFY[g.id]?.d ?? I.graf,
-      };
-    });
-
   const polozky: PolozkaMenu[] = [
     en
       ? { id: 'novinky', nazev: 'News', href: '/novinky/', aktivni: je('/novinky'), cz: true }
@@ -105,7 +97,7 @@ export async function polozkyMenu(pathname: string): Promise<PolozkaMenu[]> {
       id: 'zebricky', nazev: t('Žebříčky', 'Rankings'), href: odkaz('/zebricky/'), aktivni: je('/zebricky') || (je('/grafy') && !je(SUPERMARKETY)),
       perex: t('Česko v číslech a ve srovnání s Evropou. Každý žebříček má uvedený zdroj a rok.', 'Czechia in numbers and compared with Europe. Every ranking lists its source and year.'),
       vse: t('Všechny žebříčky', 'All rankings'),
-      odkazy: [{ href: odkaz('/zebricky/#svet'), nazev: t('Česko ve světě', 'Czechia in the world'), popis: t('Kde jsme v Evropě a ve světě', 'Where we stand in Europe and the world'), ikona: 'cesko-ve-svete', d: I.globus }, ...grafy],
+      odkazy: [{ href: odkaz('/zebricky/#svet'), nazev: t('Česko ve světě', 'Czechia in the world'), popis: t('Kde jsme v Evropě a ve světě', 'Where we stand in Europe and the world'), ikona: 'cesko-ve-svete', d: I.globus }, ...zebrickyStranky()],
     },
     {
       id: 'mapy', nazev: t('Mapy', 'Maps'), href: odkaz('/mapa/'), aktivni: je('/mapa', SUPERMARKETY),

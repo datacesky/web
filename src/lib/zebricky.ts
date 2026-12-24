@@ -2,7 +2,7 @@
 // žebříčky z Česka (src/content/grafy) i žebříčky z videí (src/data/zebricky.ts).
 // Každý má vlastní kotvu (#stesti, #nejbohatsi-cesi…), podle které ho stránka ukáže a podle které se sdílí.
 import { getCollection } from 'astro:content';
-import { vrstvaPodleId, zebricek as zebricekSveta, pocet, jmeno, vlajka, cislo, ZEME, jmenoCesky } from './svet';
+import { vrstvaPodleId, zebricek as zebricekSveta, pocet, poradiZeme, jmeno, vlajka, cislo, ze, ZEME, jmenoCesky } from './svet';
 import { lokalizujGraf, maAnglictinu } from './grafy';
 import { logo, rozmerLoga } from './loga';
 import { vsechnyObce } from './mesta';
@@ -33,8 +33,6 @@ export type Zebricek = {
 
 const ik = (n: string) => `/ikony/${n}-96.webp`;
 const SOUSEDE = ['DEU', 'AUT', 'SVK', 'POL'];
-// „ze 147“, „ze 175“, „ze 7“, ale „z 203“, „z 54“
-const ze = (n: number) => (/^(1\d\d|4|4\d|4\d\d|7|7\d|7\d\d|17)$/.test(String(n)) ? 'ze' : 'z');
 const nazev = (p: { nazev: string; en?: string; a3?: string }) => (p.a3 && !p.en ? jmeno(p.a3) : jeEn() && p.en ? p.en : p.nazev);
 const pod = (p: { pod?: string; podEn?: string }) => (jeEn() && p.podEn ? p.podEn : p.pod);
 const pozice = (r: number, n: number) => (n <= 1 ? 0 : ((r - 1) / (n - 1)) * 100);
@@ -76,11 +74,17 @@ export const KOTVA_GRAFU: Record<string, string> = {
 };
 
 // Žebříčky, které mají vlastní stránku (jen česky)
-const SE_STRANKOU: Record<string, string> = { 'pocet-obyvatel': '/zebricky/staty-podle-poctu-obyvatel/', rozloha: '/zebricky/staty-podle-rozlohy/' };
+const SE_STRANKOU: Record<string, string> = { 'pocet-obyvatel': '/zebricky/staty-podle-poctu-obyvatel/', rozloha: '/zebricky/staty-podle-rozlohy/', hdp: '/zebricky/hdp-na-obyvatele/' };
+
+/** Pořadí Česka jako věta [před, číslo, za] a adresa celého žebříčku; pro úvodní stránku (vrstva = id ze src/lib/svet.ts) */
+export function shrnutiZebricku(vrstva: string): { veta: [string, string, string]; href: string } {
+  const s = SVET.find((x) => x.vrstva === vrstva)!;
+  return { veta: s.veta(poradiZeme(vrstva, 'CZE')!, pocet(vrstva)), href: !jeEn() && SE_STRANKOU[s.id] ? SE_STRANKOU[s.id] : odkaz(`/zebricky/#${s.id}`) };
+}
 
 function svetovy(s: (typeof SVET)[number]): Zebricek {
   const v = vrstvaPodleId(s.vrstva)!;
-  const z = zebricekSveta(s.vrstva);
+  const z = zebricekSveta(s.vrstva).filter((q) => q.r); // závislá území a země se starším údajem místo nemají
   const n = pocet(s.vrstva);
   const f = v.kratce ?? v.format;
   const cz = z.find((q) => q.a3 === 'CZE')!;
@@ -95,12 +99,12 @@ function svetovy(s: (typeof SVET)[number]): Zebricek {
     radky: radky.map((q) => ({ poradi: q.r, nazev: jmeno(q.a3), vlajka: vlajka(q.a3), t: f(q.v), sirka: Math.max(1.5, (q.v / max) * 100), cz: q.a3 === 'CZE', mezera: q.a3 === 'CZE' && q.r > 10 })),
     bok: {
       nadpis: t('Česko a sousedé', 'Czechia and its neighbours'),
-      osa: { x: pozice(cz.r, n), n, prvni: jmeno(z[0].a3), posledni: SE_STRANKOU[s.id] ? t('Vatikán', 'Vatican City') : jmeno(z.at(-1)!.a3), sousede: sousede.filter((q) => q.a3 !== 'CZE').map((q) => pozice(q.r, n)) },
+      osa: { x: pozice(cz.r, n), n, prvni: jmeno(z[0].a3), posledni: s.id === 'pocet-obyvatel' || s.id === 'rozloha' ? t('Vatikán', 'Vatican City') : jmeno(z.at(-1)!.a3), sousede: sousede.filter((q) => q.a3 !== 'CZE').map((q) => pozice(q.r, n)) },
       radky: sousede.map((q) => ({ nazev: jmeno(q.a3), vlajka: vlajka(q.a3), t: v.format(q.v), p: `${q.r}.`, cz: q.a3 === 'CZE' })),
       pozn: t(`Pořadí ze všech ${n} zemí.`, `Rank among all ${n} countries.`),
     },
     odkaz: SE_STRANKOU[s.id] && !jeEn()
-      ? { href: SE_STRANKOU[s.id], text: 'Tvary států a pořadí všech 197 zemí' }
+      ? { href: SE_STRANKOU[s.id], text: s.id === 'hdp' ? `Pořadí všech ${n} zemí a porovnání s Českem` : 'Tvary států a pořadí všech 197 zemí' }
       : { href: odkaz(`/svet/#v=${s.vrstva}`), text: t('Celý žebříček na glóbusu', 'Full ranking on the globe') },
   };
 }

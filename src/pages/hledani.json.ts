@@ -15,6 +15,8 @@ import mestaData from '../data/mesta.json';
 import { STAVY, VLADCI, OSOBY, UDALOSTI } from '../data/historie-cas';
 import { roky } from '../lib/historie';
 import { NAZEV, CESTA } from '../lib/letenky-stav';
+import { vsechnyZebricky } from '../lib/zebricky';
+import { hdpZemi } from '../lib/hdp';
 
 type Radek = [string, string, string, string, string?, string?];
 
@@ -36,6 +38,17 @@ const PREZDIVKY: Record<string, string> = {
 
 // Žebříčky, které mají detail na stránce Žebříčky (ostatní ukáže glóbus)
 const NA_ZEBRICKACH = new Set(['stesti', 'hdp', 'doziti', 'bm', 'korupce', 'tisk', 'akad', 'gini', 'pop', 'area']);
+// Žebříčky, které už v rejstříku jsou jinak: vlastní stránka, graf nebo světová vrstva
+const UZ_JSOU = new Set(['nejbohatsi-cesi', 'nejvetsi-firmy', 'mesta', 'zahranicni-turiste', 'vysokoskolaci', 'supermarkety', 'hokej', 'stesti', 'hdp', 'doziti', 'big-mac', 'korupce', 'svoboda-tisku', 'akademicka-svoboda', 'rovnost-prijmu', 'pocet-obyvatel', 'rozloha']);
+// Slova, kterými se lidé na totéž ptají jinak, než jak se to na webu jmenuje
+const JINAK: Record<string, string> = {
+  'pohonne-hmoty': 'benzin nafta cena benzinu tankování palivo litr', 'inflace': 'zdražování ceny růst cen', 'nezamestnanost': 'práce úřad práce',
+  'mzda': 'plat výplata kolik se vydělává', 'elektrina-eu': 'energie proud kwh', 'bydleni-eu': 'byty nemovitosti domy', 'dluh-eu': 'státní dluh zadlužení',
+  'supermarkety-v-cesku': 'kolik prodejen počet obchodů otevírací doba nejbližší obchod', 'nejbohatsi-cesi': 'miliardáři majetek nejbohatší lidé forbes', 'nejvetsi-ceske-firmy': 'obrat tržby podniky společnosti',
+  'zahranicni-turiste-2025': 'cestovní ruch návštěvnost hosté ubytování', 'vysokoskolaci-v-evrope': 'vzdělání vysoká škola univerzita titul',
+  'prace': 'nejvíc pracovních míst zaměstnanci města práce', 'pohadky': 'štědrý večer vánoce televize nejsledovanější', 'hudba': 'spotify písničky zpěváci nejposlouchanější', 'autobusy': 'flixbus z prahy do evropy cesta autobusem',
+  'hracky': 'vývoz lego výroba hraček', 'jaderne-hlavice': 'atomové bomby zbraně', 'ostrovy': 'největší ostrov grónsko', 'reky': 'nejdelší řeka evropy dunaj volha',
+};
 
 // Anglický rejstřík (/en/hledani.json) vznikne ze stejného kódu: texty přes t(), odkazy přes odkaz().
 export async function GET() {
@@ -91,14 +104,17 @@ export async function GET() {
 
   // Žebříčky s vlastní stránkou (jen česky)
   if (!en) radky.push(
-    ['zebricek', 'Největší města v Česku', 'Pořadí podle počtu obyvatel a hledání pro každou obec', '/zebricky/nejvetsi-mesta/', 'graf', 'obyvatelstvo velikost obce nejmenší město kolik obyvatel'],
-    ['zebricek', 'Největší státy podle počtu obyvatel', 'Pořadí 197 zemí světa, kde je Česko', '/zebricky/staty-podle-poctu-obyvatel/', 'graf', 'nejlidnatější země svět populace indie čína evropa'],
+    ['zebricek', 'Největší města', 'Česko, pořadí podle počtu obyvatel a hledání pro každou obec', '/zebricky/nejvetsi-mesta/', 'graf', 'obyvatelstvo velikost obce nejmenší město kolik obyvatel počet obyvatel měst'],
+    ['zebricek', 'Největší státy podle počtu obyvatel', 'Pořadí 197 zemí světa, kde je Česko', '/zebricky/staty-podle-poctu-obyvatel/', 'graf', 'nejlidnatější země svět populace indie čína evropa kolik lidí'],
     ['zebricek', 'Největší státy podle rozlohy', 'Pořadí 197 zemí světa v km²', '/zebricky/staty-podle-rozlohy/', 'graf', 'největší země svět velikost rusko kanada evropa nejmenší stát'],
+    ['zebricek', 'HDP na obyvatele: nejbohatší země', `Pořadí ${hdpZemi().length} zemí světa a porovnání s Českem`, '/zebricky/hdp-na-obyvatele/', 'graf', 'nejbohatší státy bohatství ekonomika svět evropská unie'],
     ['zebricek', 'Hokejové tituly', 'Mistři extraligy od roku 1937', '/zebricky/hokejove-tituly/', 'graf', 'hokej extraliga mistr kometa sparta pardubice liga'],
   );
+  // Ostatní žebříčky (hračky, pohádky, řeky…) vedou na svou kotvu na stránce Žebříčky
+  for (const z of await vsechnyZebricky()) if (!UZ_JSOU.has(z.id)) radky.push(['zebricek', z.kratce, z.veta.join(''), `${o('/zebricky/')}#${z.id}`, 'graf', `${en ? '' : JINAK[z.id] ?? ''} ${z.radky.map((r) => r.nazev).join(' ')}`.trim()]);
 
   // Vrstvy mapy Česka
-  for (const v of vrstvy) radky.push(['mapa', v.nazev, `${t('Mapa Česka', 'Map of Czechia')} · ${v.popis}`, o(`/mapa/kraje/#v=${v.id}`), 'mapa']);
+  for (const v of vrstvy) radky.push(['mapa', v.nazev, `${t('Mapa Česka', 'Map of Czechia')} · ${v.popis}`, o(`/mapa/kraje/#v=${v.id}`), 'mapa', en ? undefined : JINAK[v.id]]);
 
   // Kraje a města
   for (const k of (krajeData as { kraje: { id: string; nazev: string }[] }).kraje) {
@@ -121,7 +137,7 @@ export async function GET() {
     const e = en ? (g.data as any).en : undefined;
     // graf bez anglické verze (supermarkety) vede na českou stránku a je označený
     const tema = en ? TEMA_EN[g.data.tema] ?? g.data.tema : g.data.tema;
-    radky.push(['graf', e?.titul ?? g.data.titul, `${t('Graf', 'Chart')} · ${tema}${en && !e ? ' (in Czech)' : ''}`, o(`/grafy/${g.id}/`), 'graf', (e?.polozky ?? g.data.polozky.map((p) => p.nazev)).join(' ')]);
+    radky.push(['graf', e?.titul ?? g.data.titul, `${t('Graf', 'Chart')} · ${tema}${en && !e ? ' (in Czech)' : ''}`, o(`/grafy/${g.id}/`), 'graf', `${en ? '' : JINAK[g.id] ?? ''} ${(e?.polozky ?? g.data.polozky.map((p) => p.nazev)).join(' ')}`.trim()]);
   }
 
   // Anglicky: díly Česko vs. svět (Novinky a ostatní videa jsou jen česky)
@@ -137,7 +153,7 @@ export async function GET() {
   }
 
   // Novinky z dat
-  for (const n of await posledniNovinky(12)) radky.push(['novinka', n.nadpis, `Novinky · ${n.cislo}${n.popisCisla ? ' ' + n.popisCisla : ''}`, `/novinky/#n-${n.id}`, n.ikona ?? 'blesk', n.stitek]);
+  for (const n of await posledniNovinky(12)) radky.push(['novinka', n.nadpis, `Novinky · ${n.cislo}${n.popisCisla ? ' ' + n.popisCisla : ''}`, `/novinky/#n-${n.id}`, n.ikona ?? 'blesk', `${n.stitek ?? ''} ${JINAK[n.id] ?? ''}`.trim()]);
 
   // Série (vedou na stránku Videa s filtrem) a jednotlivá videa (vedou na reel)
   for (const r of rady) radky.push(['stranka', r.nazev, `Série · ${r.dily.length} ${r.dily.length === 1 ? 'díl' : r.dily.length <= 4 ? 'díly' : 'dílů'}`, `/videa/#${r.id}`, 'serie', r.popis]);

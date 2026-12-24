@@ -56,7 +56,7 @@ import { t } from '../lib/jazyk';
     graf: 'Chart', novinka: 'News', dil: 'Video', zeme: 'Country',
   } : {
     stranka: 'Stránka', mapa: 'Mapa', kraj: 'Kraj', mesto: 'Město', zebricek: 'Žebříček',
-    graf: 'Graf', novinka: 'Novinka', dil: 'Video', zeme: 'Země',
+    graf: 'Graf', novinka: 'Novinka', dil: 'Video', zeme: 'Země', obec: 'Obec',
   };
   // Při stejné shodě má přednost to, co lidé hledají nejčastěji
   const VAHA: Record<string, number> = { stranka: 9, mapa: 7, kraj: 6, zeme: 5, zebricek: 5, mesto: 4, graf: 4, novinka: 3, dil: 2 };
@@ -89,6 +89,20 @@ import { t } from '../lib/jazyk';
       return nacitani;
     };
 
+    // Všech 6 254 obcí se stáhne, až když rejstřík na dotaz skoro nic nemá (jen česky, vede na Mapu Česka)
+    let obce: Polozka[] | null = null, obceNacitani: Promise<void> | null = null;
+    const nactiObce = () => (obceNacitani ??= fetch('/data/obce-velikost.json').then((r) => r.json()).then((x: [string, string, number][]) => {
+      const uz = new Set(data!.filter((p) => p.druh === 'mesto').map((p) => p.nazev));
+      obce = x.filter(([n]) => !uz.has(n)).map(([n, okres, ob]) => ({ druh: 'obec', nazev: n, popis: `okres ${okres} · ${ob.toLocaleString('cs-CZ')} obyvatel`, url: `/mapa/#obec=${encodeURIComponent(`${n}, ${okres}`)}`, znak: 'spendlik', hn: norm(n), hv: '', slova: [] }));
+      vykresli();
+    }).catch(() => { obce = []; }));
+
+    // Slova, která dotaz jen spojují („kolik je lidlů v čr“): hledá se bez nich, pokud něco zbyde
+    const VYCPAVKY = new Set((jeEn() ? 'how many much is are the in of a an by what which where czech czechia republic' : 'kolik je jsou ma maji v ve na z ze do u a i podle kde jak jaky jaka jake jaci ktery ktera ktere kdo co cr cesko ceska cesku ceske republika republice').split(' '));
+    const bezVycpavek = (tokeny: string[]) => { const x = tokeny.filter((t) => !VYCPAVKY.has(t)); return x.length ? x : tokeny; };
+    // Začátek slova bez koncovky: „lidlů“ najde Lidl, „hračky“ hraček, „obyvatelstvo“ obyvatel
+    const kmen = (s: string) => (s.length < 4 ? s : s.slice(0, Math.max(3, Math.ceil(s.length * 0.65))));
+
     const skore = (p: Polozka, d: string, tokeny: string[]) => {
       let s = 0;
       if (p.hn === d) s = 120;
@@ -97,7 +111,13 @@ import { t } from '../lib/jazyk';
       else if (p.hn.includes(d)) s = 55;
       else if (tokeny.every((t) => p.hv.includes(t))) s = 30;
       if (!s) return 0;
-      return s + VAHA[p.druh];
+      // celá stránka k tématu má přednost před kotvou uvnitř jiné stránky
+      return s + VAHA[p.druh] + (p.url.includes('#') || p.druh === 'dil' ? 0 : 4);
+    };
+    // Volnější hledání, když přesné skoro nic nenajde: všechna slova dotazu stačí najít podle začátku slova
+    const skoreVolne = (p: Polozka, tokeny: string[]) => {
+      const slova = p.hv.split(/[^a-z0-9]+/), nazvu = tokeny.filter((t) => p.slova.some((w) => w.startsWith(kmen(t)))).length;
+      return tokeny.every((t) => slova.some((w) => w.startsWith(kmen(t)))) ? 1 + nazvu * 10 + VAHA[p.druh] + (p.url.includes('#') || p.druh === 'dil' ? 0 : 4) : 0;
     };
 
     const zvyrazni = (text: string, d: string) => {
@@ -134,16 +154,24 @@ import { t } from '../lib/jazyk';
         vysledky = data.filter((p) => p.druh === 'stranka' || TIPY.includes(p.url.replace(/^\/en\//, '/')));
         nadpis.textContent = t('Kam dál', 'Where next');
       } else {
-        vysledky = data.map((p) => ({ p, s: skore(p, d, tokeny) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 40).map((x) => x.p);
+        const hlavni = bezVycpavek(tokeny), dotaz = hlavni.join(' ');
+        const serad = (f: (p: Polozka) => number) => data!.map((p) => ({ p, s: f(p) })).filter((x) => x.s > 0).sort((a, b) => b.s - a.s).slice(0, 40).map((x) => x.p);
+        vysledky = serad((p) => Math.max(skore(p, d, tokeny), skore(p, dotaz, hlavni) - 1));
+        if (vysledky.length < 3) {
+          const volne = serad((p) => skoreVolne(p, hlavni));
+          if (!jeEn() && d.length > 2 && !obce) nactiObce();
+          const zObci = (obce ?? []).filter((p) => p.hn.startsWith(d)).sort((a, b) => Number(b.hn === d) - Number(a.hn === d)).slice(0, 8);
+          vysledky = [...new Set([...vysledky, ...zObci, ...volne])];
+        }
         nadpis.textContent = vysledky.length ? t(`Výsledky (${vysledky.length})`, `Results (${vysledky.length})`) : '';
       }
       nic.hidden = vysledky.length > 0;
-      if (!vysledky.length) nicText.textContent = t(`Pro „${pole.value.trim()}“ jsme nic nenašli. Zkus název země, kraje nebo města.`, `Nothing found for “${pole.value.trim()}”. Try the name of a country, region or city.`);
+      if (!vysledky.length) nicText.textContent = t(`Pro „${pole.value.trim()}“ jsme nic nenašli. Zkus kratší slovo, název země, kraje nebo města.`, `Nothing found for “${pole.value.trim()}”. Try the name of a country, region or city.`);
       seznam.innerHTML = vysledky.map((p, i) => {
         const venku = /^https?:/.test(p.url);
         return `<li role="none"><a role="option" id="hl-v${i}" aria-selected="false" class="hl__radek" href="${p.url}"${venku ? ' target="_blank" rel="noopener"' : ''}>
           <span class="hl__znak">${znak(p)}</span>
-          <span class="hl__text"><strong>${zvyrazni(p.nazev, d)}</strong><small>${zvyrazni(p.popis, '')}</small></span>
+          <span class="hl__text"><strong>${zvyrazni(p.nazev, norm(p.nazev).includes(d) ? d : bezVycpavek(tokeny).join(' '))}</strong><small>${zvyrazni(p.popis, '')}</small></span>
           <span class="hl__druh">${DRUH[p.druh] ?? ''}${venku ? ' ↗' : ''}</span>
         </a></li>`;
       }).join('');

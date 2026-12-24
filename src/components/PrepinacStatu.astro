@@ -1,0 +1,22 @@
+---
+// Přepínač nad žebříčky států: tři stránky, stejné státy, jiné číslo (obyvatelé, rozloha, HDP na obyvatele)
+interface Props { ted: 'pop' | 'area' | 'hdp' }
+const { ted } = Astro.props;
+const STRANKY = [
+  { id: 'pop', href: '/zebricky/staty-podle-poctu-obyvatel/', n: 'Podle obyvatel' },
+  { id: 'area', href: '/zebricky/staty-podle-rozlohy/', n: 'Podle rozlohy' },
+  { id: 'hdp', href: '/zebricky/hdp-na-obyvatele/', n: 'Podle HDP' },
+];
+---
+
+<nav class="ps" aria-label="Podle čeho státy seřadit">
+  {STRANKY.map((s) => <a href={s.href} aria-current={s.id === ted ? 'page' : undefined}>{s.n}</a>)}
+</nav>
+
+<style>
+  .ps { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line-2); border-radius: var(--r-3); background: var(--plocha-2); }
+  .ps a { display: inline-flex; align-items: center; min-height: 42px; padding: 0 var(--m-4); border-radius: var(--r-3); font-size: var(--t-5); font-weight: 700; color: var(--navy); text-decoration: none; white-space: nowrap; }
+  .ps a[aria-current] { background: var(--navy); color: var(--cream); }
+  @media (max-width: 640px) { .ps { display: flex; } .ps a { flex: 1 1 auto; justify-content: center; padding: 0 var(--m-2); font-size: var(--t-6); } }
+  @media (max-width: 359px) { .ps a { padding: 0 var(--m-1); font-size: var(--t-7); } }
+</style>

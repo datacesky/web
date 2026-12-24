@@ -18,6 +18,8 @@ for (const [a3, z] of Object.entries(ZEME)) {
   const cs = z[0], en = EN_JMENA[a3] ?? cs;
   Object.defineProperty(z, 0, { get: () => (jeEn() ? en : cs), enumerable: true });
 }
+// „ze 147“, „ze 184“, „ze 7“, ale „z 203“, „z 54“
+export const ze = (n: number) => (/^(1\d\d|4|4\d|4\d\d|7|7\d|7\d\d|17)$/.test(String(n)) ? 'ze' : 'z');
 export const jmenoCesky = (a3: string) => CS_JMENA[a3] ?? a3;
 export const jmeno = (a3: string) => ZEME[a3]?.[0] ?? a3;
 export const vlajka = (a3: string) => (ZEME[a3]?.[1] ? `/vlajky/${ZEME[a3][1]}.svg` : '');
@@ -112,9 +114,9 @@ export const SVET_VRSTVY: SvetVrstva[] = ([
   },
   {
     id: 'hdp', skupina: 'Peníze', nazev: 'HDP na obyvatele', poradiSlovo: 'nejvyšší', ikona: I.penize, smer: 'sestupne',
-    popis: 'V paritě kupní síly, tedy po zohlednění cen v dané zemi. Mezinárodní dolary.', obdobi: '2025, u několika zemí starší',
+    popis: 'V paritě kupní síly, tedy po zohlednění cen v dané zemi. Mezinárodní dolary.', obdobi: '2025',
     zdroj: 'Světová banka (NY.GDP.PCAP.PP.CD)', zdrojUrl: 'https://data.worldbank.org/indicator/NY.GDP.PCAP.PP.CD',
-    en: { nazev: 'GDP per capita', poradiSlovo: 'highest', popis: 'At purchasing power parity, i.e. adjusted for prices in each country. International dollars.', obdobi: '2025, older for a few countries', zdroj: 'World Bank (NY.GDP.PCAP.PP.CD)' },
+    en: { nazev: 'GDP per capita', poradiSlovo: 'highest', popis: 'At purchasing power parity, i.e. adjusted for prices in each country. International dollars.', zdroj: 'World Bank (NY.GDP.PCAP.PP.CD)' },
     format: (v) => (jeEn() ? `$${fmt(v)}` : `${fmt(v)} $`),
     kratce: (v) => (jeEn() ? `$${fmt(v / 1000, 0)}k` : `${fmt(v / 1000, 0)} tis. $`),
   },
@@ -183,9 +185,11 @@ export function rok(id: string, a3: string): number | undefined {
 }
 const oficialni = (id: string, a3: string) => (id === 'tisk' || id === 'korupce' ? (V[id][a3] as number[])[1] : undefined);
 
-// Závislá území nejsou samostatné státy: na mapě a v seznamu zůstanou, ale v pořadí podle obyvatel a rozlohy místo nemají (r = 0).
-// Pořadí je pak stejné jako na stránkách /zebricky/staty-podle-*/ (197 států: 193 členů OSN, Vatikán, Palestina, Kosovo, Tchaj-wan).
+// Závislá území nejsou samostatné státy: na mapě a v seznamu zůstanou, ale v pořadí podle dat Světové banky a OSN místo nemají (r = 0).
+// U obyvatel a rozlohy je pořadí stejné jako na stránkách /zebricky/staty-podle-*/ (197 států: 193 členů OSN, Vatikán, Palestina, Kosovo,
+// Tchaj-wan). HDP a naděje dožití řadí jen země s číslem za stejný rok, starší údaj místo nemá. Stejně počítají i Novinky.
 const UZEMI = new Set('ASM ABW BMU VGB CYM CUW FRO PYF GIB GRL GUM HKG IMN MAC NCL MNP PRI SXM MAF TCA VIR'.split(' '));
+export const jeUzemi = (a3: string) => UZEMI.has(a3);
 const cache = new Map<string, Zaznam[]>();
 // Celý žebříček vrstvy. Stejné hodnoty sdílí místo (1, 2, 2, 4).
 export function zebricek(id: string): Zaznam[] {
@@ -197,9 +201,11 @@ export function zebricek(id: string): Zaznam[] {
   const k = v.smer === 'sestupne' ? -1 : 1;
   zaznamy.sort((a, b) => k * (a.v - b.v) || (CS_JMENA[a.a3] ?? a.a3).localeCompare(CS_JMENA[b.a3] ?? b.a3, 'cs'));
   const out: Zaznam[] = [];
-  if (id === 'pop' || id === 'area') {
-    let r = 0;
-    for (const z of zaznamy) out.push({ ...z, r: UZEMI.has(z.a3) ? 0 : ++r });
+  if (id === 'pop' || id === 'area' || id === 'hdp' || id === 'doziti') {
+    const letos = id === 'hdp' || id === 'doziti' ? svet.meta.roky[id] : 0;
+    const razene = zaznamy.filter((z) => !UZEMI.has(z.a3) && (!letos || rok(id, z.a3) === letos));
+    const misto = new Map(razene.map((z) => [z.a3, razene.findIndex((x) => x.v === z.v) + 1]));
+    for (const z of zaznamy) out.push({ ...z, r: misto.get(z.a3) ?? 0 });
     cache.set(id, out);
     return out;
   }
@@ -210,7 +216,7 @@ export function zebricek(id: string): Zaznam[] {
   cache.set(id, out);
   return out;
 }
-export const pocet = (id: string) => vrstvaPodleId(id)?.celkem ?? zebricek(id).length;
+export const pocet = (id: string) => vrstvaPodleId(id)?.celkem ?? zebricek(id).filter((z) => z.r).length;
 export const poradiZeme = (id: string, a3: string) => zebricek(id).find((z) => z.a3 === a3)?.r;
 
 export const META = svet.meta;

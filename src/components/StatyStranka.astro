@@ -2,15 +2,17 @@
 // Společná stránka pro /zebricky/staty-podle-poctu-obyvatel/ a /zebricky/staty-podle-rozlohy/.
 // 1) řada tvarů států (StatyRada), 2) porovnání dvou států (StatyPorovnani), 3) rozbalovací řádky: celé pořadí, Evropa a krátké odpovědi. Jen česky.
 import Base from '../layouts/Base.astro';
+import DalsiZebricky from './DalsiZebricky.astro';
 import StatyRada from './StatyRada.astro';
 import StatyPorovnani from './StatyPorovnani.astro';
 import { staty, type Rezim } from '../lib/staty';
+import { META } from '../lib/svet';
 
 interface Props { rezim: Rezim }
 const { rezim } = Astro.props;
 const obyv = rezim === 'pop';
-// Svět celkem 2025, Světová banka (SP.POP.TOTL)
-const SVET = 8215424893;
+// Svět celkem, Světová banka (SP.POP.TOTL)
+const SVET = META.pop.svet;
 const OSN = 'https://unstats.un.org/unsd/demographic-social/products/dyb/documents/dyb2025/table03.pdf';
 const BANKA = 'https://data.worldbank.org/indicator/SP.POP.TOTL';
 
@@ -88,6 +90,7 @@ const ld = {
         {' '}Pořadí má {vsechny.length} států: 193 členů OSN, Vatikán, Palestinu, Kosovo a Tchaj-wan. Tvary Natural Earth, bez vzdálených ostrovů.
       </p>
     </section>
+    <DalsiZebricky />
   </article>
 </Base>
 
