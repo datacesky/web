@@ -453,12 +453,15 @@ export function spust(scena: HTMLElement, canvas: HTMLCanvasElement, hodnoty: nu
     }
     if (pozadovano) { renderer.render(svet, kamera); promitni(); pozadovano = false; }
   }
-  const spustSmycku = () => { if (!bezi && viditelna && !document.hidden) { bezi = true; rafId = requestAnimationFrame(smycka); } };
+  const spustSmycku = () => { if (!bezi && viditelna && !document.hidden && !document.documentElement.classList.contains('bp-otevreny')) { bezi = true; rafId = requestAnimationFrame(smycka); } };
   const zastav = () => { bezi = false; cancelAnimationFrame(rafId); };
   const pozorovatel = new IntersectionObserver(([z]) => { viditelna = z.isIntersecting; if (viditelna) spustSmycku(); else zastav(); });
   pozorovatel.observe(scena);
   const naSkryti = () => (document.hidden ? zastav() : spustSmycku());
   document.addEventListener('visibilitychange', naSkryti);
+  // pod otevřeným bočním panelem scéna stojí
+  const naPanel = (e: Event) => ((e as CustomEvent).detail.otevreny ? zastav() : spustSmycku());
+  document.addEventListener('bocni-panel', naPanel);
   const zmenaVelikosti = new ResizeObserver(() => velikost());
   zmenaVelikosti.observe(scena);
   const tema = new MutationObserver(() => nastavBarvy());
@@ -477,6 +480,7 @@ export function spust(scena: HTMLElement, canvas: HTMLCanvasElement, hodnoty: nu
     znic() {
       zastav(); pozorovatel.disconnect(); zmenaVelikosti.disconnect(); tema.disconnect();
       document.removeEventListener('visibilitychange', naSkryti);
+      document.removeEventListener('bocni-panel', naPanel);
       renderer.dispose(); pmrem.dispose(); prostredi.dispose();
     },
   };

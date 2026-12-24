@@ -398,11 +398,13 @@ export function spustGlobus(platno: HTMLCanvasElement, volby: { oblouky?: string
       casKresleni = casKresleni * 0.85 + (performance.now() - t0) * 0.15;
       volby.priSnimku?.();
     }
-    if ((hybe || barvyHybe || uvod) && videt && !document.hidden) id = requestAnimationFrame(snimek);
+    // pod otevřeným bočním panelem stojí, ať má telefon výkon na jeho pohyb
+    if ((hybe || barvyHybe || uvod) && videt && !document.hidden && !document.documentElement.classList.contains('bp-otevreny')) id = requestAnimationFrame(snimek);
   }
   function pozadej() {
     if (id === null && videt) { pred = performance.now(); id = requestAnimationFrame(snimek); }
   }
+  document.addEventListener('bocni-panel', (e) => { if (!(e as CustomEvent).detail.otevreny) pozadej(); });
 
   // --- tažení myší nebo prstem (na telefonu jen do stran, svisle se dál scrolluje stránkou)
   let x0 = 0, y0 = 0, posun = 0, kliknuti = true;

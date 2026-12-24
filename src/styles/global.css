@@ -415,6 +415,9 @@ html:active-view-transition-type(prechod)::view-transition-old(root) { animation
 html:active-view-transition-type(prechod)::view-transition-new(root) { animation: 0.42s var(--ease-out) both vt-dovnitr; }
 @keyframes vt-ven { to { opacity: 0; transform: translateY(-10px); } }
 @keyframes vt-dovnitr { from { opacity: 0; transform: translateY(16px); } }
+/* Otevřený boční panel (BocniPanel.astro) při odchodu na jinou stránku odjede doprava a pod ním už je nová stránka */
+::view-transition-old(bocni-panel) { animation: 0.28s cubic-bezier(0.32, 0.72, 0, 1) both vt-panel-ven; }
+@keyframes vt-panel-ven { to { transform: translateX(104%); } }
 @media (prefers-reduced-motion: reduce) { @view-transition { navigation: none; } }
 @media (prefers-reduced-transparency: reduce) { .hlavicka { background: var(--cream); } }
 @media (prefers-contrast: more) { .hlavicka { background: var(--cream); box-shadow: 0 1px 0 var(--line-2); } }
