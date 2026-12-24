@@ -5,6 +5,7 @@ import { getCollection } from 'astro:content';
 import { vrstvaPodleId, zebricek as zebricekSveta, pocet, jmeno, vlajka, cislo, ZEME, jmenoCesky } from './svet';
 import { lokalizujGraf, maAnglictinu } from './grafy';
 import { logo, rozmerLoga } from './loga';
+import { vsechnyObce } from './mesta';
 import { t, jeEn, odkaz, radova } from './jazyk';
 import { HRACKY, HLAVICE, OSTROVY, REKY, HOKEJ, POHADKY, AUTOBUSY, PRACE, SPOTIFY, type Polozka } from '../data/zebricky';
 
@@ -254,6 +255,21 @@ function zVidei(): Record<string, Zebricek> {
     };
   }
   {
+    const o = vsechnyObce().slice(0, 10).map((x) => ({ nazev: jeEn() && x.n === 'Praha' ? 'Prague' : x.n, hodnota: x.ob })); const w = sirky(o);
+    out['mesta'] = {
+      id: 'mesta', kratce: t('Největší města', 'Largest cities'), ikona: ik('bydleni'), skupina: 'cesko',
+      veta: t(['V Praze žije ', cislo(o[0].hodnota / 1e6, 1), ' milionu lidí'], ['Prague has ', cislo(o[0].hodnota / 1e6, 1), ' million people']),
+      co: t('Největší města v Česku podle počtu obyvatel k 1. 1. 2026', 'Largest cities in Czechia by population on 1 January 2026'),
+      zdroj: t('ČSÚ, Města ČR 2026', 'Czech Statistical Office, 2026'), zdrojUrl: 'https://csu.gov.cz/docs/107508/a67fcabd-0ad7-4182-c846-26d7e7a7a180/32019926009.pdf?version=1.0', rok: '2026',
+      radky: o.map((x, i) => ({ poradi: i + 1, nazev: x.nazev, t: cislo(x.hodnota, 0), sirka: w(x), prvni: i === 0 })),
+      bok: {
+        nadpis: t('Praha proti osmi dalším', 'Prague against the next eight'),
+        radky: [{ nazev: o[0].nazev, t: cislo(o[0].hodnota, 0) }, { nazev: t('2. až 9. město', '2nd to 9th city'), pod: t('Brno až Pardubice dohromady', 'Brno to Pardubice combined'), t: cislo(o.slice(1, 9).reduce((s, x) => s + x.hodnota, 0), 0) }],
+      },
+      ...(jeEn() ? {} : { odkaz: { href: '/zebricky/nejvetsi-mesta/', text: 'Plakáty měst a pořadí každé obce' } }),
+    };
+  }
+  {
     const w = sirky(POHADKY.polozky);
     out['pohadky'] = {
       id: 'pohadky', kratce: t('Štědrovečerní pohádky', 'Christmas Eve fairy tales'), ikona: ik('pohadky'), skupina: 'cesko',
@@ -363,7 +379,7 @@ function zVidei(): Record<string, Zebricek> {
 
 // Pořadí pilulek: nejdřív Česko (nejnavštěvovanější), pak Česko ve světě, pak svět
 const PORADI = [
-  'nejbohatsi-cesi', 'nejvetsi-firmy', 'prace', 'zahranicni-turiste', 'supermarkety', 'hokej', 'pohadky', 'hudba', 'autobusy',
+  'nejbohatsi-cesi', 'nejvetsi-firmy', 'mesta', 'prace', 'zahranicni-turiste', 'supermarkety', 'hokej', 'pohadky', 'hudba', 'autobusy',
   'stesti', 'hdp', 'doziti', 'big-mac', 'korupce', 'svoboda-tisku', 'akademicka-svoboda', 'rovnost-prijmu', 'pocet-obyvatel', 'rozloha', 'vysokoskolaci', 'hracky',
   'jaderne-hlavice', 'ostrovy', 'reky',
 ];

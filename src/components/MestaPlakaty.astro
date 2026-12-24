@@ -1,0 +1,139 @@
+---
+// Deset největších měst jako očíslované cestovní plakáty v jedné řadě, která se posouvá doprava (prst, myš, šipky, klávesnice). Plocha plakátu odpovídá počtu obyvatel: šířka = odmocnina z tisíců obyvatel × --k,
+// poměr stran je u všech 2 : 3. Kresby jsou v src/lib/plakaty-mest.ts. Najité město z první desítky řada ukáže,
+// ostatní obce se přidají na její konec jako oranžový plakát ve stejném měřítku.
+import { velkaMesta } from '../lib/mesta';
+import { PLAKATY, STAVBY } from '../lib/plakaty-mest';
+
+const mesta = velkaMesta().slice(0, 10);
+const cislo = (n: number) => n.toLocaleString('cs-CZ');
+---
+
+<div class="mp" data-mp>
+  <ol class="mp__plakaty" data-mp-rada tabindex="0" aria-label="Deset největších měst, řada se dá posouvat doprava">
+    {mesta.map((m) => (
+      <li style={`--o: ${Math.sqrt(m.ob / 1000).toFixed(3)};`}>
+        <b>{m.poradi}.</b>
+        <svg viewBox="0 0 200 300" role="img" aria-label={`Plakát: ${STAVBY[m.n]}`} set:html={PLAKATY[m.n]} />
+        <strong>{m.n}</strong>
+        <span>{cislo(m.ob)}</span>
+      </li>
+    ))}
+    <li class="mp__moje" data-mp-moje hidden><b></b><i></i><strong></strong><span></span></li>
+  </ol>
+
+  <div class="mp__nav">
+    <button type="button" data-mp-krok="-1" aria-label="Posunout doleva" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+    <button type="button" data-mp-krok="1" aria-label="Posunout doprava"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+  </div>
+
+  <div class="mp__hledani">
+    <label for="mp-pole">Najdi svoje město nebo obec</label>
+    <div class="mp__pole">
+      <input id="mp-pole" data-mp-pole type="text" autocomplete="off" spellcheck="false" placeholder="Třeba Tábor" />
+      <ul class="naseptavac" data-mp-seznam hidden></ul>
+    </div>
+    <p class="mp__vysledek" data-mp-text aria-live="polite">Uvidíš pořadí mezi všemi 6 tisíci obcemi a na konci řady její plakát.</p>
+  </div>
+</div>
+
+<script>
+  import { naseptavac, type Polozka } from '../lib/naseptavac';
+  type Radek = [string, string, number]; // název, okres, obyvatel
+
+  const koren = document.querySelector<HTMLElement>('[data-mp]');
+  if (koren) {
+    const $ = <T extends HTMLElement>(s: string) => koren.querySelector<T>(s)!;
+    const rada = $('[data-mp-rada]'), moje = $('[data-mp-moje]'), pole = $<HTMLInputElement>('[data-mp-pole]'), text = $('[data-mp-text]');
+    const sipky = [...koren.querySelectorAll<HTMLButtonElement>('[data-mp-krok]')];
+    const klid = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const cislo = (n: number) => n.toLocaleString('cs-CZ');
+
+    // Posouvání: šipky o necelou obrazovku, myší tažením, prstem samo
+    const stav = () => { const max = rada.scrollWidth - rada.clientWidth; sipky[0].disabled = rada.scrollLeft < 4; sipky[1].disabled = rada.scrollLeft > max - 4; };
+    const posun = (x: number) => rada.scrollTo({ left: x, behavior: klid ? 'auto' : 'smooth' });
+    sipky.forEach((b) => b.addEventListener('click', () => posun(rada.scrollLeft + Number(b.dataset.mpKrok) * rada.clientWidth * 0.7)));
+    rada.addEventListener('scroll', stav, { passive: true });
+    new ResizeObserver(stav).observe(rada);
+    let tah: { x: number; s: number } | null = null;
+    rada.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 0) { tah = { x: e.clientX, s: rada.scrollLeft }; rada.setPointerCapture(e.pointerId); rada.classList.add('je-tah'); } });
+    rada.addEventListener('pointermove', (e) => { if (tah) rada.scrollLeft = tah.s - (e.clientX - tah.x); });
+    for (const u of ['pointerup', 'pointercancel']) rada.addEventListener(u, () => { tah = null; rada.classList.remove('je-tah'); });
+
+    let pripraveno = false;
+    pole.addEventListener('focus', async () => {
+      if (pripraveno) return;
+      pripraveno = true;
+      const obce = (await (await fetch('/data/obce-velikost.json')).json()) as Radek[];
+      const pocty = new Map<string, number>();
+      obce.forEach(([n]) => pocty.set(n, (pocty.get(n) ?? 0) + 1));
+      const ukaz = (p: Polozka) => {
+        const [n, okres, ob] = obce[Number(p.kod)], poradi = obce.findIndex((o) => o[2] === ob) + 1, krat = Math.floor(obce[0][2] / ob);
+        text.replaceChildren(
+          Object.assign(document.createElement('strong'), { textContent: `${n}: ${cislo(poradi)}. místo` }),
+          `${cislo(ob)} obyvatel${n === okres ? '' : `, okres ${okres}`}.${poradi === 1 ? '' : ` Do Prahy by se vešla ${krat === 1 ? 'jednou' : `${cislo(krat)}krát`}.`}`,
+        );
+        const vRade = poradi <= 10;
+        moje.hidden = vRade;
+        if (!vRade) {
+          moje.style.setProperty('--o', Math.sqrt(ob / 1000).toFixed(3));
+          moje.querySelector('b')!.textContent = `${cislo(poradi)}.`;
+          moje.querySelector('strong')!.textContent = n;
+          moje.querySelector('span')!.textContent = cislo(ob);
+        }
+        const cil = vRade ? (rada.children[poradi - 1] as HTMLElement) : moje;
+        posun(cil.offsetLeft - rada.offsetLeft - (rada.clientWidth - cil.offsetWidth) / 2);
+      };
+      naseptavac(pole, $('[data-mp-seznam]'), obce.map(([n, okres], i): Polozka => ({ kod: String(i), nazev: n, popis: (pocty.get(n)! > 1 || i > 131) && n !== okres ? `okres ${okres}` : '' })), ukaz, { max: 6 });
+      if (pole.value) pole.dispatchEvent(new Event('input'));
+    });
+  }
+</script>
+
+<style>
+  /* Největší plakát se vejde na výšku okna, šířka všech je ve stejném měřítku */
+  /* Řada sahá až k okrajům okna (--presah = okraj stránky vedle .obal), další plakát tak vykukuje */
+  .mp { --k: clamp(7px, calc((100vh - 325px) / 56.3), 11px); --presah: max(1.25rem, calc((100vw - var(--obal)) / 2)); position: relative; }
+  .mp__plakaty { position: relative; list-style: none; margin: 0 calc(-1 * var(--presah)); padding: 0 var(--presah); display: flex; align-items: flex-end; gap: var(--m-5); overflow-x: auto; scrollbar-width: none; cursor: grab; }
+  .mp__plakaty::-webkit-scrollbar { display: none; }
+  .mp__plakaty.je-tah { cursor: grabbing; user-select: none; }
+  .mp__plakaty li { flex: none; display: flex; flex-direction: column; line-height: 1.25; }
+  .mp__plakaty li[hidden] { display: none; }
+  .mp__plakaty b { margin-bottom: var(--m-1); font-family: var(--f-titulky); font-weight: 900; font-size: var(--t-3); line-height: 1.1; font-variant-numeric: tabular-nums; }
+  .mp__plakaty svg, .mp__plakaty i { display: block; width: calc(var(--o) * var(--k)); aspect-ratio: 2 / 3; border-radius: var(--r-1); }
+  .mp__plakaty i { background: var(--orange); border-radius: 0; }
+  .mp__plakaty strong { margin-top: var(--m-2); font-size: var(--t-5); font-weight: 700; white-space: nowrap; }
+  .mp__plakaty span { font-size: var(--t-6); color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .mp__plakaty li:first-child b, .mp__plakaty li:first-child span, .mp__moje b { color: var(--orange-text); }
+  .mp__plakaty li:first-child span { font-weight: 700; }
+
+  .mp__nav { position: absolute; right: 0; bottom: calc(10.4 * var(--k) * 1.5 + 7.2rem); display: flex; gap: var(--m-2); }
+  .mp__nav button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid var(--line-2); border-radius: var(--r-3); background: var(--plocha-2); color: var(--navy); cursor: pointer; transition: background-color 0.2s ease, opacity 0.2s ease; }
+  .mp__nav button:hover { background: var(--bezova); }
+  .mp__nav button:disabled { opacity: 0.35; cursor: default; }
+
+  .mp__hledani { position: absolute; right: 0; top: 0; width: 280px; display: flex; flex-direction: column; gap: var(--m-2); }
+  .mp__hledani label { font-size: var(--t-5); font-weight: 700; }
+  .mp__pole { position: relative; }
+  .mp__pole input { width: 100%; height: 46px; padding: 0 var(--m-4); border: 1px solid var(--line-2); border-radius: var(--r-3); background: var(--plocha-2); color: var(--navy); font: inherit; font-size: var(--t-5); }
+  .mp__pole input::placeholder { color: var(--placeholder); }
+  .mp__vysledek { min-height: 6em; margin: var(--m-1) 0 0 !important; font-size: var(--t-6); line-height: 1.5; color: var(--text-2); }
+  .mp__vysledek :global(strong) { display: block; font-size: var(--t-4); line-height: 1.3; color: var(--navy); }
+
+  /* Užší okno: hledání pod řadou, šipky u něj vpravo */
+  @media (max-width: 1099px) {
+    .mp { --k: max(6px, min(9px, calc(100vw / 54), calc((100vh - 325px) / 56.3))); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--m-5); align-items: start; }
+    .mp__plakaty { grid-column: 1 / -1; }
+    .mp__nav, .mp__hledani { position: static; }
+    .mp__nav { order: 1; padding-top: calc(1.4em + var(--m-2)); }
+    .mp__hledani { width: auto; max-width: 420px; }
+    .mp__vysledek { min-height: 4.5em; }
+  }
+  @media (max-width: 640px) {
+    .mp__plakaty { gap: var(--m-4); }
+    .mp { grid-template-columns: minmax(0, 1fr); }
+    .mp__nav { display: none; }
+    .mp__hledani { max-width: none; }
+    .mp__plakaty b { font-size: var(--t-4); }
+  }
+</style>

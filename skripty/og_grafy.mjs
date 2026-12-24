@@ -9,6 +9,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import yaml from 'js-yaml';
 import { MISTRI, KLUBY } from '../src/data/hokej-mistri.ts';
+import { velkaMesta } from '../src/lib/mesta.ts';
+import { PLAKATY } from '../src/lib/plakaty-mest.ts';
 
 const CHROME = process.env.CHROME ?? ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
 const cs = (n, d = 0) => n.toLocaleString('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -26,6 +28,8 @@ const GRAFY = {
 // Stránky žebříčků: řádky se počítají z dat, soubor je public/og/<id>.png
 const tituly = Object.entries(KLUBY).map(([id, k]) => ({ id, ...k, roky: MISTRI.filter((m) => m.klub === id).map((m) => m.rok) })).sort((a, b) => b.roky.length - a.roky.length || b.roky.at(-1) - a.roky.at(-1));
 GRAFY['hokejove-tituly'] = { n: ['Hokejové tituly'], p: ['Mistři od roku 1937'], z: ['90.hokej.cz, stav po sezoně 2025/26'], vlajky: tituly.filter((k) => k.roky.length > 2), soubor: 'hokejove-tituly' };
+
+GRAFY['nejvetsi-mesta'] = { n: ['Největší města v Česku'], p: ['Čím větší plakát, tím víc obyvatel'], z: ['ČSÚ, k 1. 1. 2026'], mesta: velkaMesta().slice(0, 6), soubor: 'nejvetsi-mesta' };
 
 const pismo = (f) => `data:font/woff2;base64,${readFileSync(`node_modules/${f}`).toString('base64')}`;
 const FONTY = [
@@ -67,13 +71,26 @@ footer{position:absolute;right:52px;bottom:34px;text-align:right;font-size:22px;
   return `<div class="p"><li style="background:${k.barva ?? '#1B2A4A'}"><span class="l">${existsSync(logo) ? `<img height="${Math.min(92, readFileSync(logo).readUIntLE(27, 3) * 0.46)}" src="data:image/webp;base64,${readFileSync(logo).toString('base64')}">` : `<b>${k.zkratka}</b>`}</span><strong>${k.roky.length}</strong>${k.roky.map((x) => `<div>${x}</div>`).join('')}</li></div>`;
 }).join('')}</ol><footer>${zdroj}<br>datacesky.cz</footer>`;
 
+// Největší města: plakáty jako na stránce (src/components/MestaPlakaty.astro), plocha = počet obyvatel
+const strankaMesta = (nadpis, podnadpis, zdroj, mesta) => {
+  const plakat = (m, q) => `<div style="width:${(Math.sqrt(m.ob / 1000) * q).toFixed(1)}px"><svg viewBox="0 0 200 300">${PLAKATY[m.n]}</svg><b>${m.n}</b><i>${cs(m.ob)}</i></div>`;
+  return `<!doctype html><meta charset="utf-8"><style>${FONTY}
+*{box-sizing:border-box;margin:0}body{position:relative;width:1200px;height:630px;background:#F3EFE6;color:#1B2A4A;font-family:Archivo}
+h1{position:absolute;left:421px;top:34px;font:900 48px/1.1 Montserrat;letter-spacing:-.02em}p{position:absolute;left:421px;top:94px;font-size:25px;font-weight:600;color:#4A5670}
+main{position:absolute;left:421px;right:40px;bottom:34px;display:flex;align-items:flex-end;justify-content:space-between}.velky{position:absolute;left:40px;top:28px}
+svg{display:block;width:100%;border-radius:8px}b{display:block;margin-top:8px;font-size:21px;line-height:1.2;white-space:nowrap}i{font-style:normal;font-size:19px;font-weight:600;color:#4A5670;font-variant-numeric:tabular-nums}
+.velky b{font-size:27px}.velky i{font-size:24px;color:#9A520E;font-weight:800}
+.logo{position:absolute;right:40px;top:150px;font:900 32px/1.2 Montserrat;letter-spacing:-.02em}.logo u{text-decoration:none;color:#F0882A}footer{position:absolute;right:40px;top:192px;text-align:right;font-size:19px;line-height:1.35;font-weight:600;color:#4A5670}
+</style><section class="velky">${plakat(mesta[0], 9.2)}</section><h1>${nadpis}</h1><p>${podnadpis}</p><main>${mesta.slice(1).map((m) => plakat(m, 9.2)).join('')}</main><div class="logo">data<u>.cesky</u></div><footer>${zdroj}</footer>`;
+};
+
 // Rodina se píše krátce („Kellnerovi“), hvězdičky k poznámkám na obrázek nepatří
 const jmeno = (cele, kratce) => (/rodinou$|family$/.test(cele) ? kratce : cele).replace('*', '');
 const slozka = mkdtempSync(join(tmpdir(), 'og-'));
 const jen = process.argv[2];
 for (const [id, g] of Object.entries(GRAFY)) {
   if (jen && jen !== id) continue;
-  const data = g.vlajky ? {} : yaml.load(readFileSync(`src/content/grafy/${id}.md`, 'utf-8').split(/^---$/m)[1]);
+  const data = g.vlajky || g.mesta ? {} : yaml.load(readFileSync(`src/content/grafy/${id}.md`, 'utf-8').split(/^---$/m)[1]);
   const polozky = id === 'supermarkety-v-cesku'
     ? JSON.parse(readFileSync('public/data/obchody.json', 'utf-8')).retezce.map((r) => ({ nazev: r.nazev, hodnota: r.pocet })).sort((a, b) => b.hodnota - a.hodnota)
     : data.polozky ?? [];
@@ -84,7 +101,7 @@ for (const [id, g] of Object.entries(GRAFY)) {
     if (g.cesko) { const c = vse.findIndex((_, i) => polozky[i].kategorie === 'Česko'); radky = [...vse.slice(0, 4), { ...vse[c], n: j ? `${vse[c].n} (24th)` : `${vse[c].n} (24.)`, o: true }]; }
     else if (radky[0]) radky[0].o = true;
     const html = join(slozka, 'og.html'), cil = `public/og/${g.soubor ?? `graf-${id}`}${j ? '-en' : ''}.png`;
-    writeFileSync(html, (g.vlajky ? strankaVlajky : stranka)(nadpis, g.p[j], `${j ? 'Source' : 'Zdroj'}: ${g.z[j]}`, g.vlajky ?? radky));
+    writeFileSync(html, (g.vlajky ? strankaVlajky : g.mesta ? strankaMesta : stranka)(nadpis, g.p[j], `${j ? 'Source' : 'Zdroj'}: ${g.z[j]}`, g.vlajky ?? g.mesta ?? radky));
     execFileSync(CHROME, ['--headless=new', '--no-sandbox', '--hide-scrollbars', '--force-device-scale-factor=1', '--virtual-time-budget=2000', '--window-size=1200,630', `--screenshot=${cil}`, `file://${html}`], { stdio: 'ignore' });
     console.log(cil);
   });

@@ -1,3 +1,6 @@
+/* Náhradní písmo titulků, než se načte Montserrat: Arial roztažený na stejnou šířku (změřeno 1,13 až 1,16), ať se řádky nepřelomí a stránka neposkočí */
+@font-face { font-family: 'Montserrat nahrada'; src: local('Arial Bold'), local('Arial-BoldMT'), local('Liberation Sans Bold'); font-weight: 700 900; size-adjust: 114%; }
+
 :root {
   --cream: #F2EDE3;
   --paper: #FFFFFF;
@@ -86,7 +89,7 @@
 
   /* ---------- Tokeny vzhledu (pravidla v DESIGN.md v kořeni repa) ---------- */
   /* Písmo: Montserrat jen na titulky (h1, h2) a velká čísla, řezy 800 a 900. Všechno ostatní Archivo. */
-  --f-titulky: 'Montserrat', system-ui, sans-serif;
+  --f-titulky: 'Montserrat', 'Montserrat nahrada', system-ui, sans-serif;
   --f-text: 'Archivo Variable', 'Archivo', system-ui, sans-serif;
   /* 7 velikostí písma, jiné nepoužívat. Nejmenší text 13 px (t-7), v grafech a mapách smí být 12 px (t-graf).
      Na počítači je kořen 15 px místo 16 px, proto mají malé velikosti pojistku max(…), aby nespadly pod 13 a 14 px. */

@@ -11,6 +11,7 @@ const DATA = {
   '/novinky/': ['src/content/novinky'],
   '/zebricky/': ['src/lib/zebricky.ts', 'src/data/zebricky.ts', 'src/content/grafy', 'src/data/svet.json'],
   '/zebricky/hokejove-tituly/': ['src/data/hokej-mistri.ts'],
+  '/zebricky/nejvetsi-mesta/': ['public/mapa-ceska/data/obce.json'],
   '/svet/': ['src/data/svet.json', 'src/data/epizody.ts', 'src/data/capi.json'],
   '/videa/': ['src/data/serie.ts', 'src/data/epizody.ts'],
   '/hlasovani/': ['src/data/hlasovani.ts', 'src/data/epizody.ts'],

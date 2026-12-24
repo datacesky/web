@@ -24,7 +24,7 @@ const SUPERMARKETY = '/grafy/supermarkety-v-cesku/';
 // Hra Pětiboj (dřív Top 5 dne) má otázky o českých značkách a krajích, je proto jen česky
 // Dřívější mapa krajů má anglickou verzi na /en/mapa/, na české /mapa/ je od 23. 12. 2026 nová mapa přes celou obrazovku
 const MAPA_KRAJU = '/mapa/kraje/';
-const JEN_CESKY = [SUPERMARKETY, MAPA_KRAJU, '/zebricky/hokejove-tituly/', '/hry/letem-svetem/', '/hry/petiboj/', '/hry/top-5-dne/', '/hry/kde-a-kdy/', '/hry/spojky/'];
+const JEN_CESKY = [SUPERMARKETY, MAPA_KRAJU, '/zebricky/hokejove-tituly/', '/zebricky/nejvetsi-mesta/', '/hry/letem-svetem/', '/hry/petiboj/', '/hry/top-5-dne/', '/hry/kde-a-kdy/', '/hry/spojky/'];
 export const maPreklad = (cesta: string) => {
   const c = bezJazyka(cesta);
   if (JEN_CESKY.some((p) => c.startsWith(p))) return false;

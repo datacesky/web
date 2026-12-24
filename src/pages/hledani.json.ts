@@ -89,6 +89,12 @@ export async function GET() {
     ['nezamestnanost', 'Nezaměstnanost podle obcí', 'kraje, okresy i obce', 'práce úřad práce'], ['stehovani', 'Stěhování podle obcí', 'kam se lidé stěhují', 'přírůstek úbytek obyvatel'],
   ]) radky.push(['mapa', n, `Mapa Česka · ${p}`, `/mapa/#${h}`, 'mapa', k]);
 
+  // Žebříčky s vlastní stránkou (jen česky)
+  if (!en) radky.push(
+    ['zebricek', 'Největší města v Česku', 'Pořadí podle počtu obyvatel a hledání pro každou obec', '/zebricky/nejvetsi-mesta/', 'graf', 'obyvatelstvo velikost obce nejmenší město kolik obyvatel'],
+    ['zebricek', 'Hokejové tituly', 'Mistři extraligy od roku 1937', '/zebricky/hokejove-tituly/', 'graf', 'hokej extraliga mistr kometa sparta pardubice liga'],
+  );
+
   // Vrstvy mapy Česka
   for (const v of vrstvy) radky.push(['mapa', v.nazev, `${t('Mapa Česka', 'Map of Czechia')} · ${v.popis}`, o(`/mapa/kraje/#v=${v.id}`), 'mapa']);
 

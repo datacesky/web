@@ -1,0 +1,97 @@
+---
+// Největší města v Česku podle počtu obyvatel. Všechno se počítá z public/mapa-ceska/data/obce.json (ČSÚ, k 1. 1. 2026).
+// 1) plakáty deseti největších měst s hledáním obce (MestaPlakaty), 2) rozbalovací řádky: celé pořadí a krátké odpovědi. Jen česky.
+import Base from '../../layouts/Base.astro';
+import MestaPlakaty from '../../components/MestaPlakaty.astro';
+import { vsechnyObce, velkaMesta } from '../../lib/mesta';
+
+// Z publikace ČSÚ Města ČR 2026 (kód 320199-26): počet měst a nejmenší z nich. V obce.json status města není.
+const MEST = 610, NEJMENSI = 'Přebuz';
+const ZDROJ = 'https://csu.gov.cz/docs/107508/a67fcabd-0ad7-4182-c846-26d7e7a7a180/32019926009.pdf?version=1.0';
+
+const cislo = (n: number) => n.toLocaleString('cs-CZ');
+const mesta = velkaMesta(), obce = vsechnyObce();
+const [praha, ...ostatni] = mesta;
+// Kolik dalších největších měst se vejde do Prahy
+let soucet = 0, kolik = 0;
+while (soucet + ostatni[kolik].ob < praha.ob) soucet += ostatni[kolik++].ob;
+const SLOVY = ['', 'jedno město', 'dvě města', 'tři města', 'čtyři města', 'pět měst', 'šest měst', 'sedm měst', 'osm měst', 'devět měst', 'deset měst'][kolik].split(' ');
+const statisicova = mesta.filter((m) => m.ob >= 100000), podStem = mesta[statisicova.length];
+const nejmensi = obce.find((o) => o.n === NEJMENSI)!;
+const vyjmenuj = (a: string[]) => `${a.slice(0, -1).join(', ')} a ${a.at(-1)}`;
+
+const ld = {
+  '@context': 'https://schema.org', '@type': 'Dataset', name: 'Největší města v Česku podle počtu obyvatel 2026', inLanguage: 'cs',
+  description: `Pořadí ${mesta.length} českých měst nad 10 tisíc obyvatel podle počtu obyvatel k 1. lednu 2026.`,
+  url: 'https://datacesky.cz/zebricky/nejvetsi-mesta/', license: 'https://creativecommons.org/licenses/by/4.0/', isAccessibleForFree: true,
+  creator: { '@type': 'Organization', name: 'data.cesky', url: 'https://datacesky.cz/' }, isBasedOn: ZDROJ, temporalCoverage: '2026-01-01', spatialCoverage: 'Česko',
+};
+---
+
+<Base
+  titul="Největší města v Česku podle počtu obyvatel 2026 — data.cesky"
+  nazev="Největší města v Česku"
+  popis={`Největší města ČR k 1. 1. 2026: Praha ${cislo(praha.ob)}, Brno ${cislo(ostatni[0].ob)}, Ostrava ${cislo(ostatni[1].ob)} obyvatel. Pořadí ${mesta.length} měst a hledání pro každou obec.`}
+  obrazek="/og/nejvetsi-mesta.png"
+  jenCesky
+>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(ld)} />
+  <article class="obal nm">
+    <header>
+      <nav class="drobecky" aria-label="Drobečková navigace"><a href="/zebricky/#mesta">Žebříčky</a><span aria-hidden="true">/</span><span aria-current="page">Největší města v Česku</span></nav>
+      <h1>Praha je větší než dalších <span>{SLOVY[0]}</span> {SLOVY[1]} dohromady</h1>
+      <p class="perex">Největší města v Česku podle počtu obyvatel. Čím větší plakát, tím víc lidí ve městě žije.</p>
+    </header>
+    <MestaPlakaty />
+
+    <section class="nm-radky" aria-label="Celé pořadí a časté otázky">
+      <details>
+        <summary><h2>Pořadí všech {mesta.length} měst nad 10 tisíc obyvatel</h2></summary>
+        <ol>
+          {mesta.map((m) => <li><span>{m.poradi}.</span><strong>{m.n}</strong><em>{cislo(m.ob)}</em></li>)}
+        </ol>
+      </details>
+      <details>
+        <summary><h2>Která města mají víc než 100 tisíc obyvatel?</h2></summary>
+        <p>{vyjmenuj(statisicova.map((m) => m.n))}. Nejblíž k hranici mají {podStem.n}, chybí jim {cislo(100000 - podStem.ob)} lidí.</p>
+      </details>
+      <details>
+        <summary><h2>Kolik je v Česku měst a které je nejmenší?</h2></summary>
+        <p>K 1. lednu 2026 jich ČSÚ uvádí {MEST}. Nejmenší je {nejmensi.n} v okrese {nejmensi.okres}, kde žije {cislo(nejmensi.ob)} lidí. Městem se obec nestává automaticky podle velikosti.</p>
+      </details>
+      <details>
+        <summary><h2>Jak se velikost měst měnila?</h2></summary>
+        <p>Vývoj 40 měst od roku 1971 je na mapě <a href="/mapa/kraje/">Kraje a města v čase</a>.</p>
+      </details>
+      <p class="nm-zdroj">Počet obyvatel k 1. 1. 2026. Zdroj: <a href={ZDROJ} rel="noopener">ČSÚ, Města ČR 2026</a>.</p>
+    </section>
+  </article>
+</Base>
+
+<style>
+  .nm { display: flex; flex-direction: column; gap: var(--m-5); padding-block: var(--m-5) var(--m-8); }
+  :global(main):has(.nm) { overflow-x: clip; }
+  .nm p { margin: 0; }
+  .nm h1 { margin-top: var(--m-3); font-size: var(--t-2); line-height: 1.12; text-wrap: balance; }
+  .nm h1 span { color: var(--orange-text); }
+  .nm .perex { margin-top: var(--m-2); max-width: 90ch; }
+
+  .nm-radky { margin-top: var(--m-7); }
+  .nm-radky details { border-bottom: 1px solid var(--line); }
+  .nm-radky summary { display: flex; align-items: center; justify-content: space-between; gap: var(--m-4); padding-block: var(--m-4); cursor: pointer; list-style: none; }
+  .nm-radky summary::-webkit-details-marker { display: none; }
+  .nm-radky summary::after { content: '+'; font-size: var(--t-3); line-height: 1; color: var(--muted); }
+  .nm-radky details[open] summary::after { content: '–'; }
+  .nm-radky h2 { font-size: var(--t-4); line-height: 1.35; }
+  .nm-radky details p { padding-bottom: var(--m-4); font-size: var(--t-5); line-height: 1.6; color: var(--text-2); max-width: 65ch; }
+  .nm-radky ol { list-style: none; margin: 0 0 var(--m-5); padding: 0; columns: 4; column-gap: var(--m-6); }
+  .nm-radky li { break-inside: avoid; display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto; gap: var(--m-1); align-items: baseline; font-size: var(--t-6); line-height: 1.5; }
+  .nm-radky li span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .nm-radky li strong { font-weight: 600; }
+  .nm-radky li em { font-style: normal; font-variant-numeric: tabular-nums; }
+  .nm-zdroj { margin-top: var(--m-4) !important; font-size: var(--t-7); line-height: 1.5; color: var(--muted); }
+  .nm-zdroj a { color: inherit; }
+  @media (max-width: 1100px) { .nm-radky ol { columns: 3; } }
+  @media (max-width: 820px) { .nm-radky ol { columns: 2; } }
+  @media (max-width: 600px) { .nm { padding-top: var(--m-4); } .nm-radky ol { columns: 1; } }
+</style>
