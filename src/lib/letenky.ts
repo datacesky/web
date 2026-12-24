@@ -6,15 +6,15 @@
 //   zeme      glóbus přiblíží vybranou zemi, nahoře její jméno a body
 //   moznosti  glóbus obarví všechny správné země podle bodů, dole pořadí nejlepších a tip hráče
 //   nebe      letadlo vystoupá po obloze o získané body (na širokém displeji je obloha vidět pořád)
-// Barvy: oranžová = tip hráče, zelená = ostatní možnosti, čím tmavší, tím lepší.
-// Tři velikosti písma, víc jich tu není: --t-1 název hry a výsledek, --t-2 dva řádky nahoře, --t-5 všechno ostatní.
+// Barvy: oranžová = tip hráče, tyrkysová = ostatní možnosti, čím sytější, tím lepší, červená = země, která nesedí.
+// Vzhled drží DESIGN.md a společné prvky her (hry.css): horní dva řádky jsou tmavá karta s vrstevnicemi jako v Pětiboji.
 //
 // Společné s ostatními hrami: hraje se jednou denně, výsledek jde do profilu přes zapis() (body / DO_SKORE), tip se
 // uloží hned při vzletu, krok zpět (šipka, Escape i gesto zpět v telefonu) nikdy nic nesmaže a na telefonu
 // se hraje přes celou obrazovku. Stav v prohlížeči je v src/lib/letenky-stav.ts.
 import { ZEME, PRAHA } from '../data/letenky-zeme';
 import { letZKlice, type LetDne } from '../data/letenky-zadani';
-import { kreslenyGlobus, hlavniMesto, type PodrobnaMapa } from './letenky-globus';
+import { globusLetu, hlavniMesto, barvaMoznosti, type PodrobnaMapa } from './letenky-globus';
 import { nebe } from './letenky-nebe';
 import { textCile, mira, pripravCil, vyhodnot, poloha, pouziteZeme, pasmo, MAXIMUM, ZLATA, type Let } from './letenky-body';
 import { naseptavac } from './naseptavac';
@@ -55,30 +55,29 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&l
 const spoj = (s: string) => s.replace(/(^|\s)([kszvouaiKSZVOUAI])\s/g, '$1$2\u00a0').replace(/(\d)\s(milion|kilometr|km)/g, '$1\u00a0$2').replace(/(\p{L})-(?=\p{L})/gu, '$1\u2060-\u2060');
 const bodu = (n: number) => `${n}\u00a0${n === 1 ? 'bod' : n > 1 && n < 5 ? 'body' : 'bodů'}`;
 
-// Zelená stupnice možností (q = 0…1), stejná na glóbu i v pruzích
-const JA = '#F28A1E';
-const zelena = (q: number) => { const a = [226, 232, 160], b = [74, 158, 84]; return `rgb(${a.map((x, i) => Math.round(x + (b[i] - x) * q)).join(', ')})`; };
+// Barva pruhu podle toho, jak dobrá možnost to je (q = 0…1), na glóbu stejná přes barvaMoznosti()
+const JA = 'var(--lt-ja)';
+const pruhMoznosti = (q: number) => `color-mix(in srgb, var(--lt-moznost-1) ${Math.round(q * 100)}%, var(--lt-moznost-0))`;
 
-const MRAK = (t: string) => `<svg class="lt-mrak lt-mrak--${t}" viewBox="0 0 150 72" aria-hidden="true"><path d="M20 66c-9 0-15-6-15-14 0-9 7-15 16-14 0-12 8-20 19-20 6 0 11 2 15 7C59 12 69 5 82 5c14 0 24 9 27 21 4-1 8-1 12 0 14 2 23 11 23 22 0 11-8 19-20 19z" fill="#FFFDF6" stroke="#231C17" stroke-width="3.6" stroke-linejoin="round"/><path d="M58 40c5-5 12-6 18-2M36 55c5-4 11-4 16 0M74 55c5-4 12-5 18-1" fill="none" stroke="#86BBD8" stroke-width="3.2" stroke-linecap="round"/></svg>`;
-const cara = (d: string, v = 24, s = 2.8) => `<svg viewBox="0 0 24 24" width="${v}" height="${v}" fill="none" stroke="currentColor" stroke-width="${s}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const SIPKA = cara('<path d="M15.2 4.6l-7 7.6l7.4 7"/>', 24, 3);
-const ZVETSIT = cara('<path d="M4.200 9.500l.1-5l5.200-.2M14.700 4.300l5 .1l.1 5.200M19.700 14.600l-.1 5l-5.200.2M9.300 19.700l-5-.1l-.1-5.200"/>', 22);
-const ZMENSIT = cara('<path d="M9.500 4.300l.1 5.200l-5.300.1M14.500 4.200l-.1 5.300l5.300.1M14.500 19.800l-.1-5.300l5.300-.1M9.500 19.700l.1-5.200l-5.300-.1"/>', 22);
-const LUPA = cara('<path d="M10.6 4.2c3.9-.2 6.6 2.700 6.500 6.400c-.1 3.700-2.900 6.400-6.500 6.300c-3.700 0-6.400-2.800-6.300-6.500c.1-3.500 2.800-6.100 6.300-6.200zM15.600 15.700l5.200 5.100"/>', 21);
-const KRIZEK = cara('<path d="M5.600 6.200l12.800 11.900M18.200 5.800L6 18.300"/>', 22, 3);
+const cara = (d: string, v = 24, s = 2.2) => `<svg viewBox="0 0 24 24" width="${v}" height="${v}" fill="none" stroke="currentColor" stroke-width="${s}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const SIPKA = cara('<path d="M15 6l-6 6l6 6"/>', 20, 2.4);
+const ZVETSIT = cara('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', 20);
+const ZMENSIT = cara('<path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/>', 20);
+const LUPA = cara('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/>', 21);
+const KRIZEK = cara('<path d="M6 6l12 12M18 6L6 18"/>', 20, 2.4);
 const LETADELKO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.500 3.200c-1-1.200-2.900-.9-4.100.3l-3.700 3.600L5.200 5 3.600 6.600l7 3.700-3.500 3.600-2.900-.5-1.300 1.300 3.700 2 2 3.700 1.300-1.300-.4-2.900 3.500-3.500 3.700 7 1.600-1.600-2.100-8.500 3.700-3.700c1.100-1.200 2.700-1.500 1.600-2.700z"/></svg>';
-const HVEZDA = '<svg class="lt-hvezda" viewBox="0 0 24 24" aria-hidden="true"><path d="M12.300 2.300l2.700 6.300 6.900.6-5.200 4.500 1.700 6.900-6.300-3.700-5.900 3.900 1.500-7L2.400 9.500l7-.7z" fill="#FFC93C" stroke="#231C17" stroke-width="2.200" stroke-linejoin="round"/></svg>';
-// malá kreslená ikona k cíli letu
+const HVEZDA = '<svg class="lt-hvezda" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.600l2.900 5.900 6.500.9-4.700 4.600 1.100 6.500-5.800-3.100-5.800 3.100 1.100-6.500L2.600 9.400l6.500-.9z" fill="currentColor"/></svg>';
+// malá ikona k cíli letu
 const IKONA: Record<string, string> = {
-  nejdal: '<path d="M3 12.300h17M14.500 6.500l6 5.700l-6.200 5.500M3.200 7.500v9.300"/>',
-  nejbliz: '<path d="M2.500 12.200h7M6.500 8.600l3.500 3.600l-3.700 3.500M21.500 12h-7M17.800 8.400l-3.700 3.700l3.600 3.600"/>',
-  km: '<path d="M12 3.300c5-.1 8.800 3.700 8.700 8.600c0 5-3.900 8.900-8.800 8.800c-4.900 0-8.700-3.900-8.600-8.800c.1-4.900 3.900-8.600 8.700-8.600zM12 8.200c2.200 0 3.800 1.700 3.800 3.800c0 2.200-1.700 3.800-3.800 3.800c-2.200 0-3.900-1.600-3.800-3.800c0-2.200 1.600-3.800 3.800-3.800z"/>',
-  sever: '<path d="M12 20.500V4M5.700 10.200L12 3.700l6.200 6.600"/>',
-  jih: '<path d="M12 3.500V20M5.800 13.800l6.200 6.500l6.300-6.400"/>',
-  rovnik: '<path d="M12 3.300c5-.1 8.800 3.700 8.700 8.600c0 5-3.900 8.900-8.800 8.800c-4.900 0-8.700-3.900-8.600-8.800c.1-4.900 3.900-8.600 8.700-8.600zM3.600 12.300c5 1.700 11.500 1.600 16.800-.1"/>',
-  mesto: '<path d="M12.100 21c-4-4.600-6.300-7.700-6.200-11.200c0-3.800 2.600-6.500 6.200-6.500c3.700 0 6.200 2.800 6.100 6.500c0 3.500-2.200 6.700-6.100 11.200zM12 7.800c1.300 0 2.200.9 2.200 2.100"/>',
+  nejdal: '<path d="M4 7v10M4 12h16M14 6l6 6l-6 6"/>',
+  nejbliz: '<path d="M3 12h7M7 8.500l3.500 3.500L7 15.500M21 12h-7M17 8.500L13.500 12l3.500 3.500"/>',
+  km: '<circle cx="12" cy="12" r="8.500"/><circle cx="12" cy="12" r="3.500"/>',
+  sever: '<path d="M12 20V4M6 10l6-6l6 6"/>',
+  jih: '<path d="M12 4v16M6 14l6 6l6-6"/>',
+  rovnik: '<circle cx="12" cy="12" r="8.500"/><path d="M3.500 12c5 2.300 12 2.300 17 0"/>',
+  mesto: '<path d="M12 21c-4.300-4.700-6.500-8-6.500-11.200a6.500 6.500 0 0 1 13 0C18.500 13 16.300 16.300 12 21z"/><circle cx="12" cy="9.800" r="2.200"/>',
 };
-const LISTEK = '<svg class="lt-listek__tvar" viewBox="0 0 52 46" preserveAspectRatio="none" aria-hidden="true"><path d="M4.500 2.600L47 3.300q2.600.1 2.400 3l-.2 11.400a5.400 5.400 0 0 0 .1 10.700l.3 11.300q-.1 3.200-3 3.200L5.300 43.300q-2.700 0-2.700-3l.2-11.900a5.300 5.300 0 0 0-.2-10.600L2.300 5.700q.1-3 2.200-3.100z" vector-effect="non-scaling-stroke"/></svg>';
+const LISTEK = '<svg class="lt-listek__tvar" viewBox="0 0 52 46" preserveAspectRatio="none" aria-hidden="true"><path d="M7 0H45a7 7 0 0 1 7 7V18a5 5 0 0 0 0 10V39a7 7 0 0 1-7 7H7a7 7 0 0 1-7-7V28a5 5 0 0 0 0-10V7a7 7 0 0 1 7-7z"/></svg>';
 
 
 type Radek = { a3: string; podil: number; barva: string; vpravo: string; ja?: boolean; nej?: boolean };
@@ -94,14 +93,14 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
       <button type="button" class="lt-cela" data-cela aria-pressed="false"></button>
     </div>
     <div class="lt-hlava">
+      <img class="lt-ikona" src="/hry/ikony/letenky.webp" alt="" width="512" height="512">
       <h1 data-nadpis tabindex="-1"></h1>
       <p class="lt-cil" data-cil></p>
       <p class="lt-veta" data-veta></p>
       <div class="lt-uroven" data-uroven></div>
-      <button type="button" class="lt-dal" data-dal aria-label="Přeskočit na další"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="20"/><circle class="cas" cx="24" cy="24" r="20" pathLength="1"/><path d="M20 15.500l9 8.700l-8.800 8.300"/></svg></button>
+      <button type="button" class="lt-dal" data-dal aria-label="Přeskočit na další"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><circle class="cas" cx="24" cy="24" r="21" pathLength="1"/><path d="M20.500 16l8 8l-8 8"/></svg></button>
     </div>
     <div class="lt-globus">
-      ${MRAK('1')}${MRAK('2')}${MRAK('3')}${MRAK('4')}
       <canvas data-platno aria-label="Glóbus. Zemi vybereš ťuknutím, nebo ji napiš do pole."></canvas>
       <div class="lt-letadlo" data-letadlo aria-hidden="true"><div><img src="${o.letadlo}" alt="" width="640" height="502"><i></i></div></div>
       <button type="button" class="lt-cely" data-cely hidden>Celý svět</button>
@@ -207,7 +206,7 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
 
   /* ---------- glóbus a obloha ---------- */
   let pripraveno = false;
-  const g = kreslenyGlobus($('platno') as unknown as HTMLCanvasElement, {
+  const g = globusLetu($('platno') as unknown as HTMLCanvasElement, {
     vlajka: o.vlajka,
     naTuk: (a3) => { if (faze === 'vyber') vyber(a3); },
     naPriblizeni: () => zprava('Teď ťukni přesně'),
@@ -244,7 +243,6 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
   /* ---------- kousky obrazovky ---------- */
   function nastav(f: Faze) { faze = f; root.dataset.faze = f; }
   const vlajka = (a3: string) => `<img class="lt-vlajka" src="${o.vlajka(ZEME[a3][0])}" alt="" width="34" height="26">`;
-  const cislo = (t: string) => `<span class="lt-cislo" data-t="${t}">${t}</span>`;
   // Horní dva řádky: při hře podmínka a cíl, po tipu země a body, u oblohy součet a výška
   function hlava(a: string, b: string, trida = '') { el.nadpis.innerHTML = a; el.cil.innerHTML = b; el.cil.className = `lt-cil ${trida}`; el.veta.innerHTML = ''; }
 
@@ -274,7 +272,7 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
   // Pruhy: jedna země = jeden řádek, délka pruhu = body
   const radky = (r: Radek[]) => `<ol class="lt-radky">${r.map((x) => `<li class="${x.ja ? 'ja' : ''}">${vlajka(x.a3)}<span class="pruh"><i style="width:${Math.round(x.podil * 100)}%;background-color:${x.barva}"></i><b>${esc(nazev(x.a3))}</b>${x.nej ? HVEZDA : ''}</span><b class="vpravo">${x.vpravo}</b></li>`).join('')}</ol>`;
   const krat = (l: Let) => (l.zlata ? ZLATA : 1);
-  const radekMoznosti = (l: Let, i: number, vpravo?: string): Radek => { const m = l.moznosti[i], ja = m.a3 === l.a3; return { a3: m.a3, podil: m.body / 100, barva: ja ? JA : zelena(m.q), vpravo: vpravo ?? String(m.body * krat(l)), ja, nej: i === 0 }; };
+  const radekMoznosti = (l: Let, i: number, vpravo?: string): Radek => { const m = l.moznosti[i], ja = m.a3 === l.a3; return { a3: m.a3, podil: m.body / 100, barva: ja ? JA : pruhMoznosti(m.q), vpravo: vpravo ?? String(m.body * krat(l)), ja, nej: i === 0 }; };
   const radekVedle = (l: Let, vpravo = '0'): Radek => ({ a3: l.a3, podil: 0, barva: JA, vpravo, ja: true });
   // Tři nejlepší možnosti a tip hráče, když mezi nimi není
   function nejlepsi(l: Let, kolik: number): Radek[] {
@@ -299,7 +297,7 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
     den = novy; vybrana = null; zlata = false;
     const dohrano = nactiDen(), p = nactiProfil();
     nastav('start');
-    hlava(cislo(NAZEV), '');
+    hlava(`${NAZEV}<span>.</span>`, '');
     el.veta.innerHTML = dohrano
       ? `Dnes máš ${bodu(soucet())}. Nová hra je za <b data-odpocet>${odpocet(doPulnoci())}</b>.`
       : 'Pět letů, pět úkolů. Čím lepší zemi vybereš, tím výš vyletíš. Měří se mezi hlavními městy.';
@@ -316,7 +314,7 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
     const l = dnes()[lety.length], m = kde(), cil = pripravCil(l, m, pouziteZeme(lety));
     vybrana = null; vLetu = null; zlata = false;
     nastav('vyber');
-    hlava(spoj(esc(l.zadani.text)), `${cara(IKONA[cil.typ], 26, 2.8)}<span>${spoj(esc(textCile(cil)))}</span>`);
+    hlava(spoj(esc(l.zadani.text)), `${cara(IKONA[cil.typ], 22, 2.4)}<span>${spoj(esc(textCile(cil)))}</span>`);
     el.vstup.value = ''; el.soucet.textContent = String(soucet());
     lista(); ovladani(); trasy(); nahoru(); g.prehled(null); g.skryjZemi(); g.obarvi(pouziteZeme(lety), null); g.naplanuj(null, null); g.zamkni(false); g.otacej(false);
     g.cil({ rovnik: cil.typ === 'rovnik', mesto: cil.misto });
@@ -341,15 +339,15 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
     el.ohlas.textContent = `${nazev(l.a3)}: ${body}. Nejlepší volba: ${nazev(nej.a3)}.`;
     nastav('zeme'); lista(); ovladani(); g.zamkni(false);
     hlava(esc(nazev(l.a3)), `${l.ok && l.a3 === nej.a3 ? HVEZDA : ''}<span>${body}</span>`, l.ok ? 'body' : 'vedle');
-    g.trasy([], []); g.ukazZemi(l.a3, l.ok ? JA : '#D9473A');
+    g.trasy([], []); g.ukazZemi(l.a3, l.ok ? 'ja' : 'vedle');
     pocitej(pred, soucet());
     if (siroke()) { obloha.od(pred); ukazOblohu(pred); setTimeout(() => { if (ja === beh) ukazOblohu(soucet(), l.body ? 1600 : 0); }, 500); }
     await cekej(1700);
     if (ja !== beh) return;
 
     // 2. co šlo líp: glóbus obarvený podle bodů a pořadí nejlepších
-    const r = nejlepsi(l, 3), barvy = new Map(l.moznosti.map((m) => [m.a3, zelena(m.q)]));
-    barvy.set(l.a3, l.ok ? JA : '#D9473A');
+    const r = nejlepsi(l, 3), barvy = new Map(l.moznosti.map((m) => [m.a3, barvaMoznosti(m.q)]));
+    barvy.set(l.a3, l.ok ? 'ja' : 'vedle');
     el.moznosti.innerHTML = radky(r);
     nastav('moznosti'); ovladani(); g.skryjZemi();
     g.cil({ rovnik: l.cil.typ === 'rovnik', mesto: l.cil.misto });
@@ -381,10 +379,10 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
   function konec() {
     const s = soucet(), v = vysledekLetenek(klicDne()), u = uroven(nactiProfil().skore), ser = serieLetenek();
     g.prehled(null); g.cil({}); nastav('konec');
-    hlava(cislo(String(s)), `<span>${pasmo(s)}</span>`, 'body');
+    hlava(String(s), `<span>${pasmo(s)}</span>`, 'body');
     el.veta.textContent = s < MAXIMUM ? `Na Měsíc ${MAXIMUM - s === 1 ? 'chyběl' : MAXIMUM - s < 5 ? 'chyběly' : 'chybělo'} ${bodu(MAXIMUM - s)}.` : 'Přistání na Měsíci!';
     // co výsledek přidal do společného skóre všech her
-    el.uroven.innerHTML = `<img src="${obrazekMaskota(Math.min(MAX_UROVEN, u.cislo), 'portret')}" alt="" width="44" height="44"><span><b>+${v?.z ?? 0}</b> do všech her</span><b>${novaUroven ? 'Nová úroveň' : 'Úroveň'} ${u.cislo}</b><span class="pruh" role="img" aria-label="Do další úrovně chybí ${cisloCz(u.chybi)}"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span>`;
+    el.uroven.innerHTML = `<img src="${obrazekMaskota(Math.min(MAX_UROVEN, u.cislo), 'portret')}" alt="" width="44" height="44"><span><b>+${v?.z ?? 0}</b> do všech her</span><b>${novaUroven ? 'Nová úroveň' : 'Úroveň'} ${u.cislo}</b><span class="hry-pruh" role="img" aria-label="Do další úrovně chybí ${cisloCz(u.chybi)}"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span>`;
     // u každého letu tip hráče a pod ním to nejlepší, co šlo
     el.seznam.innerHTML = lety.map((l, i) => `<button type="button" data-let="${i}" aria-label="${i + 1}. let: ${esc(nazev(l.a3))}, ${bodu(l.body)}. Ukázat všechny správné země">${radky([l.ok ? radekMoznosti(l, l.moznosti.findIndex((m) => m.a3 === l.a3)) : radekVedle(l), ...(l.a3 === l.moznosti[0].a3 ? [] : [radekMoznosti(l, 0)])])}</button>`).join('')
       + `<p class="lt-pristi">Nová hra za <b data-odpocet>${odpocet(doPulnoci())}</b>${ser > 1 ? `, hraješ ${ser} ${sklonuj(ser, 'den', 'dny', 'dní')} v řadě` : ''}</p>${dalsiHry('letenky')}`;
@@ -445,7 +443,7 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
   };
   function otevri(i: number) {
     const z = dnes()[i].zadani, l = lety[i], m = (a3: string) => mira(l.cil, l.od, a3);
-    okno(spoj(esc(z.text)), `<p class="lt-cil">${cara(IKONA[l.cil.typ], 26, 2.8)}<span>${spoj(esc(textCile(l.cil)))}</span></p>
+    okno(spoj(esc(z.text)), `<p class="lt-cil">${cara(IKONA[l.cil.typ], 22, 2.4)}<span>${spoj(esc(textCile(l.cil)))}</span></p>
       ${radky([...(l.ok ? [] : [radekVedle(l, 'nesedí')]), ...l.moznosti.map((x, k) => radekMoznosti(l, k, m(x.a3)))])}
       <p class="lt-zdroj">Zdroj: ${esc(z.zdroj)}. Hlavní města: GeoNames.</p>`);
   }

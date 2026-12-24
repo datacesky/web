@@ -1,47 +1,31 @@
-// Kreslený glóbus pro hru Letem světem: nerovná tmavá linka, pastelková textura, oblouky letů a letadlo.
+// Glóbus pro hru Letem světem: stejné moře, lesk a obrys jako glóbus na úvodu, k tomu oblouky letů, značky a letadlo.
 //
-// Aby to na telefonu běželo plynule:
-// - Nerovnost linek je spočítaná jednou v souřadnicích hranic (posun závisí jen na místě, sousední země ho mají stejný).
-// - Textura moře, šrafy pevniny a stín koule jsou hotové obrázky, za běhu žádné filtry.
-// - Při pohybu se kreslí jen jedna linka, druhá (jako přetažená tužkou) se dokreslí v klidu.
+// Barvy jsou CSS proměnné (global.css a .lt v letenky.css), takže se sám přebarví v tmavém režimu.
 // Přiblížení funguje jako lupa: obrys koule zůstává na místě a zvětšuje se mapa uvnitř.
 import { geoNaturalEarth1 } from 'd3-geo';
 import svet from '../data/svet.json';
 import { ZEME } from '../data/letenky-zeme';
 import { vzdalenost } from './letenky-body';
+import { priZmeneTematu } from './tema';
 
 type V3 = [number, number, number];
 export type Bod2 = { x: number; y: number; z: number; h: number };
 export type Trasa = { od: string; kam: string };
 
 const D = Math.PI / 180;
-export const INKOUST = '#231C17';
-export const PISMO = "'Grandstander Variable', Grandstander, 'Archivo Variable', sans-serif";
-const BARVA = { more: '#86BBD8', pevnina: '#FBE3A2', navstivena: '#F28A1E', vybrana: '#D9473A', papir: '#FFFDF6', zlata: '#FFC93C' };
+const PISMO = "'Archivo Variable', Archivo, system-ui, sans-serif";
+/** Čím se dá země obarvit: název barvy z B níže, nebo „m0.00“ až „m1.00“ = jak dobrá možnost to je */
+export type BarvaZeme = string;
+export const barvaMoznosti = (q: number): BarvaZeme => `m${q.toFixed(2)}`;
 const klidne = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const naKouli = (lo: number, la: number): V3 => [Math.cos(la * D) * Math.cos(lo * D), Math.cos(la * D) * Math.sin(lo * D), Math.sin(la * D)];
 const naMapu = (p: V3): [number, number] => [Math.atan2(p[1], p[0]) / D, Math.asin(Math.max(-1, Math.min(1, p[2]))) / D];
 const uhel = (a: number) => ((((a + 180) % 360) + 360) % 360) - 180;
 const mez = (x: number, a: number, b: number) => Math.max(a, Math.min(b, x));
-const hladce = (t: number) => t * t * (3 - 2 * t);
 export const hlavniMesto = (a3: string): V3 => naKouli(ZEME[a3][4], ZEME[a3][5]);
 
-/* ---------- ruční nepřesnost ---------- */
-const nahoda = (i: number, j: number, k: number, s: number) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7 + s * 53.3) * 43758.5453; return (v - Math.floor(v)) * 2 - 1; };
-function sum(x: number, y: number, z: number, s: number) {
-  const i = Math.floor(x), j = Math.floor(y), k = Math.floor(z), u = hladce(x - i), v = hladce(y - j), w = hladce(z - k);
-  const m = (a: number, b: number, t: number) => a + (b - a) * t;
-  return m(m(m(nahoda(i, j, k, s), nahoda(i + 1, j, k, s), u), m(nahoda(i, j + 1, k, s), nahoda(i + 1, j + 1, k, s), u), v),
-    m(m(nahoda(i, j, k + 1, s), nahoda(i + 1, j, k + 1, s), u), m(nahoda(i, j + 1, k + 1, s), nahoda(i + 1, j + 1, k + 1, s), u), v), w);
-}
-function roztres(p: V3, sila: number, f: number, s: number): V3 {
-  const o = [0, 1, 2].map((i) => p[i] + sila * sum(p[0] * f, p[1] * f, p[2] * f, s + i * 9)) as V3;
-  const l = Math.hypot(...o);
-  return [o[0] / l, o[1] / l, o[2] / l];
-}
-
 /* ---------- hranice ---------- */
-type Oblouk = { a: Float32Array; b: Float32Array; n: number; bezCary: Uint8Array; stred: V3; r: number; x: Float32Array; y: Float32Array; vid: Uint8Array; nekde: boolean };
+type Oblouk = { a: Float32Array; n: number; bezCary: Uint8Array; stred: V3; r: number; x: Float32Array; y: Float32Array; vid: Uint8Array; nekde: boolean };
 type Zeme = { a3: string; kruhy: number[][]; hra: boolean };
 
 const jeKrym = (body: [number, number][]) => { const s = body.reduce((a, p) => [a[0] + p[0], a[1] + p[1]], [0, 0]).map((x) => x / body.length); return s[0] > 32.4 && s[0] < 36.8 && s[1] > 44.2 && s[1] < 46.3 && body.every((p) => p[0] > 31 && p[0] < 38 && p[1] > 43 && p[1] < 47.3); };
@@ -103,7 +87,7 @@ function pripravMapu() {
     let x = 0, y = 0;
     const lb = arc.map(([dx, dy]) => { x += dx; y += dy; return [x * scale[0] + translate[0], y * scale[1] + translate[1]]; });
     const body: [number, number][] = [];
-    // rovné úseky (třeba 49. rovnoběžka) rozdělit, ať se linka chvěje i na nich
+    // dlouhé rovné úseky (třeba 49. rovnoběžka) rozdělit, ať na kouli sledují její povrch
     lb.forEach(([lo, la], i) => {
       if (i) {
         const [pl, pa] = lb[i - 1];
@@ -113,12 +97,11 @@ function pripravMapu() {
       }
       body.push([lo, la]);
     });
-    const n = body.length, a = new Float32Array(n * 3), b = new Float32Array(n * 3), bezCary = new Uint8Array(n);
+    const n = body.length, a = new Float32Array(n * 3), bezCary = new Uint8Array(n);
     const s: V3 = [0, 0, 0];
     body.forEach(([lo, la], i) => {
       const p = naKouli(lo, la);
-      a.set(roztres(p, 0.0085, 30, 1), i * 3);
-      b.set(roztres(p, 0.012, 26, 5), i * 3);
+      a.set(p, i * 3);
       s[0] += p[0]; s[1] += p[1]; s[2] += p[2];
       // umělý řez podél 180. poledníku a u pólu není hranice, čára se tam nekreslí
       if (i && ((Math.abs(lo) > 179.9 && Math.abs(body[i - 1][0]) > 179.9) || (la < -89 && body[i - 1][1] < -89))) bezCary[i] = 1;
@@ -126,7 +109,7 @@ function pripravMapu() {
     const l = Math.hypot(...s) || 1, stred: V3 = [s[0] / l, s[1] / l, s[2] / l];
     let r = 0;
     for (let i = 0; i < n; i++) r = Math.max(r, Math.acos(mez(a[i * 3] * stred[0] + a[i * 3 + 1] * stred[1] + a[i * 3 + 2] * stred[2], -1, 1)));
-    return { a, b, n, bezCary, stred, r, x: new Float32Array(n), y: new Float32Array(n), vid: new Uint8Array(n), nekde: false };
+    return { a, n, bezCary, stred, r, x: new Float32Array(n), y: new Float32Array(n), vid: new Uint8Array(n), nekde: false };
   });
   // Hranice podle českého stanoviska (claude/mapy-hranice.md): Krym k Ukrajině, Severní Kypr ke Kypru, Somaliland k Somálsku.
   // V podkladu jsou zvlášť nebo jinde, proto se přesunou a čára mezi nimi a zbytkem země se nekreslí.
@@ -161,7 +144,7 @@ export type VolbyGlobu = {
   poKresleni?: () => void;
 };
 
-export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
+export function globusLetu(platno: HTMLCanvasElement, volby: VolbyGlobu) {
   const ctx = platno.getContext('2d')!;
   const { oblouky, zeme } = pripravMapu();
   const maTvar = new Set(zeme.map((s) => s.a3));
@@ -169,7 +152,7 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
 
   let w = 1, h = 1, dpr = 1, R = 100, cx = 0, cy = 0;
   const pohled = { lon: 14, lat: 34, k: 1 };
-  let mapaBarev = new Map<string, string>();
+  let mapaBarev = new Map<string, BarvaZeme>();
   let znacky: { a3: string; text: string; start?: boolean; popis?: string }[] = [];
   let hotove: V3[][] = [];          // body doletěných letů
   let plan: { body: V3[]; kam: string } | null = null;
@@ -178,50 +161,43 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
   // pomůcky k cíli letu (rovník, město) a po přistání nejlepší volba a kruh zadané vzdálenosti
   let cilLetu: { rovnik?: boolean; mesto?: { nazev: string; p: V3 } } = {};
   // po přistání: všechny správné země obarvené podle bodů a vlajky u nejlepších (a u volby hráče)
-  let prehled: { barvy: Map<string, string>; vlajky: { a3: string; ja: boolean }[]; kruh: V3[] | null } | null = null;
+  let prehled: { barvy: Map<string, BarvaZeme>; vlajky: { a3: string; ja: boolean }[]; kruh: V3[] | null } | null = null;
   const obrazky = new Map<string, HTMLImageElement>();
   const obrazekVlajky = (a3: string) => { let o = obrazky.get(a3); if (!o) { o = new Image(); o.onload = () => pozadej(); o.src = volby.vlajka(ZEME[a3][0]); obrazky.set(a3, o); } return o; };
-  let vyznacena: { a3: string; barva: string } | null = null;
-  const naRovniku = Array.from({ length: 121 }, (_, i) => roztres(naKouli(i * 3, 0), 0.004, 9, 3));
+  let vyznacena: { a3: string; barva: BarvaZeme } | null = null;
+  const naRovniku = Array.from({ length: 121 }, (_, i) => naKouli(i * 3, 0));
 
-  /* ---------- hotové textury ---------- */
-  let textura: HTMLCanvasElement | null = null, stin: HTMLCanvasElement | null = null, srafy: CanvasPattern | null = null;
-  const osaE = [0, 0], osaN = [0, 0, 0], osaC = [0, 0, 0];
-  const generator = (s: number) => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  function tahy(c: CanvasRenderingContext2D, W: number, H: number, pocet: number, uhelT: number, barvy: [string, number][], delka: [number, number], sire: [number, number], dlazdice: boolean, seed: number) {
-    const r = generator(seed);
-    c.lineCap = 'round';
-    for (let i = 0; i < pocet; i++) {
-      const [b, sila] = barvy[Math.floor(r() * barvy.length)];
-      const x = r() * W, y = r() * H, d = delka[0] + r() * (delka[1] - delka[0]), u = uhelT + (r() - 0.5) * 0.09;
-      const dx = Math.cos(u) * d, dy = Math.sin(u) * d, ohyb = (r() - 0.5) * 3;
-      c.strokeStyle = b; c.globalAlpha = sila * (0.5 + r() * 0.5); c.lineWidth = sire[0] + r() * (sire[1] - sire[0]);
-      for (const ox of dlazdice ? [-W, 0, W] : [0]) for (const oy of dlazdice ? [-H, 0, H] : [0]) {
-        c.beginPath(); c.moveTo(x + ox - dx / 2, y + oy - dy / 2);
-        c.quadraticCurveTo(x + ox + ohyb, y + oy - ohyb, x + ox + dx / 2, y + oy + dy / 2); c.stroke();
-      }
-    }
-    c.globalAlpha = 1;
+  /* ---------- barvy a moře ---------- */
+  const B: Record<string, string> = {};
+  const M = [[0, 0, 0], [0, 0, 0]]; // nejslabší a nejlepší možnost
+  let more: CanvasGradient | null = null, lesk: CanvasGradient | null = null, stinPod: CanvasGradient | null = null;
+  function nactiBarvy() {
+    const s = getComputedStyle(platno), v = (n: string) => s.getPropertyValue('--' + n).trim();
+    Object.assign(B, {
+      pevnina: v('lt-pevnina'), hranice: v('lt-hranice'), ja: v('orange'), vedle: v('valka'), navstivena: v('lt-navstivena'),
+      inkoust: v('navy'), podklad: v('cream'), obrys: v('obrys'), halo: v('halo'), naOranzove: v('na-oranzove'), sit: v('sit-globusu'), stin: v('stin-barva'),
+      more1: v('globus-1'), more2: v('globus-2'), more3: v('globus-3'), lesk: v('lesk-sila') || '0.38',
+    });
+    ['lt-moznost-0', 'lt-moznost-1'].forEach((n, i) => { const h = v(n).replace('#', ''); M[i] = [0, 2, 4].map((k) => parseInt(h.slice(k, k + 2), 16) || 0); });
   }
-  const noveplatno = (W: number, H: number) => { const p = document.createElement('canvas'); p.width = Math.ceil(W * dpr); p.height = Math.ceil(H * dpr); const c = p.getContext('2d')!; c.scale(dpr, dpr); return [p, c] as const; };
-  function pripravTextury() {
-    const S = R * 2.06;
-    const [m, mc] = noveplatno(S, S);
-    mc.fillStyle = BARVA.more; mc.fillRect(0, 0, S, S);
-    tahy(mc, S, S, Math.round((S * S) / 62), 0.6, [['#B9DDEF', 0.62], ['#A5D0E6', 0.6], ['#5E9AC2', 0.4], ['#6FA9CC', 0.5]], [14, 62], [0.7, 1.9], false, 11);
-    textura = m;
-    const [s, sc] = noveplatno(S, S);
-    const g = sc.createRadialGradient(S * 0.4, S * 0.36, R * 0.55, S * 0.46, S * 0.44, R * 1.22);
-    g.addColorStop(0, 'rgba(38, 70, 110, 0)'); g.addColorStop(0.55, 'rgba(38, 70, 110, 0.05)'); g.addColorStop(1, 'rgba(38, 66, 104, 0.36)');
-    sc.fillStyle = g; sc.fillRect(0, 0, S, S);
-    stin = s;
-    const T = 220, [t, tc] = noveplatno(T, T);
-    tahy(tc, T, T, 620, -0.52, [['#FFFDF2', 0.42], ['#FFF6D8', 0.42], ['#B9791F', 0.2], ['#D9A544', 0.3]], [10, 44], [0.6, 1.7], true, 23);
-    srafy = ctx.createPattern(t, 'repeat')!;
-    srafy.setTransform(new DOMMatrix().scale(1 / dpr));
+  const barva = (b: BarvaZeme) => { if (B[b]) return B[b]; const q = Number(b.slice(1)); return `rgb(${M[0].map((x, i) => Math.round(x + (M[1][i] - x) * q)).join(', ')})`; };
+  function pripravKouli() {
+    more = ctx.createRadialGradient(cx - R * 0.2, cy - R * 0.32, 0, cx, cy, R * 1.15);
+    more.addColorStop(0, B.more1); more.addColorStop(0.62, B.more2); more.addColorStop(1, B.more3);
+    lesk = ctx.createRadialGradient(cx - R * 0.32, cy - R * 0.48, 0, cx, cy, R * 1.4);
+    lesk.addColorStop(0, `rgba(255, 255, 255, ${B.lesk})`); lesk.addColorStop(0.45, 'rgba(255, 255, 255, 0.05)'); lesk.addColorStop(1, 'rgba(27, 42, 74, 0.16)');
+    const sy = cy + R * 1.1;
+    stinPod = ctx.createRadialGradient(cx, sy, 0, cx, sy, R * 0.78);
+    stinPod.addColorStop(0, `rgba(${B.stin}, 0.22)`); stinPod.addColorStop(1, `rgba(${B.stin}, 0)`);
   }
+  // síť poledníků a rovnoběžek po 10 stupních
+  const sit: V3[][] = [
+    ...Array.from({ length: 36 }, (_, i) => Array.from({ length: 41 }, (_, k) => naKouli(i * 10, -80 + k * 4))),
+    ...Array.from({ length: 17 }, (_, i) => Array.from({ length: 91 }, (_, k) => naKouli(k * 4, -80 + i * 10))),
+  ];
 
   /* ---------- projekce ---------- */
+  const osaE = [0, 0], osaN = [0, 0, 0], osaC = [0, 0, 0];
   function osy() {
     const l = pohled.lon * D, f = pohled.lat * D;
     osaC[0] = Math.cos(f) * Math.cos(l); osaC[1] = Math.cos(f) * Math.sin(l); osaC[2] = Math.sin(f);
@@ -242,14 +218,19 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
   };
 
   /* ---------- kreslení ---------- */
-  function obrysKoule(s: number, sila: number) {
+  function koule() { ctx.beginPath(); ctx.arc(cx, cy, R, 0, Math.PI * 2); }
+  function kresliSit() {
+    const q = R * pohled.k;
     ctx.beginPath();
-    for (let i = 0; i <= 90; i++) {
-      const u = ((i % 90) / 90) * Math.PI * 2, r = R * (1 + sila * sum(Math.cos(u) * 6 + 20, Math.sin(u) * 6 + 20, s, s));
-      const x = cx + Math.cos(u) * r, y = cy + Math.sin(u) * r;
-      if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y);
+    for (const l of sit) {
+      let pero = false;
+      for (const p of l) {
+        if (p[0] * osaC[0] + p[1] * osaC[1] + p[2] * osaC[2] < 0.02) { pero = false; continue; }
+        const x = cx + q * (p[0] * osaE[0] + p[1] * osaE[1]), y = cy - q * (p[0] * osaN[0] + p[1] * osaN[1] + p[2] * osaN[2]);
+        if (pero) ctx.lineTo(x, y); else { ctx.moveTo(x, y); pero = true; }
+      }
     }
-    ctx.closePath();
+    ctx.strokeStyle = B.sit; ctx.lineWidth = 0.7; ctx.stroke();
   }
   const antarktida = new Set(zeme.filter((z) => z.a3 === 'ATA').flatMap((z) => z.kruhy.flat()).map((i) => (i < 0 ? ~i : i)));
   function promitni(jenAta = false) {
@@ -280,19 +261,14 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
     }
     c.closePath();
   }
-  function cara(druha: boolean) {
-    const q = R * pohled.k;
+  function cara() {
     ctx.beginPath();
     for (const o of oblouky) {
       if (!o.nekde) continue;
       let pero = false, lx = 0, ly = 0;
       for (let i = 0; i < o.n; i++) {
         if (!o.vid[i]) { pero = false; continue; }
-        let x = o.x[i], y = o.y[i];
-        if (druha) {
-          const j = i * 3, b = o.b;
-          x = cx + q * (b[j] * osaE[0] + b[j + 1] * osaE[1]); y = cy - q * (b[j] * osaN[0] + b[j + 1] * osaN[1] + b[j + 2] * osaN[2]);
-        }
+        const x = o.x[i], y = o.y[i];
         if (!pero || o.bezCary[i]) { ctx.moveTo(x, y); pero = true; lx = x; ly = y; } else if (i === o.n - 1 || Math.abs(x - lx) + Math.abs(y - ly) > 0.9) { ctx.lineTo(x, y); lx = x; ly = y; }
       }
     }
@@ -301,9 +277,9 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
   const OD_K = 2.2; // od tohoto přiblížení se kreslí podrobné hranice
   const jeDetail = () => !!podrobna && pohled.k > OD_K;
   function promitniKruh(k: Kruh) {
-    if (!k.a) { // nerovnost až při prvním zobrazení, menší než na celém glóbu
+    if (!k.a) { // body na kouli až při prvním zobrazení
       k.a = new Float32Array(k.x.length * 3);
-      for (let i = 0; i < k.x.length; i++) k.a.set(roztres(naKouli(k.xy[2 * i], k.xy[2 * i + 1]), 0.0011, 190, 1), i * 3);
+      for (let i = 0; i < k.x.length; i++) k.a.set(naKouli(k.xy[2 * i], k.xy[2 * i + 1]), i * 3);
     }
     const a = k.a, q = R * pohled.k, hr = pohled.k < 7 ? k.hrube : null, n = hr ? hr.length : k.x.length;
     k.n = n;
@@ -326,23 +302,26 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
     }
     if (!cary) c.closePath();
   }
-  // Vyznačená země po přistání: silný obrys a barevný pruh uvnitř hranice
-  function vyznac(a3: string, barva: string) {
+  // Vyznačená země po přistání: silnější obrys a hlavní město
+  function vyznac(a3: string, b: BarvaZeme) {
     const c = new Path2D(), m = mez(R / 190, 0.8, 1.4);
     const p = podrobna?.find((z) => z.a3 === a3);
     if (p && jeDetail()) { for (const k of p.kruhy) if (videtKruh(k)) kruhPath(c, k, false); }
     else { const z = zeme.find((x) => x.a3 === a3); if (z) for (const k of z.kruhy) if (k.some((i) => oblouky[i < 0 ? ~i : i].nekde)) kruhDoCesty(c, k); }
-    ctx.save(); ctx.clip(c, 'evenodd'); ctx.lineWidth = 22 * m; ctx.strokeStyle = barva; ctx.globalAlpha = 0.5; ctx.stroke(c); ctx.lineWidth = 11 * m; ctx.globalAlpha = 0.9; ctx.stroke(c); ctx.restore();
-    ctx.lineWidth = 3.4 * m; ctx.strokeStyle = INKOUST; ctx.stroke(c);
-    const b = bod(hlavniMesto(a3));
+    ctx.lineWidth = 2.2 * m; ctx.strokeStyle = B.inkoust; ctx.stroke(c);
+    const h = bod(hlavniMesto(a3));
+    if (h.z <= 0) return;
     // ostrůvek na pár pixelů by nebyl vidět, dostane tečku
-    if (b.z > 0 && obrys(a3).r * 2 * R * pohled.k < 18) { ctx.beginPath(); ctx.arc(b.x, b.y, 7.5 * m, 0, Math.PI * 2); ctx.fillStyle = barva; ctx.fill(); ctx.lineWidth = 2.6 * m; ctx.stroke(); }
-    if (b.z > 0) { ctx.beginPath(); ctx.ellipse(b.x, b.y, 15 * m, 13.5 * m, 0.3, 0.15, Math.PI * 2 + 0.05); ctx.lineWidth = 3.2 * m; ctx.strokeStyle = BARVA.vybrana; ctx.stroke(); }
+    if (obrys(a3).r * 2 * R * pohled.k < 18) tecka(h.x, h.y, 7.5 * m, barva(b), B.inkoust, 2.2 * m);
+    else tecka(h.x, h.y, 5 * m, B.obrys, B.inkoust, 2.4 * m);
   }
-  const barvaZeme = (a3: string) => (prehled ? prehled.barvy.get(a3) : mapaBarev.get(a3)) ?? BARVA.pevnina;
+  function tecka(x: number, y: number, r: number, vypln: string, okraj: string, sirka: number) {
+    ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fillStyle = vypln; ctx.fill(); ctx.lineWidth = sirka; ctx.strokeStyle = okraj; ctx.stroke();
+  }
+  const barvaZeme = (a3: string) => barva((vyznacena?.a3 === a3 ? vyznacena.barva : prehled ? prehled.barvy.get(a3) : mapaBarev.get(a3)) ?? 'pevnina');
   const polomerTecky = () => mez(1.9 * Math.pow(pohled.k, 0.85) * (R / 190), 1.8, 7);
 
-  // Trasa letu: krémový podklad a tmavá nerovná linka
+  // Trasa letu: světlý podklad, doletěná část oranžově, plánovaná čárkovaně
   function trasa(body: V3[], od: number, kam: number, carkovane: boolean) {
     const n = body.length - 1, lom: [number, number][][] = [];
     let ted: [number, number][] | null = null;
@@ -358,9 +337,9 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
     for (let i = Math.floor(od * n) + 1; i < kam * n; i++) pridej(i / n);
     pridej(kam);
     const m = mez(R / 190, 0.8, 1.35);
-    for (const [barva, sirka] of [[BARVA.papir, 7 * m], [INKOUST, 3.1 * m]] as const) {
-      ctx.strokeStyle = barva; ctx.lineWidth = sirka;
-      ctx.setLineDash(carkovane ? [9 * m, 9 * m] : []);
+    for (const [b, sirka] of [[B.obrys, 6 * m], [carkovane ? B.inkoust : B.ja, 2.8 * m]] as const) {
+      ctx.strokeStyle = b; ctx.lineWidth = sirka;
+      ctx.setLineDash(carkovane ? [7 * m, 8 * m] : []);
       ctx.beginPath();
       for (const l of lom) l.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
       ctx.stroke();
@@ -369,7 +348,7 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
   }
   // Vlajky na špendlících; když by se překrývaly, posunou se kolem svého místa
   function vlajkyNaGlobu(v: { a3: string; ja: boolean }[], m: number) {
-    const W = 34 * m, H = 25 * m, hotovo: { x: number; y: number }[] = [];
+    const W = 33 * m, H = 23 * m, hotovo: { x: number; y: number }[] = [];
     const b = v.map((z) => ({ ...z, p: bod(hlavniMesto(z.a3)) })).filter((z) => z.p.z > 0.02);
     const mista = b.map(({ p }) => {
       for (const d of [34, 52, 74]) for (const u of [-90, -45, -135, 0, 180, 45, 135, 90]) {
@@ -378,49 +357,54 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
       }
       const x = p.x, y = p.y - 34 * m; hotovo.push({ x, y }); return { x, y };
     });
-    ctx.strokeStyle = INKOUST; ctx.lineWidth = 2.6 * m;
+    ctx.strokeStyle = B.inkoust; ctx.lineWidth = 1.8 * m;
     b.forEach(({ p }, i) => { ctx.beginPath(); ctx.moveTo(p.x, p.y); ctx.lineTo(mista[i].x, mista[i].y); ctx.stroke(); });
     b.forEach(({ p, a3, ja }, i) => {
-      ctx.beginPath(); ctx.arc(p.x, p.y, 4 * m, 0, Math.PI * 2); ctx.fillStyle = INKOUST; ctx.fill();
-      const { x, y } = mista[i], o = obrazekVlajky(a3);
-      ctx.beginPath(); ctx.roundRect(x - W / 2, y - H / 2, W, H, 5 * m);
-      ctx.save(); ctx.fillStyle = BARVA.papir; ctx.fill(); ctx.clip(); if (o.complete && o.naturalWidth) ctx.drawImage(o, x - W / 2, y - H / 2, W, H); ctx.restore();
-      if (ja) { ctx.lineWidth = 8 * m; ctx.strokeStyle = INKOUST; ctx.stroke(); ctx.lineWidth = 4 * m; ctx.strokeStyle = BARVA.navstivena; ctx.stroke(); } else { ctx.lineWidth = 2.6 * m; ctx.strokeStyle = INKOUST; ctx.stroke(); }
+      tecka(p.x, p.y, 3.6 * m, ja ? B.ja : B.inkoust, B.obrys, 1.6 * m);
+      const { x, y } = mista[i], o = obrazekVlajky(a3), okraj = (ja ? 3.4 : 2) * m;
+      // rovná vlajka v bílém rámečku, tip hráče v oranžovém
+      ctx.fillStyle = `rgba(${B.stin}, 0.28)`; ctx.fillRect(x - W / 2 - okraj - 0.8, y - H / 2 - okraj - 0.8, W + 2 * okraj + 1.6, H + 2 * okraj + 1.6);
+      ctx.fillStyle = ja ? B.ja : B.obrys; ctx.fillRect(x - W / 2 - okraj, y - H / 2 - okraj, W + 2 * okraj, H + 2 * okraj);
+      if (o.complete && o.naturalWidth) ctx.drawImage(o, x - W / 2, y - H / 2, W, H);
     });
   }
   // Čárkovaná linka po povrchu (rovník, kruh vzdálenosti)
-  function linka(body: V3[], barva: string) {
+  function linka(body: V3[]) {
     const m = mez(R / 190, 0.8, 1.35);
     ctx.beginPath();
     let pero = false;
     for (const b of body) { const p = bod(b); if (p.z < 0) { pero = false; continue; } if (pero) ctx.lineTo(p.x, p.y); else { ctx.moveTo(p.x, p.y); pero = true; } }
-    ctx.setLineDash([11 * m, 9 * m]);
-    ctx.lineWidth = 5.6 * m; ctx.strokeStyle = INKOUST; ctx.stroke();
-    ctx.lineWidth = 2.8 * m; ctx.strokeStyle = barva; ctx.stroke();
+    ctx.lineWidth = 4.4 * m; ctx.strokeStyle = B.halo; ctx.stroke();
+    ctx.setLineDash([9 * m, 7 * m]);
+    ctx.lineWidth = 2.2 * m; ctx.strokeStyle = B.inkoust; ctx.stroke();
     ctx.setLineDash([]);
   }
-  function hvezda(x: number, y: number, r: number, barva: string) {
-    ctx.beginPath();
-    for (let i = 0; i < 10; i++) { const u = (i * Math.PI) / 5 - Math.PI / 2 + 0.12, q = i % 2 ? r * 0.5 : r * (1 + 0.08 * nahoda(i, 2, 3, 1)); if (i) ctx.lineTo(x + Math.cos(u) * q, y + Math.sin(u) * q); else ctx.moveTo(x + Math.cos(u) * q, y + Math.sin(u) * q); }
-    ctx.closePath(); ctx.fillStyle = barva; ctx.fill(); ctx.lineWidth = Math.max(1.8, r * 0.2); ctx.strokeStyle = INKOUST; ctx.stroke();
+  // Špendlík u města, ke kterému se má hráč dostat (stejný tvar jako ikona u cíle)
+  function spendlik(x: number, y: number, r: number) {
+    ctx.beginPath(); ctx.arc(x, y - r * 1.75, r, Math.PI * 0.86, Math.PI * 0.14); ctx.quadraticCurveTo(x + r * 0.62, y - r * 0.62, x, y); ctx.quadraticCurveTo(x - r * 0.62, y - r * 0.62, x + Math.cos(Math.PI * 0.86) * r, y - r * 1.75 + Math.sin(Math.PI * 0.86) * r); ctx.closePath();
+    ctx.lineWidth = r * 0.42; ctx.strokeStyle = B.obrys; ctx.stroke(); ctx.fillStyle = B.inkoust; ctx.fill();
+    ctx.beginPath(); ctx.arc(x, y - r * 1.75, r * 0.38, 0, Math.PI * 2); ctx.fillStyle = B.obrys; ctx.fill();
   }
   function popisek(t: string, x: number, y: number, m: number) {
-    ctx.font = `800 ${Math.round(14 * m)}px ${PISMO}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.font = `700 ${Math.round(13 * m)}px ${PISMO}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     const s = ctx.measureText(t).width / 2; x = mez(x, s + 6, w - s - 6);
-    ctx.lineWidth = 4.5 * m; ctx.strokeStyle = BARVA.papir; ctx.strokeText(t, x, y); ctx.fillStyle = INKOUST; ctx.fillText(t, x, y);
+    ctx.lineWidth = 3.6 * m; ctx.strokeStyle = B.halo; ctx.strokeText(t, x, y); ctx.fillStyle = B.inkoust; ctx.fillText(t, x, y);
   }
-  function kresli(klid: boolean) {
+  function kresli() {
     osy();
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    if (!textura) return;
+    if (!more) return;
     promitni(jeDetail());
     ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    const S = R * 2.06, m = mez(R / 190, 0.75, 1.5);
+    const m = mez(R / 190, 0.75, 1.5);
+    // stín pod koulí, když se pod ni vejde
+    if (h / 2 > R * 1.185) { const sy = cy + R * 1.1; ctx.save(); ctx.translate(cx, sy); ctx.scale(1, 0.1); ctx.translate(-cx, -sy); ctx.fillStyle = stinPod!; ctx.beginPath(); ctx.arc(cx, sy, R * 0.78, 0, Math.PI * 2); ctx.fill(); ctx.restore(); }
     ctx.save();
-    obrysKoule(3, 0.0085); ctx.clip();
-    ctx.drawImage(textura, cx - S / 2, cy - S / 2, S, S);
-    // země stejné barvy jednou cestou, přes všechno pak jedny šrafy
+    koule(); ctx.clip();
+    ctx.fillStyle = more; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
+    kresliSit();
+    // země stejné barvy jednou cestou
     const skupiny = new Map<string, Path2D>();
     const detail = jeDetail(), cary = new Path2D(), rezy = new Map<string, Path2D>();
     if (detail) for (const z of podrobna!) for (const k of z.kruhy) {
@@ -443,60 +427,56 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
         kruhDoCesty(c, kruh);
       }
     }
-    for (const [b, c] of skupiny) { ctx.fillStyle = b; ctx.fill(c, 'evenodd'); ctx.fillStyle = srafy!; ctx.fill(c, 'evenodd'); }
-    for (const [b, c] of rezy) { ctx.fillStyle = b; ctx.fill(c, 'evenodd'); ctx.fillStyle = srafy!; ctx.fill(c, 'evenodd'); }
-    ctx.strokeStyle = INKOUST;
-    ctx.lineWidth = mez((1.15 + pohled.k * 0.22) * m, 1, 2.4);
-    if (detail) { for (const c of skupiny.values()) ctx.stroke(c); ctx.stroke(cary); } else { cara(false); ctx.stroke(); }
-    if (klid && !detail) { ctx.globalAlpha = 0.38; cara(true); ctx.lineWidth = 0.7 * m; ctx.stroke(); ctx.globalAlpha = 1; }
+    const zakladni = barva('pevnina');
+    for (const s of [skupiny, rezy]) for (const [b, c] of s) { ctx.fillStyle = b; ctx.fill(c, 'evenodd'); }
+    ctx.strokeStyle = B.hranice;
+    ctx.lineWidth = mez((0.6 + pohled.k * 0.13) * m, 0.7, 1.6);
+    if (detail) { for (const c of skupiny.values()) ctx.stroke(c); ctx.stroke(cary); } else { cara(); ctx.stroke(); }
+    // obarvené země oddělí světlá hranice, jako na mapách webu
+    ctx.strokeStyle = B.obrys; ctx.lineWidth += 0.3;
+    for (const [b, c] of skupiny) if (b !== zakladni) ctx.stroke(c);
     const rt = polomerTecky();
     for (const t of tecky) {
       t.s = bod(t.p);
       if (t.s.z < 0.05) continue;
       if (detail && podrobna!.find((z) => z.a3 === t.a3)?.kruhy.some((k) => k.r * 2 * R * pohled.k > 14)) continue;
       ctx.beginPath(); ctx.arc(t.s.x, t.s.y, prehled?.barvy.has(t.a3) ? Math.max(rt, 5.5 * m) : rt, 0, Math.PI * 2);
-      ctx.fillStyle = barvaZeme(t.a3); ctx.fill(); ctx.lineWidth = Math.min(1.6, 0.9 * m + pohled.k * 0.1); ctx.stroke();
+      ctx.fillStyle = barvaZeme(t.a3); ctx.fill(); ctx.strokeStyle = B.inkoust; ctx.lineWidth = Math.min(1.4, 0.7 * m + pohled.k * 0.1); ctx.stroke();
     }
     if (vyznacena) vyznac(vyznacena.a3, vyznacena.barva);
-    ctx.drawImage(stin!, cx - S / 2, cy - S / 2, S, S);
+    ctx.fillStyle = lesk!; ctx.fillRect(cx - R, cy - R, 2 * R, 2 * R);
     ctx.restore();
-    // obrys koule
-    ctx.strokeStyle = INKOUST;
-    obrysKoule(3, 0.0085); ctx.lineWidth = 3.3 * m; ctx.stroke();
-    if (klid) { ctx.globalAlpha = 0.5; obrysKoule(8, 0.017); ctx.lineWidth = 1 * m; ctx.stroke(); ctx.globalAlpha = 1; }
+    koule(); ctx.lineWidth = 1; ctx.strokeStyle = `rgba(${B.stin}, 0.18)`; ctx.stroke();
 
     // lety a značky; při přiblížení jen uvnitř koule
     ctx.save();
-    if (pohled.k >= 1.02) { obrysKoule(3, 0.0085); ctx.clip(); }
+    if (pohled.k >= 1.02) { koule(); ctx.clip(); }
     if (vyznacena) { ctx.restore(); volby.poKresleni?.(); return; }
-    if (cilLetu.rovnik) linka(naRovniku, BARVA.vybrana);
-    if (prehled?.kruh) linka(prehled.kruh, BARVA.vybrana);
+    if (cilLetu.rovnik) linka(naRovniku);
+    if (prehled?.kruh) linka(prehled.kruh);
     if (!prehled) for (const b of hotove) trasa(b, 0, 1, false);
     if (plan) { trasa(plan.body, 0, 1, true); }
     if (let_) { trasa(let_.body, let_.t, 1, true); if (let_.t > 0.002) trasa(let_.body, 0, let_.t, false); }
     const cil = plan?.kam ?? null;
     if (cil) {
-      // cíl malého státu by nebyl vidět, dostane červené kolečko
+      // cíl malého státu by nebyl vidět, dostane kolečko
       const p = bod(hlavniMesto(cil));
       const tvar = zeme.find((z) => z.a3 === cil);
-      if (p.z > 0.02 && (!tvar || (!jeDetail() && rozmer(tvar) < 24))) { ctx.beginPath(); ctx.arc(p.x, p.y, 5.6 * m, 0, Math.PI * 2); ctx.fillStyle = BARVA.vybrana; ctx.fill(); ctx.lineWidth = 2 * m; ctx.strokeStyle = INKOUST; ctx.stroke(); }
+      if (p.z > 0.02 && (!tvar || (!jeDetail() && rozmer(tvar) < 24))) tecka(p.x, p.y, 5.6 * m, B.ja, B.inkoust, 1.8 * m);
     }
     if (cilLetu.mesto) {
       const p = bod(cilLetu.mesto.p);
-      if (p.z > 0.02) { hvezda(p.x, p.y, 7.5 * m, BARVA.vybrana); popisek(cilLetu.mesto.nazev, p.x, p.y - 17 * m, m); }
+      if (p.z > 0.02) { spendlik(p.x, p.y, 7 * m); popisek(cilLetu.mesto.nazev, p.x, p.y + 10 * m, m); }
     }
-    const rz = 10.5 * mez(R / 190, 0.85, 1.35);
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    const rz = 9.5 * mez(R / 190, 0.85, 1.35);
     if (!prehled) for (const z of znacky) {
       const p = bod(hlavniMesto(z.a3));
       if (p.z < 0.02) continue;
-      ctx.beginPath(); ctx.arc(p.x, p.y, rz, 0, Math.PI * 2);
-      ctx.fillStyle = z.start ? BARVA.vybrana : BARVA.papir; ctx.fill();
-      ctx.lineWidth = 2.3 * mez(R / 190, 0.85, 1.35); ctx.strokeStyle = INKOUST; ctx.stroke();
-      ctx.fillStyle = z.start ? BARVA.papir : INKOUST;
-      ctx.font = `800 ${Math.round(rz * 1.32)}px ${PISMO}`;
-      ctx.fillText(z.text, p.x, p.y + rz * 0.12);
-      if (z.popis) popisek(z.popis, p.x, p.y + rz + 13 * m, m);
+      tecka(p.x, p.y, rz, z.start ? B.ja : B.inkoust, B.obrys, 2 * mez(R / 190, 0.85, 1.35));
+      ctx.fillStyle = z.start ? B.naOranzove : B.podklad;
+      ctx.font = `800 ${Math.round(rz * 1.25)}px ${PISMO}`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(z.text, p.x, p.y + rz * 0.08);
+      if (z.popis) popisek(z.popis, p.x, p.y + rz + 11 * m, m);
     }
     if (prehled) vlajkyNaGlobu(prehled.vlajky, m);
     ctx.restore();
@@ -504,12 +484,11 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
   }
 
   /* ---------- pohyb ---------- */
-  let snimekId = 0, pred = 0, klidId = 0;
+  let snimekId = 0, pred = 0;
   let anim: { z: { lon: number; lat: number; k: number }; do: { lon: number; lat: number; k: number }; t0: number; ms: number; hotovo?: () => void } | null = null;
   let krok: ((t: number, dt: number) => boolean) | null = null; // let letadla
   let vlon = 0, vlat = 0;
   function pozadej() {
-    clearTimeout(klidId);
     if (!snimekId) { pred = performance.now(); snimekId = requestAnimationFrame(snimek); }
   }
   function snimek(t: number) {
@@ -530,9 +509,8 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
         const u = Math.pow(0.03, dt); vlon *= u; vlat *= u; hybe = true;
       } else if (otaceni && !klidne()) { pohled.lon = uhel(pohled.lon + 5 * dt); hybe = true; }
     }
-    kresli(false);
+    kresli();
     if (hybe && !document.hidden) snimekId = requestAnimationFrame(snimek);
-    else klidId = window.setTimeout(() => { if (!snimekId && !prsty.size) kresli(true); }, 90);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden) pozadej(); });
 
@@ -540,16 +518,19 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
     const b = platno.getBoundingClientRect();
     if (b.width < 20 || b.height < 20) return; // glóbus je právě schovaný
     const nw = Math.max(1, b.width), nh = Math.max(1, b.height), nd = Math.min(2, window.devicePixelRatio || 1);
-    if (Math.abs(nw - w) < 0.5 && Math.abs(nh - h) < 0.5 && nd === dpr && textura) return;
+    if (Math.abs(nw - w) < 0.5 && Math.abs(nh - h) < 0.5 && nd === dpr && more) return;
     w = nw; h = nh; dpr = nd;
     platno.width = Math.round(w * dpr); platno.height = Math.round(h * dpr);
-    const nR = Math.max(40, Math.min(w / 2, h / 2) * 0.975 - 3);
+    // na výšku velké místo nechá pod koulí prostor na stín
+    R = Math.max(40, Math.min(w / 2, h > 560 ? (h / 2) * 0.86 : h / 2) * 0.975 - 3);
     cx = w / 2; cy = h / 2;
-    if (Math.abs(nR - R) > 0.5 || !textura) { R = nR; pripravTextury(); }
-    kresli(true);
+    pripravKouli();
+    kresli();
     if (otaceni) pozadej();
   }
+  nactiBarvy();
   new ResizeObserver(velikost).observe(platno);
+  priZmeneTematu(() => { nactiBarvy(); if (more) pripravKouli(); pozadej(); });
 
   /* ---------- ovládání: otáčení, přiblížení, ťuknutí ---------- */
   const prsty = new Map<number, { x: number; y: number }>();
@@ -691,15 +672,14 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
     pozadej();
   }
 
-  /** Body letu mezi dvěma hlavními městy: hlavní kružnice, uprostřed trochu nad povrchem, linka kreslená rukou */
+  /** Body letu mezi dvěma hlavními městy: hlavní kružnice, uprostřed trochu nad povrchem */
   function bodyLetu(od: string, kam: string): V3[] {
     const a = hlavniMesto(od), b = hlavniMesto(kam), om = Math.acos(mez(a[0] * b[0] + a[1] * b[1] + a[2] * b[2], -1, 1)), s = Math.sin(om) || 1e-6;
-    const n = Math.max(16, Math.round(om * 40)), seed = od.charCodeAt(0) + kam.charCodeAt(1) * 3;
+    const n = Math.max(16, Math.round(om * 40));
     return Array.from({ length: n + 1 }, (_, i) => {
       const t = i / n, p = Math.sin((1 - t) * om) / s, q = Math.sin(t * om) / s;
-      const v = roztres([a[0] * p + b[0] * q, a[1] * p + b[1] * q, a[2] * p + b[2] * q], 0.013 * Math.min(1, om) * Math.sin(Math.PI * t), 13, seed);
       const vy = 1 + 0.11 * Math.sin(Math.PI * t) * (om / Math.PI);
-      return [v[0] * vy, v[1] * vy, v[2] * vy] as V3;
+      return [0, 1, 2].map((k) => (a[k] * p + b[k] * q) * vy) as V3;
     });
   }
   const naTrase = (body: V3[], t: number): V3 => { const n = body.length - 1, i = Math.min(n - 1, Math.floor(t * n)), u = t * n - i, a = body[i], b = body[i + 1]; return [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u, a[2] + (b[2] - a[2]) * u]; };
@@ -724,8 +704,8 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
     /** Podrobné hranice se načtou až po startu, do té doby stačí hrubé */
     podrobne(m: PodrobnaMapa) { podrobna = pripravPodrobnou(m); pozadej(); },
     /** Po přistání: přiblíží zemi a vyznačí ji */
-    ukazZemi(a3: string, barva: string) {
-      const o = obrys(a3); vyznacena = { a3, barva };
+    ukazZemi(a3: string, barvaZ: BarvaZeme) {
+      const o = obrys(a3); vyznacena = { a3, barva: barvaZ };
       natoc(o.lon, o.lat, mez(0.8 / Math.max(o.r, 0.004), 1.05, 24), 700);
     },
     skryjZemi() { vyznacena = null; pozadej(); },
@@ -746,8 +726,8 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
     rozmery: () => ({ w, h, R, cx, cy }),
     /** Barvy zemí: navštívené a vybraná, ostatní pevnina */
     obarvi(navstivene: string[], vybrana: string | null) {
-      mapaBarev = new Map(navstivene.map((a) => [a, BARVA.navstivena]));
-      if (vybrana) mapaBarev.set(vybrana, BARVA.vybrana);
+      mapaBarev = new Map(navstivene.map((a) => [a, 'navstivena']));
+      if (vybrana) mapaBarev.set(vybrana, 'ja');
       pozadej();
     },
     trasy(lety: Trasa[], z: typeof znacky) { hotove = lety.map((l) => bodyLetu(l.od, l.kam)); znacky = z; pozadej(); },
@@ -759,14 +739,14 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
     /** Pomůcka k cíli letu: rovník nebo město, ke kterému se má hráč dostat */
     cil(c: { rovnik?: boolean; mesto?: { nazev: string; lon: number; lat: number } }) { cilLetu = { rovnik: c.rovnik, mesto: c.mesto && { nazev: c.mesto.nazev, p: naKouli(c.mesto.lon, c.mesto.lat) } }; pozadej(); },
     /** Po přistání: všechny správné země podle bodů, vlajky nejlepších a kruh zadané vzdálenosti */
-    prehled(u: { barvy: Map<string, string>; vlajky: { a3: string; ja: boolean }[]; od?: string; km?: number } | null) {
+    prehled(u: { barvy: Map<string, BarvaZeme>; vlajky: { a3: string; ja: boolean }[]; od?: string; km?: number } | null) {
       if (!u) { prehled = null; pozadej(); return; }
       let kruh: V3[] | null = null;
       if (u.km && u.od) {
         const a = hlavniMesto(u.od), r = u.km / 6371, o: V3 = Math.abs(a[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
         const k = (p: V3, q: V3): V3 => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
         const e = k(o, a), l = Math.hypot(...e); const e1: V3 = [e[0] / l, e[1] / l, e[2] / l], e2 = k(a, e1);
-        kruh = Array.from({ length: 121 }, (_, i) => { const u2 = (i % 120) * 3 * D, c = Math.cos(r), s = Math.sin(r), x = Math.cos(u2) * s, y = Math.sin(u2) * s; return roztres([a[0] * c + e1[0] * x + e2[0] * y, a[1] * c + e1[1] * x + e2[1] * y, a[2] * c + e1[2] * x + e2[2] * y], 0.004, 9, 4); });
+        kruh = Array.from({ length: 121 }, (_, i) => { const u2 = (i % 120) * 3 * D, c = Math.cos(r), s = Math.sin(r), x = Math.cos(u2) * s, y = Math.sin(u2) * s; return [0, 1, 2].map((k3) => a[k3] * c + e1[k3] * x + e2[k3] * y) as V3; });
       }
       prehled = { barvy: u.barvy, vlajky: u.vlajky, kruh }; pozadej();
     },
@@ -802,4 +782,3 @@ export function kreslenyGlobus(platno: HTMLCanvasElement, volby: VolbyGlobu) {
     },
   };
 }
-export type KreslenyGlobus = ReturnType<typeof kreslenyGlobus>;
