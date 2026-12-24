@@ -75,6 +75,9 @@ export const KOTVA_GRAFU: Record<string, string> = {
   'vysokoskolaci-v-evrope': 'vysokoskolaci', 'supermarkety-v-cesku': 'supermarkety',
 };
 
+// Žebříčky, které mají vlastní stránku (jen česky)
+const SE_STRANKOU: Record<string, string> = { 'pocet-obyvatel': '/zebricky/staty-podle-poctu-obyvatel/', rozloha: '/zebricky/staty-podle-rozlohy/' };
+
 function svetovy(s: (typeof SVET)[number]): Zebricek {
   const v = vrstvaPodleId(s.vrstva)!;
   const z = zebricekSveta(s.vrstva);
@@ -92,11 +95,13 @@ function svetovy(s: (typeof SVET)[number]): Zebricek {
     radky: radky.map((q) => ({ poradi: q.r, nazev: jmeno(q.a3), vlajka: vlajka(q.a3), t: f(q.v), sirka: Math.max(1.5, (q.v / max) * 100), cz: q.a3 === 'CZE', mezera: q.a3 === 'CZE' && q.r > 10 })),
     bok: {
       nadpis: t('Česko a sousedé', 'Czechia and its neighbours'),
-      osa: { x: pozice(cz.r, n), n, prvni: jmeno(z[0].a3), posledni: jmeno(z.at(-1)!.a3), sousede: sousede.filter((q) => q.a3 !== 'CZE').map((q) => pozice(q.r, n)) },
+      osa: { x: pozice(cz.r, n), n, prvni: jmeno(z[0].a3), posledni: SE_STRANKOU[s.id] ? t('Vatikán', 'Vatican City') : jmeno(z.at(-1)!.a3), sousede: sousede.filter((q) => q.a3 !== 'CZE').map((q) => pozice(q.r, n)) },
       radky: sousede.map((q) => ({ nazev: jmeno(q.a3), vlajka: vlajka(q.a3), t: v.format(q.v), p: `${q.r}.`, cz: q.a3 === 'CZE' })),
       pozn: t(`Pořadí ze všech ${n} zemí.`, `Rank among all ${n} countries.`),
     },
-    odkaz: { href: odkaz(`/svet/#v=${s.vrstva}`), text: t('Celý žebříček na glóbusu', 'Full ranking on the globe') },
+    odkaz: SE_STRANKOU[s.id] && !jeEn()
+      ? { href: SE_STRANKOU[s.id], text: 'Tvary států a pořadí všech 197 zemí' }
+      : { href: odkaz(`/svet/#v=${s.vrstva}`), text: t('Celý žebříček na glóbusu', 'Full ranking on the globe') },
   };
 }
 

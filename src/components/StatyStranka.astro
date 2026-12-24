@@ -1,0 +1,122 @@
+---
+// Společná stránka pro /zebricky/staty-podle-poctu-obyvatel/ a /zebricky/staty-podle-rozlohy/.
+// 1) řada tvarů států (StatyRada), 2) porovnání dvou států (StatyPorovnani), 3) rozbalovací řádky: celé pořadí, Evropa a krátké odpovědi. Jen česky.
+import Base from '../layouts/Base.astro';
+import StatyRada from './StatyRada.astro';
+import StatyPorovnani from './StatyPorovnani.astro';
+import { staty, type Rezim } from '../lib/staty';
+
+interface Props { rezim: Rezim }
+const { rezim } = Astro.props;
+const obyv = rezim === 'pop';
+// Svět celkem 2025, Světová banka (SP.POP.TOTL)
+const SVET = 8215424893;
+const OSN = 'https://unstats.un.org/unsd/demographic-social/products/dyb/documents/dyb2025/table03.pdf';
+const BANKA = 'https://data.worldbank.org/indicator/SP.POP.TOTL';
+
+const cislo = (n: number, d = 0) => n.toLocaleString('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d });
+const hodnota = (v: number) => cislo(v, v < 1 ? 2 : 0);
+const vsechny = staty(rezim), prvni = vsechny[0], cz = vsechny.find((s) => s.a3 === 'CZE')!;
+const evropa = vsechny.filter((s) => s.evropa).slice(0, 10);
+const krat = Math.round(prvni.v / cz.v);
+const [posledni, predposledni, treti] = vsechny.slice(-3).reverse();
+const dva = vsechny[0].v + vsechny[1].v;
+const cesta = obyv ? '/zebricky/staty-podle-poctu-obyvatel/' : '/zebricky/staty-podle-rozlohy/';
+const nazev = obyv ? 'Největší státy podle počtu obyvatel' : 'Největší státy podle rozlohy';
+const mil = (v: number) => cislo(v / 1e6, 1);
+
+const ld = {
+  '@context': 'https://schema.org', '@type': 'Dataset', name: obyv ? 'Státy světa podle počtu obyvatel 2025' : 'Státy světa podle rozlohy', inLanguage: 'cs',
+  description: obyv ? `Pořadí ${vsechny.length} států světa podle počtu obyvatel v roce 2025.` : `Pořadí ${vsechny.length} států světa podle rozlohy v km² včetně vnitrozemských vod.`,
+  url: `https://datacesky.cz${cesta}`, license: 'https://creativecommons.org/licenses/by/4.0/', isAccessibleForFree: true,
+  creator: { '@type': 'Organization', name: 'data.cesky', url: 'https://datacesky.cz/' }, isBasedOn: obyv ? BANKA : OSN, temporalCoverage: '2025', spatialCoverage: 'Svět',
+};
+---
+
+<Base
+  titul={obyv ? `Největší státy světa podle počtu obyvatel: pořadí ${vsechny.length} zemí — data.cesky` : `Největší státy světa podle rozlohy: pořadí ${vsechny.length} zemí — data.cesky`}
+  nazev={nazev}
+  popis={obyv
+    ? `Nejlidnatější státy světa 2025: ${vsechny.slice(0, 3).map((s) => `${s.n} ${s.v >= 1e9 ? `${cislo(s.v / 1e9, 2)} mld.` : `${cislo(s.v / 1e6)} mil.`}`).join(', ')} Česko je ${cz.poradi}. ze ${vsechny.length}. Celé pořadí a hledání.`
+    : `Největší státy světa: ${vsechny.slice(0, 3).map((s) => `${s.n} ${mil(s.v)} mil. km²`).join(', ')}. Česko je ${cz.poradi}. ze ${vsechny.length}. Celé pořadí a hledání.`}
+  obrazek={obyv ? '/og/staty-obyvatele.png' : '/og/staty-rozloha.png'}
+  jenCesky
+>
+  <script is:inline type="application/ld+json" set:html={JSON.stringify(ld)} />
+  <article class="obal ns">
+    <header>
+      <nav class="drobecky" aria-label="Drobečková navigace"><a href={`/zebricky/#${obyv ? 'pocet-obyvatel' : 'rozloha'}`}>Žebříčky</a><span aria-hidden="true">/</span><span aria-current="page">{nazev}</span></nav>
+      {obyv
+        ? <h1>V Indii žije <span>{krat}krát</span> víc lidí než v Česku</h1>
+        : <h1>Rusko je <span>{krat}krát</span> větší než Česko</h1>}
+      <p class="perex">{obyv ? 'Největší státy světa podle počtu obyvatel. Čím větší tvar, tím víc lidí.' : 'Největší státy světa podle rozlohy. Všechny tvary jsou ve stejném měřítku.'}</p>
+    </header>
+    <StatyRada rezim={rezim} />
+    <StatyPorovnani rezim={rezim} />
+
+    <section class="ns-radky" aria-label="Celé pořadí a časté otázky">
+      <details>
+        <summary><h2>Pořadí všech {vsechny.length} států podle {obyv ? 'počtu obyvatel' : 'rozlohy v km²'}</h2></summary>
+        <ol>{vsechny.map((s) => <li class:list={{ cz: s.a3 === 'CZE' }}><span>{s.poradi}.</span><strong>{s.n}</strong><em>{hodnota(s.v)}</em></li>)}</ol>
+      </details>
+      <details>
+        <summary><h2>Největší státy Evropy podle {obyv ? 'počtu obyvatel' : 'rozlohy'}</h2></summary>
+        <ol class="kratky">{evropa.map((s, i) => <li><span>{i + 1}.</span><strong>{s.n}</strong><em>{hodnota(s.v)}{obyv ? '' : ' km²'}</em></li>)}</ol>
+        <p>Rusko leží v Evropě jen zčásti, číslo je za celou zemi.{obyv ? '' : ' Francie je bez zámořských území, Norsko bez Špicberk.'} Turecko a Kazachstán, které mají v Evropě jen malý kus, v pořadí nejsou.</p>
+      </details>
+      {obyv ? (
+        <details>
+          <summary><h2>Kolik lidí žije na světě?</h2></summary>
+          <p>V roce 2025 to bylo {cislo(SVET / 1e9, 1)} miliardy lidí. V Indii a Číně dohromady žije {cislo(dva / 1e9, 2)} miliardy, tedy {cislo((dva / SVET) * 100)} % světa.</p>
+        </details>
+      ) : (
+        <details>
+          <summary><h2>Je Kanada větší než USA a Čína?</h2></summary>
+          <p>Ano, díky vodě. Do rozlohy se počítají i jezera a řeky a těch má Kanada 891 163 km², jedenáctkrát víc, než měří celé Česko. Samotné souše má 9,09 milionu km² a v ní by ji USA i Čína předběhly. Vodní plochu uvádí <a href="https://www150.statcan.gc.ca/n1/pub/11-402-x/2012000/chap/geo/geo01-eng.htm" rel="noopener">kanadský statistický úřad</a>.</p>
+        </details>
+      )}
+      <details>
+        <summary><h2>{obyv ? 'Ve kterém státě žije nejmíň lidí?' : 'Který stát je nejmenší na světě?'}</h2></summary>
+        <p>{obyv
+          ? `Ve Vatikánu, na konci roku 2024 jich tam bylo ${hodnota(posledni.v)}. Další jsou ${predposledni.n} s ${hodnota(predposledni.v)} a ${treti.n} s ${hodnota(treti.v)} obyvateli.`
+          : `Vatikán, má ${hodnota(posledni.v)} km². Další jsou ${predposledni.n} se 2 km² a ${treti.n} s ${hodnota(treti.v)} km².`}</p>
+      </details>
+      <p class="ns-zdroj">
+        {obyv
+          ? <>Zdroj: <a href={BANKA} rel="noopener">Světová banka, 2025</a>. Tchaj-wan podle tamního ministerstva vnitra, konec roku 2025, Vatikán konec roku 2024.</>
+          : <>Rozloha včetně jezer a řek. Zdroj: <a href={OSN} rel="noopener">OSN, Demografická ročenka 2025</a>. Srbsko, Kosovo a Tchaj-wan podle jejich statistických úřadů, Súdán podle Světové banky.</>}
+        {' '}Pořadí má {vsechny.length} států: 193 členů OSN, Vatikán, Palestinu, Kosovo a Tchaj-wan. Tvary Natural Earth, bez vzdálených ostrovů.
+      </p>
+    </section>
+  </article>
+</Base>
+
+<style>
+  .ns { display: flex; flex-direction: column; gap: var(--m-5); padding-block: var(--m-5) var(--m-8); }
+  :global(main):has(.ns) { overflow-x: clip; }
+  .ns p { margin: 0; }
+  .ns h1 { margin-top: var(--m-3); font-size: var(--t-2); line-height: 1.12; text-wrap: balance; }
+  .ns h1 span { color: var(--orange-text); }
+  .ns .perex { margin-top: var(--m-2); max-width: 90ch; }
+
+  .ns-radky { margin-top: var(--m-7); }
+  .ns-radky details { border-bottom: 1px solid var(--line); }
+  .ns-radky summary { display: flex; align-items: center; justify-content: space-between; gap: var(--m-4); padding-block: var(--m-4); cursor: pointer; list-style: none; }
+  .ns-radky summary::-webkit-details-marker { display: none; }
+  .ns-radky summary::after { content: '+'; font-size: var(--t-3); line-height: 1; color: var(--muted); }
+  .ns-radky details[open] summary::after { content: '–'; }
+  .ns-radky h2 { font-size: var(--t-4); line-height: 1.35; }
+  .ns-radky details p { padding-bottom: var(--m-4); font-size: var(--t-5); line-height: 1.6; color: var(--text-2); max-width: 65ch; }
+  .ns-radky ol { list-style: none; margin: 0 0 var(--m-5); padding: 0; columns: 4; column-gap: var(--m-6); }
+  .ns-radky ol.kratky { columns: 1; max-width: 340px; margin-bottom: var(--m-3); }
+  .ns-radky li { break-inside: avoid; display: grid; grid-template-columns: 2.6em minmax(0, 1fr) auto; gap: var(--m-1); align-items: baseline; font-size: var(--t-6); line-height: 1.5; }
+  .ns-radky li span { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ns-radky li strong { font-weight: 600; }
+  .ns-radky li em { font-style: normal; font-variant-numeric: tabular-nums; }
+  .ns-radky li.cz strong, .ns-radky li.cz em { font-weight: 900; color: var(--orange-text); }
+  .ns-zdroj { margin-top: var(--m-4) !important; font-size: var(--t-7); line-height: 1.5; color: var(--muted); max-width: 90ch; }
+  .ns-zdroj a { color: inherit; }
+  @media (max-width: 1100px) { .ns-radky ol { columns: 3; } }
+  @media (max-width: 820px) { .ns-radky ol { columns: 2; } }
+  @media (max-width: 600px) { .ns { padding-top: var(--m-4); } .ns-radky ol { columns: 1; } }
+</style>

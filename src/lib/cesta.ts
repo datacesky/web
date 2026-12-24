@@ -223,7 +223,7 @@ export function spustCestu(koren: HTMLElement) {
     if (a3 === 'CZE') return `<b>${t('Česko', 'Czechia')}</b>`;
     if (aktivni === 'zebricky') {
       const z = zebricek(zebricekId).find((x) => x.a3 === a3);
-      return z ? `${n} · <b>${t(`${z.r}.`, radova(z.r))} ${vrstvaPodleId(zebricekId)?.poradiSlovo ?? ''}</b>` : `${n} · ${t('bez dat', 'no data')}`;
+      return z?.r ? `${n} · <b>${t(`${z.r}.`, radova(z.r))} ${vrstvaPodleId(zebricekId)?.poradiSlovo ?? ''}</b>` : `${n} · ${t('bez dat', 'no data')}`;
     }
     if (aktivni === 'evropa') {
       const s = data.eu.find((x) => x.id === euId);

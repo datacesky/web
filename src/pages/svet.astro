@@ -206,7 +206,7 @@ const czPoradi = Object.fromEntries(
         </li>
       ))}
     </ul>
-    <p class="drobne">{t('Srovnání používá pro všechny země stejné zdroje: Světová banka (obyvatelé 2025, rozloha 2023, HDP na obyvatele v paritě kupní síly 2025, naděje dožití 2024). Čísla ve videích můžou vycházet z jiného ročníku.', 'The comparison uses the same sources for every country: World Bank (population 2025, area 2023, GDP per capita at purchasing power parity 2025, life expectancy 2024). Figures in the videos may come from a different year.')}</p>
+    <p class="drobne">{t('Srovnání používá pro všechny země stejné zdroje: Světová banka (obyvatelé 2025, HDP na obyvatele v paritě kupní síly 2025, naděje dožití 2024) a OSN (rozloha 2025). Čísla ve videích můžou vycházet z jiného ročníku.', 'The comparison uses the same sources for every country: World Bank (population 2025, GDP per capita at purchasing power parity 2025, life expectancy 2024) and the UN (area 2025). Figures in the videos may come from a different year.')}</p>
   </section>
 
   <section class="obal sekce--mala" id="hlasovani">
@@ -845,7 +845,7 @@ const czPoradi = Object.fromEntries(
       pruh.style.animationDelay = `${Math.min(i, 25) * 30}ms`;
       draha.append(pruh);
       stred.append(el('span', 'jm', jmeno(x.a3)), draha);
-      b.append(el('span', 'poz', t(`${x.r}.`, String(x.r))), obrVlajka(x.a3), stred, el('span', 'hod', f(x.v)));
+      b.append(el('span', 'poz', x.r ? t(`${x.r}.`, String(x.r)) : '–'), obrVlajka(x.a3), stred, el('span', 'hod', f(x.v)));
       li.append(b);
       return li;
     }));
@@ -899,7 +899,7 @@ const czPoradi = Object.fromEntries(
       if (v !== undefined) {
         const r = poradiZeme(vrstva.id, a3)!;
         const y = rok(vrstva.id, a3);
-        box.append(el('strong', undefined, vrstva.format(v)), el('span', undefined, `${vrstva.nazev}: ${poradiText(vrstva, r)}${y ? t(`, rok ${y}`, `, year ${y}`) : ''}`));
+        box.append(el('strong', undefined, vrstva.format(v)), el('span', undefined, `${vrstva.nazev}: ${r ? poradiText(vrstva, r) : t('závislé území, v pořadí států není', 'territory, not ranked among countries')}${y ? t(`, rok ${y}`, `, year ${y}`) : ''}`));
       } else box.append(el('strong', undefined, t('Bez dat', 'No data')), el('span', undefined, t(`${vrstva.nazev} pro tuto zemi v datech není.`, `${vrstva.nazev}: no data for this country.`)));
       pohledStat.append(box);
     }
@@ -986,7 +986,8 @@ const czPoradi = Object.fromEntries(
     if (vrstva.id === 'konflikty') { const k = STATY.get(kod); return k ? `${jmeno(kod)}: ${urovenText(k)}` : jmeno(kod); }
     const v = hodnota(vrstva.id, kod);
     if (v === undefined) return `${jmeno(kod)}: ${t('bez dat', 'no data')}`;
-    return `${t(`${poradiZeme(vrstva.id, kod)}.`, `#${poradiZeme(vrstva.id, kod)}`)} ${jmeno(kod)}: ${vrstva.format(v)}`;
+    const r = poradiZeme(vrstva.id, kod);
+    return `${r ? `${t(`${r}.`, `#${r}`)} ` : ''}${jmeno(kod)}: ${vrstva.format(v)}`;
   }
 
   let rotace: [number, number] = [-15, -35];

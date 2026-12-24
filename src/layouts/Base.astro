@@ -130,6 +130,8 @@ const GLOBUS = 'M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18 M3.6 9h16.8 M3.6 15h16.8 M11
 <!doctype html>
 <html lang={Astro.locals.jazyk}>
   <head>
+    {/* Přechod mezi stránkami (zbytek v global.css): přímo v hlavičce, jinak ho prohlížeč občas přeskočí, protože CSS ještě nemá */}
+    <style is:inline>@media (prefers-reduced-motion: no-preference) { @view-transition { navigation: auto; types: prechod; } }</style>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <title>{titul}</title>

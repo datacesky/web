@@ -83,16 +83,16 @@ export const SVET_VRSTVY: SvetVrstva[] = ([
   },
   {
     id: 'pop', skupina: 'Lidé a země', nazev: 'Počet obyvatel', poradiSlovo: 'nejlidnatější', ikona: I.lide, smer: 'sestupne',
-    popis: 'Kolik lidí v zemi žije (odhad k polovině roku).', obdobi: '2025',
+    popis: 'Kolik lidí v zemi žije (odhad k polovině roku).', obdobi: '2025', celkem: 197,
     zdroj: 'Světová banka (SP.POP.TOTL)', zdrojUrl: 'https://data.worldbank.org/indicator/SP.POP.TOTL',
     en: { nazev: 'Population', poradiSlovo: 'most populous', popis: 'How many people live in the country (mid-year estimate).', zdroj: 'World Bank (SP.POP.TOTL)' },
     format: lidi,
   },
   {
     id: 'area', skupina: 'Lidé a země', nazev: 'Rozloha', poradiSlovo: 'největší', ikona: I.rozloha, smer: 'sestupne',
-    popis: 'Celková rozloha včetně vnitrozemských vod.', obdobi: '2023',
-    zdroj: 'Světová banka (AG.SRF.TOTL.K2)', zdrojUrl: 'https://data.worldbank.org/indicator/AG.SRF.TOTL.K2',
-    en: { nazev: 'Area', poradiSlovo: 'largest', popis: 'Total area including inland waters.', zdroj: 'World Bank (AG.SRF.TOTL.K2)' },
+    popis: 'Celková rozloha včetně vnitrozemských vod.', obdobi: '2025', celkem: 197,
+    zdroj: 'OSN, Demografická ročenka', zdrojUrl: 'https://unstats.un.org/unsd/demographic-social/products/dyb/documents/dyb2025/table03.pdf',
+    en: { nazev: 'Area', poradiSlovo: 'largest', popis: 'Total area including inland waters.', zdroj: 'UN Demographic Yearbook' },
     format: (v) => `${fmt(v)} km²`,
     kratce: (v) => (v >= 1e6 ? `${fmt(v / 1e6, 1)} ${t('mil.', 'M')} km²` : `${fmt(v / 1e3, 0)}${t(' tis.', 'k')} km²`),
   },
@@ -183,6 +183,9 @@ export function rok(id: string, a3: string): number | undefined {
 }
 const oficialni = (id: string, a3: string) => (id === 'tisk' || id === 'korupce' ? (V[id][a3] as number[])[1] : undefined);
 
+// Závislá území nejsou samostatné státy: na mapě a v seznamu zůstanou, ale v pořadí podle obyvatel a rozlohy místo nemají (r = 0).
+// Pořadí je pak stejné jako na stránkách /zebricky/staty-podle-*/ (197 států: 193 členů OSN, Vatikán, Palestina, Kosovo, Tchaj-wan).
+const UZEMI = new Set('ASM ABW BMU VGB CYM CUW FRO PYF GIB GRL GUM HKG IMN MAC NCL MNP PRI SXM MAF TCA VIR'.split(' '));
 const cache = new Map<string, Zaznam[]>();
 // Celý žebříček vrstvy. Stejné hodnoty sdílí místo (1, 2, 2, 4).
 export function zebricek(id: string): Zaznam[] {
@@ -194,6 +197,12 @@ export function zebricek(id: string): Zaznam[] {
   const k = v.smer === 'sestupne' ? -1 : 1;
   zaznamy.sort((a, b) => k * (a.v - b.v) || (CS_JMENA[a.a3] ?? a.a3).localeCompare(CS_JMENA[b.a3] ?? b.a3, 'cs'));
   const out: Zaznam[] = [];
+  if (id === 'pop' || id === 'area') {
+    let r = 0;
+    for (const z of zaznamy) out.push({ ...z, r: UZEMI.has(z.a3) ? 0 : ++r });
+    cache.set(id, out);
+    return out;
+  }
   zaznamy.forEach((z, i) => {
     const r = oficialni(id, z.a3) ?? (i > 0 && z.v === zaznamy[i - 1].v ? out[i - 1].r : i + 1);
     out.push({ ...z, r });

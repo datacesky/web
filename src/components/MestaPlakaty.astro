@@ -39,26 +39,15 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
 
 <script>
   import { naseptavac, type Polozka } from '../lib/naseptavac';
+  import { posuvnaRada } from '../lib/rada';
   type Radek = [string, string, number]; // název, okres, obyvatel
 
   const koren = document.querySelector<HTMLElement>('[data-mp]');
   if (koren) {
     const $ = <T extends HTMLElement>(s: string) => koren.querySelector<T>(s)!;
     const rada = $('[data-mp-rada]'), moje = $('[data-mp-moje]'), pole = $<HTMLInputElement>('[data-mp-pole]'), text = $('[data-mp-text]');
-    const sipky = [...koren.querySelectorAll<HTMLButtonElement>('[data-mp-krok]')];
-    const klid = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const cislo = (n: number) => n.toLocaleString('cs-CZ');
-
-    // Posouvání: šipky o necelou obrazovku, myší tažením, prstem samo
-    const stav = () => { const max = rada.scrollWidth - rada.clientWidth; sipky[0].disabled = rada.scrollLeft < 4; sipky[1].disabled = rada.scrollLeft > max - 4; };
-    const posun = (x: number) => rada.scrollTo({ left: x, behavior: klid ? 'auto' : 'smooth' });
-    sipky.forEach((b) => b.addEventListener('click', () => posun(rada.scrollLeft + Number(b.dataset.mpKrok) * rada.clientWidth * 0.7)));
-    rada.addEventListener('scroll', stav, { passive: true });
-    new ResizeObserver(stav).observe(rada);
-    let tah: { x: number; s: number } | null = null;
-    rada.addEventListener('pointerdown', (e) => { if (e.pointerType === 'mouse' && e.button === 0) { tah = { x: e.clientX, s: rada.scrollLeft }; rada.setPointerCapture(e.pointerId); rada.classList.add('je-tah'); } });
-    rada.addEventListener('pointermove', (e) => { if (tah) rada.scrollLeft = tah.s - (e.clientX - tah.x); });
-    for (const u of ['pointerup', 'pointercancel']) rada.addEventListener(u, () => { tah = null; rada.classList.remove('je-tah'); });
+    const naStred = posuvnaRada(rada, [...koren.querySelectorAll<HTMLButtonElement>('[data-mp-krok]')], (b) => Number(b.dataset.mpKrok));
 
     let pripraveno = false;
     pole.addEventListener('focus', async () => {
@@ -81,8 +70,7 @@ const cislo = (n: number) => n.toLocaleString('cs-CZ');
           moje.querySelector('strong')!.textContent = n;
           moje.querySelector('span')!.textContent = cislo(ob);
         }
-        const cil = vRade ? (rada.children[poradi - 1] as HTMLElement) : moje;
-        posun(cil.offsetLeft - rada.offsetLeft - (rada.clientWidth - cil.offsetWidth) / 2);
+        naStred(vRade ? (rada.children[poradi - 1] as HTMLElement) : moje);
       };
       naseptavac(pole, $('[data-mp-seznam]'), obce.map(([n, okres], i): Polozka => ({ kod: String(i), nazev: n, popis: (pocty.get(n)! > 1 || i > 131) && n !== okres ? `okres ${okres}` : '' })), ukaz, { max: 6 });
       if (pole.value) pole.dispatchEvent(new Event('input'));

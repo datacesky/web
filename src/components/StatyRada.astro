@@ -1,0 +1,123 @@
+---
+// Deset největších států jako skutečné tvary vyplněné vlajkou, v jedné řadě na podkladu atlasu, která se posouvá doprava.
+// Plocha tvaru odpovídá počtu obyvatel (rezim pop) nebo rozloze (rezim area), všechny jsou ve stejném měřítku.
+// Přepínač jsou dva odkazy na dvě stránky; tvary mají view-transition-name, takže prohlížeč při přepnutí
+// plynule změní jejich velikost i pořadí. Klik na stát ho pošle do porovnání (StatyPorovnani, událost porovnej-stat).
+import AtlasPozadi from './AtlasPozadi.astro';
+import { staty, type Rezim } from '../lib/staty';
+import { kresba, type Tvar } from '../lib/tvar-statu';
+import tvary from '../data/staty-tvary.json';
+
+interface Props { rezim: Rezim }
+const { rezim } = Astro.props;
+const T = tvary as unknown as Record<string, Tvar>;
+const vsechny = staty(rezim), prvni = vsechny.slice(0, 10), cz = vsechny.find((s) => s.a3 === 'CZE')!;
+const pom = (v: number) => Math.sqrt(v / prvni[0].v); // strana čtverce o ploše státu, největší = 1
+const vys = Math.max(...prvni.map((s) => (pom(s.v) * T[s.a3][1]) / 500)); // nejvyšší tvar řady
+const sir = Math.max(...prvni.map((s) => (pom(s.v) * T[s.a3][0]) / 500)); // nejširší
+const cislo = (n: number, d = 0) => n.toLocaleString('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d });
+const kratce = (v: number) => (rezim === 'pop' ? (v >= 1e9 ? `${cislo(v / 1e9, 2)} mld.` : `${cislo(v / 1e6, v >= 1e8 ? 0 : 1)} mil.`) : v >= 1e6 ? `${cislo(v / 1e6, 1)} mil. km²` : `${cislo(v)} km²`);
+---
+
+<div class="st" data-st style={`--vys: ${vys.toFixed(3)}; --sir: ${sir.toFixed(3)};`}>
+  <div class="st__lista">
+    <nav class="st__prepinac" aria-label="Podle čeho státy seřadit">
+      <a href="/zebricky/staty-podle-poctu-obyvatel/" aria-current={rezim === 'pop' ? 'page' : undefined}>Podle obyvatel</a>
+      <a href="/zebricky/staty-podle-rozlohy/" aria-current={rezim === 'area' ? 'page' : undefined}>Podle rozlohy</a>
+    </nav>
+    <p class="st__cesko">
+      <svg viewBox={`0 0 ${T.CZE[0]} ${T.CZE[1]}`} style={`--s: ${(pom(cz.v) * T.CZE[0] / 500).toFixed(4)}; view-transition-name: stat-CZE;`} aria-hidden="true" set:html={kresba('CZE', cz.a2, T.CZE, 'st-CZE')} />
+      <span><strong>{cz.poradi}. Česko</strong>{kratce(cz.v)}</span>
+    </p>
+    <a class="st__globus" href={`/svet/#v=${rezim}`}>
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="9" /><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18" /></svg>
+      Ukázat na glóbusu
+    </a>
+    <div class="st__nav">
+      <button type="button" data-st-krok="-1" aria-label="Posunout doleva" disabled><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7" /></svg></button>
+      <button type="button" data-st-krok="1" aria-label="Posunout doprava"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7" /></svg></button>
+    </div>
+  </div>
+
+  <div class="st__mapa">
+    <AtlasPozadi />
+    <ol class="st__rada" data-st-rada tabindex="0" aria-label="Deset největších států, řada se dá posouvat doprava">
+      {prvni.map((s) => (
+        <li>
+          <button type="button" data-st-stat={s.a3} aria-label={`${s.poradi}. ${s.n}, ${kratce(s.v)}. Porovnat s Českem`}>
+            <svg viewBox={`0 0 ${T[s.a3][0]} ${T[s.a3][1]}`} style={`--s: ${(pom(s.v) * T[s.a3][0] / 500).toFixed(4)}; view-transition-name: stat-${s.a3};`} aria-hidden="true" set:html={kresba(s.a3, s.a2, T[s.a3], `st-${s.a3}`)} />
+            <span class="st__popis"><b>{s.poradi}.</b><span><strong>{s.n}</strong>{kratce(s.v)}</span></span>
+          </button>
+        </li>
+      ))}
+    </ol>
+  </div>
+  <p class="st__pozn">Klikni na stát a porovnej ho s Českem.</p>
+</div>
+
+<script>
+  import { posuvnaRada } from '../lib/rada';
+
+  const koren = document.querySelector<HTMLElement>('[data-st]');
+  if (koren) {
+    const rada = koren.querySelector<HTMLElement>('[data-st-rada]')!;
+    posuvnaRada(rada, [...koren.querySelectorAll<HTMLButtonElement>('[data-st-krok]')], (b) => Number(b.dataset.stKrok));
+    rada.addEventListener('click', (e) => {
+      const b = (e.target as Element).closest<HTMLElement>('[data-st-stat]');
+      if (b) document.dispatchEvent(new CustomEvent('porovnej-stat', { detail: b.dataset.stStat }));
+    });
+  }
+</script>
+
+<style>
+  /* --s = šířka tvaru v násobcích --m, --m = strana čtverce o ploše největšího státu. Nejvyšší tvar řady má výšku --radek,
+     nejširší nechá na telefonu vykouknout další stát. */
+  .st { --radek: clamp(200px, calc(100vh - 500px), 460px); --m: min(calc(var(--radek) / var(--vys)), calc(74vw / var(--sir))); --presah: max(1.25rem, calc((100vw - var(--obal)) / 2)); display: flex; flex-direction: column; gap: var(--m-5); }
+  .st p { margin: 0; }
+  .st__lista { display: flex; align-items: center; gap: var(--m-4) var(--m-6); }
+  .st__prepinac { display: inline-flex; gap: 3px; padding: 3px; border: 1px solid var(--line-2); border-radius: var(--r-3); background: var(--plocha-2); }
+  .st__prepinac a { display: inline-flex; align-items: center; min-height: 42px; padding: 0 var(--m-4); border-radius: var(--r-3); font-size: var(--t-5); font-weight: 700; color: var(--navy); text-decoration: none; white-space: nowrap; }
+  .st__prepinac a[aria-current] { background: var(--navy); color: var(--cream); }
+
+  .st__cesko svg, .st__rada svg { display: block; flex: none; width: calc(var(--s) * var(--m)); height: auto; overflow: visible; }
+  .st :global(.obrys) { fill: none; stroke: var(--navy); stroke-opacity: 0.45; stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .st__cesko { display: flex; align-items: center; gap: var(--m-3); }
+  .st__cesko span, .st__popis span { display: block; font-size: var(--t-6); line-height: 1.35; color: var(--text-2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .st__cesko strong, .st__popis strong { display: block; font-size: var(--t-5); color: var(--navy); }
+
+  .st__globus { display: inline-flex; align-items: center; gap: var(--m-2); min-height: 48px; margin-left: auto; font-size: var(--t-5); font-weight: 700; color: var(--navy); }
+  .st__nav { display: flex; gap: var(--m-2); }
+  .st__nav button { display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 1px solid var(--line-2); border-radius: var(--r-3); background: var(--plocha-2); color: var(--navy); cursor: pointer; transition: background-color 0.2s ease, opacity 0.2s ease; }
+  .st__nav button:hover { background: var(--bezova); }
+  .st__nav button:disabled { opacity: 0.35; cursor: default; }
+
+  /* Podklad i řada sahají až k okrajům okna, další stát tak vykukuje */
+  .st__mapa { position: relative; margin-inline: calc(-1 * var(--presah)); }
+  .st__rada { position: relative; list-style: none; margin: 0; padding: var(--m-5) var(--presah); display: flex; align-items: flex-end; gap: var(--m-6); overflow-x: auto; scrollbar-width: none; cursor: grab; }
+  .st__rada::-webkit-scrollbar { display: none; }
+  .st__rada:global(.je-tah) { cursor: grabbing; user-select: none; }
+  .st__rada:global(.je-tah) button { pointer-events: none; }
+  .st__rada li { flex: none; }
+  .st__rada button { display: block; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+  .st__rada button svg { transition: transform 0.2s var(--ease-out); transform-origin: 50% 100%; }
+  @media (hover: hover) and (pointer: fine) { .st__rada button:hover svg { transform: scale(1.03); } }
+  .st__popis { display: flex; align-items: flex-start; gap: var(--m-2); margin-top: var(--m-3); }
+  .st__popis b { font-family: var(--f-titulky); font-weight: 900; font-size: var(--t-3); line-height: 1; font-variant-numeric: tabular-nums; }
+
+  .st__pozn { margin-top: calc(-1 * var(--m-2)) !important; font-size: var(--t-6); color: var(--text-2); }
+
+  @media (max-width: 900px) {
+    .st__lista { flex-wrap: wrap; }
+    .st__globus { margin-left: 0; order: 2; }
+    .st__nav { order: 3; margin-left: auto; }
+  }
+  /* Telefon: přepínač, řada, pod ní Česko a odkaz na glóbus */
+  @media (max-width: 640px) {
+    .st { --radek: clamp(170px, calc(100vh - 540px), 290px); gap: var(--m-4); }
+    .st__lista { display: grid; grid-template-columns: auto auto; justify-content: space-between; }
+    .st__prepinac { grid-column: 1 / -1; }
+    .st__prepinac a { flex: 1; justify-content: center; }
+    .st__nav { display: none; }
+    .st__rada { gap: var(--m-5); padding-block: var(--m-4); }
+  }
+</style>

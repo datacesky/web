@@ -11,6 +11,7 @@ import yaml from 'js-yaml';
 import { MISTRI, KLUBY } from '../src/data/hokej-mistri.ts';
 import { velkaMesta } from '../src/lib/mesta.ts';
 import { PLAKATY } from '../src/lib/plakaty-mest.ts';
+import { kresba } from '../src/lib/tvar-statu.ts';
 
 const CHROME = process.env.CHROME ?? ['/usr/bin/google-chrome', '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'].find(existsSync);
 const cs = (n, d = 0) => n.toLocaleString('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d });
@@ -30,6 +31,12 @@ const tituly = Object.entries(KLUBY).map(([id, k]) => ({ id, ...k, roky: MISTRI.
 GRAFY['hokejove-tituly'] = { n: ['Hokejové tituly'], p: ['Mistři od roku 1937'], z: ['90.hokej.cz, stav po sezoně 2025/26'], vlajky: tituly.filter((k) => k.roky.length > 2), soubor: 'hokejove-tituly' };
 
 GRAFY['nejvetsi-mesta'] = { n: ['Největší města v Česku'], p: ['Čím větší plakát, tím víc obyvatel'], z: ['ČSÚ, k 1. 1. 2026'], mesta: velkaMesta().slice(0, 6), soubor: 'nejvetsi-mesta' };
+
+// Největší státy: první čtyři podle obyvatel, první tři podle rozlohy a Česko ve stejném měřítku
+const svet = JSON.parse(readFileSync('src/data/svet.json', 'utf-8')), tvary = JSON.parse(readFileSync('src/data/staty-tvary.json', 'utf-8'));
+const stat = (vrstva) => (a3) => ({ a3, a2: svet.zeme[a3][1], n: svet.zeme[a3][0], v: svet.vrstvy[vrstva][a3][0], tvar: tvary[a3] });
+GRAFY['staty-obyvatele'] = { n: ['Největší státy světa'], p: ['Čím větší tvar, tím víc lidí v zemi žije'], z: ['Světová banka, 2025'], staty: ['IND', 'CHN', 'USA', 'IDN', 'CZE'].map(stat('pop')), soubor: 'staty-obyvatele' };
+GRAFY['staty-rozloha'] = { n: ['Největší státy podle rozlohy'], p: ['Tvary ve stejném měřítku'], z: ['OSN, Demografická ročenka 2025'], staty: ['RUS', 'CAN', 'USA', 'CZE'].map(stat('area')), soubor: 'staty-rozloha' };
 
 const pismo = (f) => `data:font/woff2;base64,${readFileSync(`node_modules/${f}`).toString('base64')}`;
 const FONTY = [
@@ -84,13 +91,28 @@ svg{display:block;width:100%;border-radius:8px}b{display:block;margin-top:8px;fo
 </style><section class="velky">${plakat(mesta[0], 9.2)}</section><h1>${nadpis}</h1><p>${podnadpis}</p><main>${mesta.slice(1).map((m) => plakat(m, 9.2)).join('')}</main><div class="logo">data<u>.cesky</u></div><footer>${zdroj}</footer>`;
 };
 
+// Státy: tvary s vlajkou jako na stránce (src/components/StatyRada.astro), plocha odpovídá hodnotě
+const strankaStaty = (nadpis, podnadpis, zdroj, staty) => {
+  const pom = staty.map((s) => Math.sqrt(s.v / staty[0].v) / 500), mez = 30;
+  const m = Math.min(370 / Math.max(...staty.map((s, i) => pom[i] * s.tvar[1])), (1112 - 60 - mez * (staty.length - 1)) / staty.reduce((a, s, i) => a + pom[i] * s.tvar[0], 0));
+  const t = (v) => (v >= 1e9 ? `${cs(v / 1e9, 2)} mld.` : v >= 1e6 ? `${cs(v / 1e6, v < 1e8 ? 1 : 0)} mil.${staty[0].a3 === 'RUS' ? ' km²' : ''}` : `${cs(v)} km²`);
+  const li = (s, i) => `<li><svg viewBox="0 0 ${s.tvar[0]} ${s.tvar[1]}" width="${pom[i] * m * s.tvar[0]}">${kresba(s.a3, s.a2, s.tvar, `t${i}`).replace(/\/vlajky\/(\w+)\.svg/g, (_, k) => `data:image/svg+xml;base64,${readFileSync(`public/vlajky/${k}.svg`).toString('base64')}`)}</svg><strong>${s.n}</strong><span>${t(s.v)}</span></li>`;
+  return `<!doctype html><meta charset="utf-8"><style>${FONTY}
+*{box-sizing:border-box;margin:0}body{position:relative;width:1200px;height:630px;padding:36px 44px;background:#F3EFE6;color:#1B2A4A;font-family:Archivo}
+h1{font:900 50px/1.1 Montserrat;letter-spacing:-.02em}body>p{margin-top:6px;font-size:27px;font-weight:600;color:#4A5670}
+ol{position:absolute;left:44px;right:0;bottom:66px;list-style:none;padding:0;display:flex;align-items:flex-end;gap:${mez}px}svg{display:block;overflow:visible;margin-bottom:12px}
+.obrys{fill:none;stroke:#1B2A4A;stroke-opacity:.5;vector-effect:non-scaling-stroke}strong,span{display:block;white-space:nowrap;line-height:1.25}strong{font-size:27px;font-weight:800}span{font-size:22px;font-weight:600;color:#4A5670}
+.logo{position:absolute;right:44px;top:40px;font:900 34px/1.2 Montserrat;letter-spacing:-.02em}.logo u{text-decoration:none;color:#F0882A}footer{position:absolute;left:44px;bottom:22px;font-size:20px;font-weight:600;color:#4A5670}
+</style><h1>${nadpis}</h1><p>${podnadpis}</p><ol>${staty.map(li).join('')}</ol><div class="logo">data<u>.cesky</u></div><footer>${zdroj}</footer>`;
+};
+
 // Rodina se píše krátce („Kellnerovi“), hvězdičky k poznámkám na obrázek nepatří
 const jmeno = (cele, kratce) => (/rodinou$|family$/.test(cele) ? kratce : cele).replace('*', '');
 const slozka = mkdtempSync(join(tmpdir(), 'og-'));
 const jen = process.argv[2];
 for (const [id, g] of Object.entries(GRAFY)) {
   if (jen && jen !== id) continue;
-  const data = g.vlajky || g.mesta ? {} : yaml.load(readFileSync(`src/content/grafy/${id}.md`, 'utf-8').split(/^---$/m)[1]);
+  const data = g.vlajky || g.mesta || g.staty ? {} : yaml.load(readFileSync(`src/content/grafy/${id}.md`, 'utf-8').split(/^---$/m)[1]);
   const polozky = id === 'supermarkety-v-cesku'
     ? JSON.parse(readFileSync('public/data/obchody.json', 'utf-8')).retezce.map((r) => ({ nazev: r.nazev, hodnota: r.pocet })).sort((a, b) => b.hodnota - a.hodnota)
     : data.polozky ?? [];
@@ -101,7 +123,7 @@ for (const [id, g] of Object.entries(GRAFY)) {
     if (g.cesko) { const c = vse.findIndex((_, i) => polozky[i].kategorie === 'Česko'); radky = [...vse.slice(0, 4), { ...vse[c], n: j ? `${vse[c].n} (24th)` : `${vse[c].n} (24.)`, o: true }]; }
     else if (radky[0]) radky[0].o = true;
     const html = join(slozka, 'og.html'), cil = `public/og/${g.soubor ?? `graf-${id}`}${j ? '-en' : ''}.png`;
-    writeFileSync(html, (g.vlajky ? strankaVlajky : g.mesta ? strankaMesta : stranka)(nadpis, g.p[j], `${j ? 'Source' : 'Zdroj'}: ${g.z[j]}`, g.vlajky ?? g.mesta ?? radky));
+    writeFileSync(html, (g.vlajky ? strankaVlajky : g.mesta ? strankaMesta : g.staty ? strankaStaty : stranka)(nadpis, g.p[j], `${j ? 'Source' : 'Zdroj'}: ${g.z[j]}`, g.vlajky ?? g.mesta ?? g.staty ?? radky));
     execFileSync(CHROME, ['--headless=new', '--no-sandbox', '--hide-scrollbars', '--force-device-scale-factor=1', '--virtual-time-budget=2000', '--window-size=1200,630', `--screenshot=${cil}`, `file://${html}`], { stdio: 'ignore' });
     console.log(cil);
   });

@@ -1,0 +1,164 @@
+---
+// Porovnání dvou libovolných států: oba tvary na podkladu atlasu ve stejném měřítku, menší jde přetáhnout na větší.
+// Plocha odpovídá rozloze nebo počtu obyvatel podle stránky. Tvary a čísla se načtou, až když se sekce blíží do okna.
+import AtlasPozadi from './AtlasPozadi.astro';
+import { staty, type Rezim } from '../lib/staty';
+
+interface Props { rezim: Rezim }
+const { rezim } = Astro.props;
+const vsechny = staty(rezim), [a, b] = ['CZE', 'DEU'].map((k) => vsechny.find((s) => s.a3 === k)!);
+const krat = (b.v / a.v).toLocaleString('cs-CZ', { maximumFractionDigits: 1 });
+const cislo = (n: number) => n.toLocaleString('cs-CZ');
+---
+
+<section class="sp" data-sp={rezim} id="porovnani" aria-label="Porovnání dvou států">
+  <h2 data-sp-nadpis aria-live="polite">Německo {rezim === 'pop' ? 'má' : 'je'} <span>{krat}krát</span> {rezim === 'pop' ? 'víc obyvatel' : 'větší'} než Česko</h2>
+  <div class="sp__vyber">
+    {[a, b].map((s, i) => (
+      <div class="sp__stat" data-sp-stat={s.a3}>
+        <div class="sp__pole">
+          <label class="sr-only" for={`sp-${i}`}>{i ? 'Druhý' : 'První'} stát</label>
+          <input id={`sp-${i}`} type="text" autocomplete="off" spellcheck="false" value={s.n} />
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></svg>
+          <ul class="naseptavac" hidden></ul>
+        </div>
+        <p><span>{s.poradi}. místo,</span> <span>{cislo(s.v)} {rezim === 'pop' ? 'lidí' : 'km²'}</span> <a href={`/svet/#v=${rezim}&z=${s.a3}`}>Na glóbusu</a></p>
+      </div>
+    ))}
+  </div>
+  <div class="sp__mapa" data-sp-mapa>
+    <AtlasPozadi />
+    <svg class="sp__tvar" data-sp-tvar aria-hidden="true"></svg>
+    <svg class="sp__tvar" data-sp-tvar aria-hidden="true"></svg>
+  </div>
+  <p class="sp__pozn">{rezim === 'pop' ? 'Čím větší tvar, tím víc obyvatel.' : 'Oba státy jsou ve stejném měřítku.'} <span data-sp-pozn>Menší můžeš přetáhnout na větší.</span></p>
+</section>
+
+<script>
+  import { naseptavac, type Polozka } from '../lib/naseptavac';
+  import { kresba, type Tvar } from '../lib/tvar-statu';
+  type Radek = [string, string, string, number, number]; // kód, vlajka, název, obyvatel, km²
+
+  const koren = document.querySelector<HTMLElement>('[data-sp]');
+  if (koren) {
+    const obyv = koren.dataset.sp === 'pop', klid = matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const mapa = koren.querySelector<HTMLElement>('[data-sp-mapa]')!, nadpis = koren.querySelector<HTMLElement>('[data-sp-nadpis]')!, pozn = koren.querySelector<HTMLElement>('[data-sp-pozn]')!;
+    const bunky = [...koren.querySelectorAll<HTMLElement>('[data-sp-stat]')], obrazky = [...koren.querySelectorAll<SVGSVGElement>('[data-sp-tvar]')];
+    const MNOZNE = new Set(['USA', 'PHL', 'ARE', 'MDV', 'BHS', 'SYC', 'COM', 'MHL', 'SLB', 'CPV']); // „USA jsou“, „Filipíny mají“
+    const vybrane = bunky.map((b) => b.dataset.spStat!);
+    let staty: Radek[] = [], tvary: Record<string, Tvar> = {};
+    const v = (s: Radek) => (obyv ? s[3] : s[4]);
+    const najdi = (k: string) => staty.find((s) => s[0] === k)!;
+    const cislo = (n: number, d: number) => n.toLocaleString('cs-CZ', { maximumFractionDigits: d });
+
+    function nakresli() {
+      const [a, b] = vybrane.map(najdi), mensi = v(a) <= v(b) ? 0 : 1;
+      const W = mapa.clientWidth, H = mapa.clientHeight, okraj = W < 640 ? 20 : 32, mez = W < 640 ? 24 : 72;
+      const r = [a, b].map((s) => { const k = Math.sqrt(v(s)) / 500, t = tvary[s[0]]; return { w: t[0] * k, h: t[1] * k }; });
+      // Vedle sebe, na úzké obrazovce případně pod sebe: co vyjde větší
+      const vedle = Math.min((W - 2 * okraj - mez) / (r[0].w + r[1].w), (H - 2 * okraj) / Math.max(r[0].h, r[1].h));
+      const pod = Math.min((W - 2 * okraj) / Math.max(r[0].w, r[1].w), (H - 2 * okraj - mez) / (r[0].h + r[1].h));
+      const m = Math.max(vedle, pod), jeVedle = vedle >= pod;
+      const sirka = (r[0].w + r[1].w) * m + mez, vyska = (r[0].h + r[1].h) * m + mez;
+      obrazky.forEach((o, i) => {
+        const s = [a, b][i], t = tvary[s[0]], w = r[i].w * m, h = r[i].h * m;
+        if (o.dataset.kod !== s[0]) { o.dataset.kod = s[0]; o.setAttribute('viewBox', `0 0 ${t[0]} ${t[1]}`); o.innerHTML = kresba(s[0], s[1], t, `sp-tvar-${i}`); }
+        o.style.width = `${w}px`; o.style.height = `${h}px`;
+        o.style.left = `${jeVedle ? (W - sirka) / 2 + (i ? r[0].w * m + mez : 0) : (W - w) / 2}px`;
+        o.style.top = `${jeVedle ? (H - h) / 2 : (H - vyska) / 2 + (i ? r[0].h * m + mez : 0)}px`;
+        o.style.translate = '';
+        o.classList.toggle('je-mensi', i === mensi);
+        if (i === mensi) pozn.textContent = w < 3 ? `${s[2]} je tu menší než tečka.` : 'Menší můžeš přetáhnout na větší.';
+      });
+    }
+    function vypis() {
+      const [a, b] = vybrane.map(najdi), [vetsi, mensi] = v(a) >= v(b) ? [a, b] : [b, a], p = v(vetsi) / v(mensi), mn = MNOZNE.has(vetsi[0]);
+      if (p < 1.05) nadpis.textContent = a === b ? 'Vyber dva různé státy' : obyv ? `${vetsi[2]} a ${mensi[2]} mají skoro stejně obyvatel` : `${vetsi[2]} a ${mensi[2]} jsou skoro stejně velké`;
+      else nadpis.replaceChildren(`${vetsi[2]} ${obyv ? (mn ? 'mají' : 'má') : mn ? 'jsou' : 'je'} `, Object.assign(document.createElement('span'), { textContent: `${cislo(p, p < 10 ? 1 : 0)}krát` }), ` ${obyv ? 'víc obyvatel' : 'větší'} než ${mensi[2]}`);
+      bunky.forEach((bunka, i) => {
+        const s = [a, b][i], x = v(s);
+        bunka.querySelector('input')!.value = s[2];
+        const [misto, hodnota] = bunka.querySelectorAll('p span');
+        misto.textContent = `${staty.indexOf(s) + 1}. místo,`;
+        hodnota.textContent = `${cislo(x, x < 1 ? 2 : 0)} ${obyv ? 'lidí' : 'km²'}`;
+        // Glóbus má Kosovo pod jiným kódem a Vatikán na něm není
+        bunka.querySelector('a')!.href = `/svet/#v=${koren!.dataset.sp}${s[0] === 'VAT' ? '' : `&z=${s[0] === 'UNK' ? 'XKX' : s[0]}`}`;
+      });
+      nakresli();
+    }
+
+    let nacteno: Promise<void> | null = null;
+    const nacti = () => nacteno ??= (async () => {
+      [staty, tvary] = await Promise.all(['/data/staty.json', '/data/staty-tvary.json'].map(async (u) => (await fetch(u)).json())) as [Radek[], Record<string, Tvar>];
+      staty.sort((x, y) => v(y) - v(x));
+      nakresli();
+      new ResizeObserver(nakresli).observe(mapa);
+      const polozky = staty.map((s): Polozka => ({ kod: s[0], nazev: s[2] }));
+      bunky.forEach((bunka, i) => {
+        const pole = bunka.querySelector('input')!;
+        naseptavac(pole, bunka.querySelector('ul')!, polozky, (p) => {
+          vybrane[i] = p.kod; vypis();
+          // Na telefonu schovat klávesnici, jinak označit název, ať ho další psaní přepíše
+          if (matchMedia('(pointer: coarse)').matches) pole.blur(); else pole.select();
+        }, { max: 6 });
+        // Klik nebo skok do pole označí celý název, ať ho psaní rovnou přepíše
+        pole.addEventListener('focus', () => pole.select());
+        pole.addEventListener('mousedown', (e) => { if (pole.value === najdi(vybrane[i])[2] && !matchMedia('(pointer: coarse)').matches) { e.preventDefault(); pole.focus(); pole.select(); } });
+        pole.addEventListener('blur', () => setTimeout(() => { pole.value = najdi(vybrane[i])[2]; }, 200));
+      });
+    })();
+    new IntersectionObserver((z, o) => { if (z.some((x) => x.isIntersecting)) { o.disconnect(); nacti(); } }, { rootMargin: '600px' }).observe(koren);
+
+    // Klik na stát v řadě nahoře: porovnat s Českem
+    document.addEventListener('porovnej-stat', async (e) => {
+      await nacti();
+      vybrane[0] = 'CZE'; vybrane[1] = (e as CustomEvent<string>).detail;
+      vypis();
+      koren.scrollIntoView({ behavior: klid ? 'auto' : 'smooth', block: 'start' });
+    });
+
+    // Menší stát jde chytit a přetáhnout
+    let tah: { x: number; y: number; dx: number; dy: number } | null = null;
+    for (const o of obrazky) {
+      o.addEventListener('pointerdown', (e) => {
+        if (!o.classList.contains('je-mensi')) return;
+        const [dx, dy] = (o.style.translate || '0 0').split(' ').map((q) => parseFloat(q) || 0);
+        tah = { x: e.clientX, y: e.clientY, dx, dy };
+        o.setPointerCapture(e.pointerId); o.classList.add('je-tah');
+      });
+      o.addEventListener('pointermove', (e) => { if (tah && o.hasPointerCapture(e.pointerId)) o.style.translate = `${tah.dx + e.clientX - tah.x}px ${tah.dy + e.clientY - tah.y}px`; });
+      for (const u of ['pointerup', 'pointercancel']) o.addEventListener(u, () => { tah = null; o.classList.remove('je-tah'); });
+    }
+  }
+</script>
+
+<style>
+  .sp { --presah: max(1.25rem, calc((100vw - var(--obal)) / 2)); margin-top: var(--m-7); scroll-margin-top: 76px; }
+  .sp h2 { font-size: var(--t-2); line-height: 1.15; text-wrap: balance; }
+  .sp h2 :global(span) { color: var(--orange-text); }
+  .sp p { margin: 0; }
+  .sp__vyber { display: grid; grid-template-columns: repeat(2, minmax(0, 340px)); gap: var(--m-4) var(--m-6); margin-block: var(--m-4) var(--m-5); }
+  .sp__pole { position: relative; }
+  .sp__pole input { width: 100%; height: 48px; padding: 0 var(--m-4); border: 1px solid var(--line-2); border-radius: var(--r-3); background: var(--plocha-2); color: var(--navy); font: inherit; font-size: var(--t-5); font-weight: 700; }
+  .sp__pole svg { position: absolute; right: var(--m-4); top: 15px; color: var(--muted); pointer-events: none; }
+  .sp__stat p { display: flex; flex-wrap: wrap; gap: 0 0.3em; margin-top: var(--m-2); padding-inline: var(--m-4); font-size: var(--t-6); line-height: 1.5; color: var(--text-2); font-variant-numeric: tabular-nums; }
+  .sp__stat p span { white-space: nowrap; }
+  .sp__stat a { margin-left: auto; font-weight: 700; color: var(--navy); }
+
+  .sp__mapa { position: relative; height: clamp(300px, calc(100vh - 330px), 520px); margin-inline: calc(-1 * var(--presah)); overflow: hidden; }
+  /* Okraj kolem tvaru, ať jde chytit i malý stát */
+  .sp__tvar { position: absolute; box-sizing: content-box; padding: 14px; margin: -14px; overflow: visible; transition: width 0.3s var(--ease-out), height 0.3s var(--ease-out), left 0.3s var(--ease-out), top 0.3s var(--ease-out); }
+  .sp__tvar:not([data-kod]) { visibility: hidden; }
+  .sp__tvar :global(.obrys) { fill: none; stroke: var(--navy); stroke-opacity: 0.55; stroke-width: 1px; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
+  .sp__tvar.je-mensi { z-index: 1; cursor: grab; touch-action: none; }
+  .sp__tvar.je-mensi :global(.obrys) { stroke-opacity: 1; stroke-width: 1.5px; }
+  .sp__tvar.je-tah { cursor: grabbing; }
+  .sp__pozn { margin-top: var(--m-3) !important; font-size: var(--t-6); color: var(--text-2); }
+  @media (max-width: 640px) {
+    .sp__vyber { gap: var(--m-3); }
+    .sp__stat p { padding-inline: var(--m-2); }
+    .sp__stat a { flex-basis: 100%; margin: 0; }
+    .sp__mapa { height: clamp(300px, calc(100vh - 400px), 460px); }
+  }
+  @media (prefers-reduced-motion: reduce) { .sp__tvar { transition: none; } }
+</style>

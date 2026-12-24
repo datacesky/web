@@ -92,6 +92,8 @@ export async function GET() {
   // Žebříčky s vlastní stránkou (jen česky)
   if (!en) radky.push(
     ['zebricek', 'Největší města v Česku', 'Pořadí podle počtu obyvatel a hledání pro každou obec', '/zebricky/nejvetsi-mesta/', 'graf', 'obyvatelstvo velikost obce nejmenší město kolik obyvatel'],
+    ['zebricek', 'Největší státy podle počtu obyvatel', 'Pořadí 197 zemí světa, kde je Česko', '/zebricky/staty-podle-poctu-obyvatel/', 'graf', 'nejlidnatější země svět populace indie čína evropa'],
+    ['zebricek', 'Největší státy podle rozlohy', 'Pořadí 197 zemí světa v km²', '/zebricky/staty-podle-rozlohy/', 'graf', 'největší země svět velikost rusko kanada evropa nejmenší stát'],
     ['zebricek', 'Hokejové tituly', 'Mistři extraligy od roku 1937', '/zebricky/hokejove-tituly/', 'graf', 'hokej extraliga mistr kometa sparta pardubice liga'],
   );
 
