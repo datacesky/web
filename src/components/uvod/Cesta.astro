@@ -1,107 +1,44 @@
 ---
-// Úvod úvodní stránky jako příběh: vedle textu je přilepený glóbus, který se při scrollování otáčí
-// a přibližuje ze světa (Česko vs. svět) přes žebříčky a Evropu (novinky z dat) až do Česka,
-// kde se promění v mapu všech supermarketů. Glóbus jde roztočit prstem nebo myší a reaguje na to,
-// na co najedeš (vlajky, žebříčky, ukazatele EU). Kreslí ho src/lib/globus.ts, řídí src/lib/cesta.ts.
+// Úvodní stránka nahoře. Na počítači je vlevo text a vpravo přilepený glóbus, který se při scrollování otočí a přiblíží:
+// úvod → tento měsíc → Česko ve světě (glóbus se přebarví podle žebříčku).
+// Na telefonu a tabletu se nic nepřilepuje: glóbus je jen nahoře pod nadpisem a kapitoly jsou obyčejné krátké sekce.
+// Glóbus kreslí src/lib/globus.ts, řídí ho src/lib/cesta.ts.
+// Supermarkety na úvod nepatří (Adam, 24. 12. 2026), mají vlastní položku v menu a ve spodní liště.
 // Bez JavaScriptu zůstane statický glóbus (HeroGlobus) a všechny texty a odkazy.
+// Drž se tří bloků v úvodu (glóbus, zajímavost, hry s hlasováním) a jednoho odkazu na konci sekce.
 import HeroGlobus from './HeroGlobus.astro';
-import HlasovaniPozvanka from '../HlasovaniPozvanka.astro';
-import SouhrnPruhy from '../SouhrnPruhy.astro';
-import { geo } from '../../lib/kraje';
-import podklad from '../../data/cesko-mapa.json';
-import { epizody, posledniDil, odkazDilu } from '../../data/epizody';
-import { noveNaWebu } from '../../data/nove-na-webu';
+import Zajimavosti from './Zajimavosti.astro';
+import { epizody } from '../../data/epizody';
+import { hlasovaniZapnute } from '../../data/hlasovani';
 import { shrnutiZebricku } from '../../lib/zebricky';
-import { ZEME, vlajka, vrstvaPodleId, pocet, poradiZeme, zebricek, jmeno } from '../../lib/svet';
-import { vydaniNovinek, posledniSouhrn, nazevVydani } from '../../lib/novinky';
+import { ZEME, vrstvaPodleId, pocet, poradiZeme, ze } from '../../lib/svet';
+import { mesiceNovinek } from '../../lib/novinky';
 import { nezalomit } from '../../lib/format';
 import { NAZEV as LETEM, CESTA as CESTA_LETENEK } from '../../lib/letenky-stav';
-import { logo } from '../../lib/loga';
-import { cislo } from '../../lib/format';
-import { nactiObchody, BARVY_RETEZCU, BARVY_RETEZCU_TMAVE } from '../../lib/obchody';
 import { t, jeEn, odkaz, radova } from '../../lib/jazyk';
-import Zajimavosti from './Zajimavosti.astro';
 
-// Anglická verze: bez kapitol z Novinek (souhrn měsíce a Evropa), ty jsou jen česky
+// Anglická verze je bez souhrnu měsíce, Novinky jsou jen česky
 const en = jeEn();
 
-const SUPERMARKETY = '/grafy/supermarkety-v-cesku/';
+// --- tento měsíc: titulek vydání a první čtyři oblasti souhrnu, stejnými slovy jako na stránce Novinky
+const mesic = en ? undefined : (await mesiceNovinek()).find((m) => m.souhrn);
+const cisla = mesic?.radky.filter((r) => r.oblast).slice(0, 4) ?? [];
+const jednou = (x: string[]) => [...new Set(x)].join(', ');
 
-// --- úvod: vyhledání země pro srovnání
+// --- Česko ve světě: řádky od nejlepšího umístění, nadpis říká to první
+const IKONY: Record<string, string> = { stesti: 'stesti', hdp: 'hdp', doziti: 'doziti', tisk: 'svoboda-tisku', korupce: 'korupce', bm: 'big-mac' };
+const zebricky = Object.keys(IKONY).map((id) => {
+  const r = poradiZeme(id, 'CZE')!, n = pocet(id);
+  return { id, nazev: vrstvaPodleId(id)!.nazev, r, n, x: ((r - 1) / (n - 1)) * 100, ...shrnutiZebricku(id) };
+}).sort((a, b) => a.x - b.x);
+// zdroje všech šesti žebříčků a roky, za které jsou („… 2024 až 2026“)
+const vrstvyZebricku = zebricky.map((z) => vrstvaPodleId(z.id)!);
+const roky = vrstvyZebricku.map((v) => Number(v.obdobi.match(/\d{4}(?!.*\d{4})/)![0]));
+const zdrojZebricku = `${jednou(vrstvyZebricku.map((v) => v.zdroj.split(/,| \(/)[0].replace(/ \d{4}$/, '').replace('Reporters Without Borders', t('Reportéři bez hranic', 'Reporters Without Borders'))))}, ${Math.min(...roky)}\u00a0${t('až', 'to')}\u00a0${Math.max(...roky)}`;
 const zemeHledani = JSON.stringify(Object.entries(ZEME).filter(([a3]) => a3 !== 'EUZ' && a3 !== 'CZE').map(([a3, [n, a2]]) => [a3, n, a2]));
 
-// --- 1. Svět: díly série od nejnovějšího
-const dily = [...epizody].reverse();
-
-// „z 27 zemí“, „ze 147 zemí“
-const zZe = (n: number) => { if (en) return 'of'; const s = String(n); if (n >= 100) return '1467'.includes(s[0]) ? 'ze' : 'z'; if (n >= 10 && n <= 19) return [14, 16, 17].includes(n) ? 'ze' : 'z'; return '467'.includes(s[0]) ? 'ze' : 'z'; };
-
-// --- 2. Žebříčky: pořadí Česka, glóbus se přebarví podle vybraného
-const ZEBRICKY = ['stesti', 'hdp', 'doziti', 'tisk', 'korupce', 'bm'];
-const zebricky = ZEBRICKY.map((id) => {
-  const v = vrstvaPodleId(id)!;
-  const z = zebricek(id);
-  return { id, nazev: v.nazev, slovo: v.poradiSlovo, ikona: v.ikona, r: poradiZeme(id, 'CZE')!, n: pocet(id), prvni: jmeno(z.find((x) => x.r === 1)!.a3), zdroj: v.zdroj, ...shrnutiZebricku(id) };
-});
-
-// --- 3. Evropa: ukazatele z novinek, které mají srovnání zemí EU (nejnovější výskyt každého)
-const KRATKE: Record<string, string> = { nezamestnanost: 'Nezaměstnanost', 'inflace-eu': 'Inflace', 'bydleni-eu': 'Ceny bydlení', 'elektrina-eu': 'Elektřina', 'dluh-eu': 'Dluh státu' };
-const A2_NA_A3 = new Map(Object.entries(ZEME).map(([a3, [, a2]]) => [a2?.toUpperCase(), a3]));
-A2_NA_A3.set('EL', 'GRC');
-const videno = new Set<string>();
-const eu = en ? [] : (await vydaniNovinek()).flatMap((v) => v.data.polozky).filter((p) => {
-  if (!KRATKE[p.id] || p.graf?.typ !== 'zeme' || !p.graf.zeme?.length || videno.has(p.id)) return false;
-  videno.add(p.id);
-  return true;
-}).sort((a, b) => Object.keys(KRATKE).indexOf(a.id) - Object.keys(KRATKE).indexOf(b.id)).map((p) => {
-  const g = p.graf!;
-  const zeme = g.zeme!;
-  const i = zeme.findIndex(([k]) => k === 'CZ');
-  const n = zeme.length;
-  const nizsi = i + 1, vyssi = n - i;
-  const cz = zeme[i]?.[2];
-  const prumer = g.reference?.hodnota;
-  const nej = zeme[n - 1];
-  const jed = g.jednotka === '%' ? ' %' : ` ${g.jednotka}`;
-  const f = (x: number) => cislo(x, g.desetinna).replace('-', '−');
-  const poradi = nizsi <= vyssi ? `${nizsi}. nejnižší` : `${vyssi}. nejvyšší`;
-  return {
-    id: p.id, stitek: KRATKE[p.id], nadpis: p.nadpis, desetinna: g.desetinna, jednotka: g.jednotka,
-    hodnoty: Object.fromEntries(zeme.map(([k, , val]) => [A2_NA_A3.get(k) ?? k, val])),
-    veta: cz === undefined ? p.text : `Česko ${f(cz)}${jed}${prumer !== undefined ? `, průměr EU ${f(prumer)}${jed}` : ''}. ${nizsi === 1 ? 'Nejnižší' : vyssi === 1 ? 'Nejvyšší' : poradi.charAt(0).toUpperCase() + poradi.slice(1)} ${zZe(n)} ${n} zemí EU.`,
-    srovnani: cz === undefined ? null : {
-      popis: g.popis.replace(/, od nejni.*$/u, ''), jednotka: g.jednotka, desetinna: g.desetinna,
-      pruhy: [['Česko', cz, 'cz'], ...(prumer !== undefined ? [['Průměr EU', prumer, 'eu']] : []), ...(nej && nej[0] !== 'CZ' ? [[nej[1], nej[2], 'jine']] : [])] as [string, number, 'cz' | 'eu' | 'jine'][],
-    },
-  };
-});
-const souhrn = en ? null : await posledniSouhrn();
-
-// --- 4. Česko: všechny supermarkety jako tečky na mapě krajů (stejně jako na mapě supermarketů)
-const obchody = nactiObchody();
-const celkem = obchody.body.length;
-const retezce = obchody.retezce.map((r, i) => ({ ...r, i, logo: logo(r.nazev) })).sort((a, b) => b.pocet - a.pocet);
-const vycet = `${retezce.slice(0, -1).map((r) => r.nazev).join(', ')} ${t('a', 'and')} ${retezce.at(-1)!.nazev}`;
-const P = podklad.projekce;
-const px = (lon: number) => P.tx + P.k * (lon * Math.PI) / 180;
-const py = (lat: number) => P.ty - P.k * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-const tecky = [...retezce].sort((a, b) => b.pocet - a.pocet).map((r) => ({
-  ...r, d: obchody.body.filter((b) => b[2] === r.i).map((b) => `M${px(b[0]).toFixed(1)} ${py(b[1]).toFixed(1)}h0`).join(''),
-}));
-const barvyRetezce = (id: string) => `--barva: ${BARVY_RETEZCU[id]}; --barva-tmava: ${BARVY_RETEZCU_TMAVE[id]};`;
-
-const KAPITOLY = [
-  ...(souhrn ? [{ id: 'mesic', nazev: 'Tento měsíc' }] : []),
-  { id: 'svet', nazev: t('Svět', 'World') },
-  { id: 'zebricky', nazev: t('Žebříčky', 'Rankings') },
-  { id: 'cesko', nazev: t('Česko', 'Czechia') },
-];
-const data = JSON.stringify({ epizody: epizody.map((e) => e.a3), eu: eu.map(({ id, hodnoty, desetinna, jednotka, stitek }) => ({ id, hodnoty, desetinna, jednotka, stitek })), supermarkety: SUPERMARKETY, projekce: P });
-const nove = (k: string) => noveNaWebu.filter((x) => x.kapitola === k);
-// číslo kapitoly v nadhlaví (souhrn měsíce je první, když existuje)
-const cislo_ = (id: string) => String(KAPITOLY.findIndex((k) => k.id === id) + 1).padStart(2, '0');
-// Na úvodu jen krátký perex (čísla jsou hned pod ním v osmi oblastech), celý souhrn je nahoře na stránce Novinky
-const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
+const data = JSON.stringify({ epizody: epizody.map((e) => e.a3) });
+const LUPA = 'M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6';
 ---
 
 <section class="cesta" data-cesta data-json={data} aria-label={t('Úvod', 'Introduction')}>
@@ -109,176 +46,90 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
     <div class="scena__plocha" data-plocha>
       <div class="scena__staticky" aria-hidden="true"><HeroGlobus /></div>
       <canvas class="scena__platno" data-platno aria-hidden="true"></canvas>
-      <div class="scena__mapa" data-cz-mapa aria-hidden="true">
-        <svg viewBox="0 0 1000 578" width="1000" height="578" data-cz-svg>
-          <g class="scena__obrys">{geo.kraje.map((k) => <path d={k.d} />)}</g>
-          <g class="scena__kraje">{geo.kraje.map((k) => <path d={k.d} />)}</g>
-          <g class="scena__tecky">{tecky.map((r, i) => <path class="scena__retezec" data-r={r.id} d={r.d} style={`${barvyRetezce(r.id)} --i: ${i};`} />)}</g>
-        </svg>
-      </div>
       <div class="scena__tip" data-tip hidden></div>
-      <div class="scena__srovnani" data-srovnani role="dialog" aria-label={t('Srovnání s Českem', 'Comparison with Czechia')} hidden></div>
     </div>
-    <div class="scena__pata">
-      <div class="scena__legenda" data-legenda aria-live="polite">
-        <span><i style="background: var(--orange);"></i>{t('Česko', 'Czechia')}</span>
-        <span><i style="background: var(--navy);"></i>{t(`${epizody.length} zemí ze série Česko vs. svět`, `${epizody.length} countries from Czechia vs. the World`)}</span>
-      </div>
-      <nav class="scena__kapitoly" aria-label={t('Kapitoly úvodu', 'Chapters')} data-kapitoly>
-        {KAPITOLY.map((k, i) => (
-          <a href={`#k-${k.id}`} data-kapitola={k.id}><span>{i + 1}</span>{k.nazev}</a>
-        ))}
-      </nav>
-    </div>
+    <p class="scena__legenda" data-legenda aria-live="polite">{t('Vyber zemi a porovnej ji s Českem.', 'Pick a country to compare it with Czechia.')}</p>
+    <div class="scena__srovnani" data-srovnani role="dialog" aria-label={t('Srovnání s Českem', 'Comparison with Czechia')} hidden></div>
   </div>
 
   <div class="cesta__text">
     <div class="cesta__uvod" data-krok="uvod">
-      <h1 class="uvod__titul">{t('Česko v\u00a0mapách, grafech a\u00a0číslech', 'Czechia in maps, charts and\u00a0numbers')}</h1>
-      <p class="perex uvod__perex">{t('Ověřená data z ČSÚ, Eurostatu a dalších primárních zdrojů.', 'Verified data from the Czech Statistical Office, Eurostat and other primary sources.')}</p>
-      <Zajimavosti />
-      <div class="uvod__hledani" data-uvod-hledani data-zeme={zemeHledani} data-svet={odkaz('/svet/')}>
-        <label class="uvod__hledani-titul" for="uvod-hledani">{t('Porovnej Česko s jakoukoli zemí', 'Compare Czechia with any country')}</label>
-        <div class="hledani">
-          <div class="hledani__pole">
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6" /></svg>
-            <input id="uvod-hledani" type="search" enterkeyhint="search" placeholder={t('Napiš zemi, třeba Japonsko', 'Type a country, e.g. Japan')} />
-          </div>
-          <ul class="naseptavac" hidden></ul>
-        </div>
+      <div class="uvod__hlava">
+        <h1 class="uvod__titul">{t('Česko v\u00a0mapách, grafech a\u00a0číslech', 'Czechia in maps, charts and\u00a0numbers')}</h1>
+        <p class="perex uvod__perex">{t('Ověřená data z ČSÚ, Eurostatu a dalších zdrojů.', 'Verified data from official statistics.')}</p>
       </div>
-      <div class="uvod__hlasovani"><HlasovaniPozvanka mala /></div>
+      <Zajimavosti />
       <div class="dnes" data-dnes>
-        <span class="dnes__titul">{t('Dnešní hry', "Today's games")}</span>
+        <div class="dnes__hlava">
+          <h2 class="dnes__titul">{t('Dnešní hry', "Today's games")}</h2>
+          <a href={odkaz('/hry/')}><img src="/maskot/portret-1.webp" alt="" width="28" height="28" data-dnes-maskot />{t('Všechny hry', 'All games')}</a>
+        </div>
         <div class="dnes__rada">
           <a href={CESTA_LETENEK} style="--hc:#86BBD8" data-dnes-hra="letenky"><i><img src="/hry/ikony/letenky.webp" alt="" width="64" height="64" loading="lazy" /></i><span><b>{LETEM}</b><small data-dnes-stav></small></span></a>
           <a href="/hry/spojky/" style="--hc:#E0664F" data-dnes-hra="spojky"><i><img src="/hry/ikony/spojky.webp" alt="" width="64" height="64" loading="lazy" /></i><span><b>Spojky</b><small data-dnes-stav></small></span></a>
           <a href="/hry/petiboj/" style="--hc:#1B2A4A" data-dnes-hra="petiboj"><i><img src="/hry/ikony/top5.webp" alt="" width="64" height="64" loading="lazy" /></i><span><b>Pětiboj</b><small data-dnes-stav></small></span></a>
           <a href={odkaz('/hry/vlajky-sveta/#vyzva')} style="--hc:#1E8F84" data-dnes-hra="vyzva"><i><img src="/hry/ikony/vlajky.webp" alt="" width="64" height="64" loading="lazy" /></i><span><b>{t('Výzva', 'Challenge')}</b><small data-dnes-stav></small></span></a>
-          <a href={odkaz('/hry/')} class="dnes__vse" aria-label={t('Všechny hry a tvůj profil', 'All games and your profile')} title={t('Všechny hry', 'All games')}><img src="/maskot/portret-1.webp" alt="" width="34" height="34" data-dnes-maskot /></a>
         </div>
+        {hlasovaniZapnute && (
+          <a class="dnes__hlas" href={odkaz('/hlasovani/')}>
+            <span>{t('Vyber zemi pro Česko vs. svět', 'Pick the next country')}</span>
+            <b>{t('Hlasovat', 'Vote')}</b>
+          </a>
+        )}
       </div>
-      <a class="cesta__dolu" href={`#k-${KAPITOLY[0].id}`}>
-        <span class="cesta__dolu-ikona" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14 M6 13l6 6 6-6" /></svg></span>
-        {en ? <span><strong>Scroll through it all</strong> from the world down to the nearest supermarket</span> : <span><strong>Projeď to celé</strong> od světa až k nejbližšímu supermarketu</span>}
-      </a>
     </div>
 
-    {souhrn && (
-      <article class="krok krok--mesic" id="k-mesic" data-krok="mesic">
-        <span class="krok__nadhlavi"><b>{cislo_('mesic')}</b>Tento měsíc v datech</span>
-        <h2 class="mesic__titulek">{nezalomit(souhrn.souhrn.titulek)}</h2>
-        <p class="mesic__vydani">Souhrn měsíce · {nazevVydani(souhrn.vydani)} · z nejnovějších čísel ČSÚ, Eurostatu a Světové banky</p>
-        <p class="mesic__text">{perex}</p>
-        <ul class="mesic__body" role="list">
-          {souhrn.souhrn.body.slice(0, 4).map((b) => (
+    {mesic?.souhrn && (
+      <article class="krok" id="k-mesic" data-krok="mesic">
+        <h2>{nezalomit(mesic.souhrn.titulek)}</h2>
+        <ul class="mesic" role="list">
+          {cisla.map((r) => (
             <li>
-              <a class:list={['md', `md--${b.ton}`]} href={`/novinky/#s-${b.id}`}>
-                <span class="md__hlava">
-                  <span class="md__tema">{b.tema}</span>
-                  <span class:list={['stav', `stav--${b.ton}`]}>{b.stav}</span>
-                </span>
-                <span class="md__cislo">{b.cislo}<small>{b.popisCisla}</small></span>
-                <span class="md__veta">{nezalomit(b.veta)}</span>
+              <a href={`/novinky/#s-${r.oblast}`}>
+                <img src={`/ikony/${r.ikona}-96.webp`} alt="" width="44" height="44" loading="lazy" decoding="async" />
+                <span><b>{nezalomit(r.veta)}</b><small>{r.cislo} {r.slovy}</small></span>
               </a>
             </li>
           ))}
         </ul>
-        <div class="krok__akce">
-          <a class="krok__odkaz krok__odkaz--hlavni" href="/novinky/#souhrn">Celý souhrn s grafy</a>
-          <a class="krok__odkaz" href="/novinky/">Všechny novinky</a>
-        </div>
+        <p class="krok__zdroj">Zdroj: {jednou(cisla.flatMap((r) => r.zdroj.split(', ')))}, {mesic.rok}</p>
+        <a class="krok__odkaz" href="/novinky/">{`Novinky z dat za ${mesic.nazev.toLowerCase()} ${mesic.rok}`}</a>
       </article>
     )}
 
-    <!-- Svět -->
     <article class="krok" id="k-svet" data-krok="svet">
-      <span class="krok__nadhlavi"><b>{cislo_('svet')}</b>{t('Svět', 'World')}</span>
-      <h2>{t(`${epizody.length} zemí, které jsme postavili vedle Česka`, `${epizody.length} countries we have set beside Czechia`)}</h2>
-      {en
-        ? <p class="krok__perex">In our Czechia vs. the World series, each episode compares Czechia with one country. <span class="jen-mys">Hover over a flag</span><span class="jen-dotyk">Tap a flag</span> and the globe will show it.</p>
-        : <p class="krok__perex">Každý díl série Česko vs. svět srovná Česko s jednou zemí.</p>}
-      <ul class="vlajky" role="list" data-vlajky>
-        {dily.map((e) => (
-          <li><a href={odkaz(`/svet/#z=${e.a3}`)} data-zeme={e.a3} title={e.popis}><img src={vlajka(e.a3)} alt="" width="28" height="20" loading="lazy" /><span>{e.nazev}</span><small>{e.dil}</small></a></li>
+      <h2>{zebricky[0].veta[0]}<span class="oranzove">{zebricky[0].veta[1]}</span>{zebricky[0].veta[2]}</h2>
+      <ul class="zeb" role="list" data-zebricky>
+        {zebricky.map((z) => (
+          <li>
+            <a href={z.href} data-zebricek={z.id}>
+              <img src={`/ikony/${IKONY[z.id]}-96.webp`} alt="" width="36" height="36" loading="lazy" decoding="async" />
+              <span class="zeb__nazev">{z.nazev}</span>
+              <span class="zeb__misto"><strong>{t(`${z.r}.`, radova(z.r))}</strong> {en ? 'of' : ze(z.n)} {z.n}</span>
+              <span class="zeb__osa" style={`--x: ${z.x.toFixed(1)}%;`} aria-hidden="true"></span>
+            </a>
+          </li>
         ))}
       </ul>
-      <p class="krok__posledni">
-        <span class="krok__stitek">{t(`Nejnovější díl ${posledniDil.dil}`, `Latest episode ${posledniDil.dil}`)}</span>
-        <a href={odkazDilu(posledniDil)}><strong>{posledniDil.nazev}:</strong> {posledniDil.popis}</a>
-      </p>
-      <div class="krok__akce"><a class="krok__odkaz krok__odkaz--hlavni" href={odkaz('/svet/')}>{t('Otevřít glóbus', 'Open the globe')}</a></div>
-    </article>
-
-    <!-- Žebříčky -->
-    <article class="krok" id="k-zebricky" data-krok="zebricky">
-      <span class="krok__nadhlavi"><b>{cislo_('zebricky')}</b>{t('Žebříčky', 'Rankings')}</span>
-      <h2>{t('Kde je Česko ve světě', 'Where Czechia ranks in the world')}</h2>
-      <p class="krok__perex">{t('Vyber žebříček a glóbus se přebarví.', 'Pick a ranking and the globe changes colour.')}</p>
-      <div class="zeb" role="group" aria-label={t('Žebříček na glóbusu', 'Ranking on the globe')} data-zebricky>
-        {zebricky.map((z, i) => (
-          <button type="button" class="zeb__radek" data-zebricek={z.id} aria-pressed={i === 0 ? 'true' : 'false'}>
-            <span class="zeb__nazev">{z.nazev}</span>
-            <span class="zeb__misto"><strong>{t(`${z.r}.`, radova(z.r))}</strong><small>{zZe(z.n)} {z.n}</small></span>
-          </button>
-        ))}
-      </div>
-      <div class="zeb__detail">
-        {zebricky.map((z, i) => (
-          <p data-zebricek-detail={z.id} hidden={i !== 0}>
-            {z.veta[0]}<strong>{z.veta[1]}</strong>{z.veta[2]}. {t('Na prvním místě:', 'In first place:')} {z.prvni}.{' '}
-            <a href={z.href}>{t('Celý žebříček →', 'Full ranking →')}</a>
-          </p>
-        ))}
-      </div>
-      <div class="krok__akce"><a class="krok__odkaz krok__odkaz--hlavni" href={odkaz('/zebricky/')}>{t('Všechny žebříčky', 'All rankings')}</a></div>
-    </article>
-
-    <!-- Česko -->
-    <article class="krok" id="k-cesko" data-krok="cesko">
-      <span class="krok__nadhlavi"><b>{cislo_('cesko')}</b>{t('Česko', 'Czechia')}</span>
-      <h2>{t('Kde je nejbližší supermarket?', 'Where is the nearest supermarket?')}</h2>
-      {en
-        ? <p class="krok__perex">All <strong>{cislo(celkem)} stores</strong> of {vycet} on one map, with opening hours and routes on foot or by car. The map itself is in Czech.</p>
-        : <p class="krok__perex">Všech <strong>{cislo(celkem)} prodejen</strong> velkých řetězců na jedné mapě, s otevírací dobou a cestou.</p>}
-      <div class="smu__hledani" data-smu-hledani data-mapa={SUPERMARKETY}>
-        <label class="smu__popisek" for="smu-obec">{t('Najdi supermarkety v obci', 'Find supermarkets in a town')}</label>
+      <p class="krok__zdroj">{t('Zdroj', 'Source')}: {zdrojZebricku}</p>
+      <div class="pole" data-uvod-hledani data-zeme={zemeHledani} data-svet={odkaz('/svet/')}>
+        <label for="uvod-hledani">{t('Porovnej Česko s jakoukoli zemí', 'Compare Czechia with any country')}</label>
         <div class="hledani">
           <div class="hledani__pole">
-            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6" /></svg>
-            <input id="smu-obec" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" spellcheck="false" placeholder={t('Napiš obec, třeba Brno', 'Type a town, e.g. Brno')} />
+            <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d={LUPA} /></svg>
+            <input id="uvod-hledani" type="search" enterkeyhint="search" placeholder={t('Napiš zemi, třeba Japonsko', 'Type a country, e.g. Japan')} />
           </div>
           <ul class="naseptavac" hidden></ul>
         </div>
       </div>
-      <div class="krok__akce">
-        <a class="tlacitko tlacitko--oranzovy" href={`${SUPERMARKETY}#poloha`}>
-          <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z" /><circle cx="12" cy="9.5" r="2.5" /></svg>
-          {t('Najít nejbližší podle polohy', 'Find the nearest by location')}
-        </a>
-        <a class="krok__odkaz" href={SUPERMARKETY}>{t('Otevřít celou mapu', 'Open the full map')}</a>
-      </div>
-      <ul class="retezce" aria-label={t('Řetězce na mapě', 'Chains on the map')} data-retezce>
-        {retezce.map((r) => (
-          <li>
-            <button type="button" class="retezce__chip" data-r={r.id} aria-pressed="false" style={barvyRetezce(r.id)} title={t(`Ukázat jen ${r.nazev}`, `Show only ${r.nazev}`)}>
-              <span class:list={['retezce__logo', { 'retezce__logo--tmave': r.logo?.tmave }]}>{r.logo ? <img src={r.logo.src} alt={r.nazev} width="44" height="22" loading="lazy" /> : r.nazev}</span>
-              <span class="retezce__pocet">{cislo(r.pocet)}</span>
-            </button>
-          </li>
-        ))}
-      </ul>
-      <p class="krok__dalsi">
-        {en
-          ? <>More maps of Czechia: <a href="/en/mapa/">regions in numbers</a>, <a href="/en/mapa/#v=vlaky">trains in 24 hours</a> and <a href="/en/mapa/#cesko-3d">Czechia in 3D</a>.</>
-          : <>Další mapy Česka: <a href="/mapa/">celé Česko podrobně</a>, <a href="/mapa/kraje/">kraje v čase</a>{nove('cesko').map((x) => <>, <a href={x.href}>{x.titul.toLowerCase()}</a></>)} a <a href="/mapa/kraje/#cesko-3d">Česko ve 3D</a>.</>}
-      </p>
+      <a class="krok__odkaz" href={odkaz('/zebricky/')}>{t('Všechny žebříčky', 'All rankings')}</a>
     </article>
+
   </div>
 </section>
 
 <script>
-  import { naseptavac, type Polozka } from '../../lib/naseptavac';
+  import { naseptavac } from '../../lib/naseptavac';
   import { t } from '../../lib/jazyk';
 
   import { dnesniHry } from '../../lib/denni-hry';
@@ -309,55 +160,10 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
       });
     }
 
-    // Supermarkety v obci: seznam obcí se stáhne až při prvním psaní, pak otevře mapu rovnou na té obci
-    const sbox = koren.querySelector<HTMLElement>('[data-smu-hledani]');
-    if (sbox) {
-      const vstup = sbox.querySelector('input')!;
-      const TYPY = t(['město', 'město', 'obec', 'část obce'], ['town', 'town', 'municipality', 'part of']);
-      let nacteno: Promise<void> | null = null;
-      const nacti = () => (nacteno ??= fetch('/data/obce.json').then((r) => r.json()).then((d: { obce: [string, number, number, number, number, string][]; kraje: string[] }) => {
-        const polozky: Polozka[] = d.obce.map((o, i) => ({ kod: String(i), nazev: o[0], popis: o[3] === 3 && o[5] ? t(`část obce ${o[5]}`, `part of ${o[5]}`) : `${TYPY[o[3]]} · ${d.kraje[o[4]] ?? ''}` }));
-        const { nabidni } = naseptavac(vstup, sbox.querySelector('.naseptavac')!, polozky, (p) => {
-          location.href = `${sbox.dataset.mapa}#obec=${encodeURIComponent(p.nazev)}&i=${p.kod}`;
-        });
-        if (document.activeElement === vstup && vstup.value.trim()) nabidni();
-      }));
-      vstup.addEventListener('focus', nacti, { once: true });
-      vstup.addEventListener('input', nacti, { once: true });
-    }
-
-    // Přepínače v kapitolách (fungují hned, glóbus se k nim připojí, až se načte)
-    const prepinac = (sel: string, attr: string, detail: string, udalost: string) => {
-      const tlacitka = koren.querySelectorAll<HTMLButtonElement>(sel);
-      for (const b of tlacitka) b.addEventListener('click', () => {
-        const id = b.getAttribute(attr)!;
-        for (const x of tlacitka) x.setAttribute('aria-pressed', String(x === b));
-        for (const d of koren.querySelectorAll<HTMLElement>(`[${detail}]`)) d.hidden = d.getAttribute(detail) !== id;
-        // pruhy v nově ukázaném detailu narostou znovu
-        for (const g of koren.querySelectorAll<HTMLElement>(`[${detail}="${id}"] .odhal-graf`)) { g.classList.remove('odhal--videt'); void g.offsetWidth; g.classList.add('odhal--videt'); }
-        koren.dispatchEvent(new CustomEvent(udalost, { detail: id }));
-      });
-    };
-    prepinac('[data-zebricek]', 'data-zebricek', 'data-zebricek-detail', 'cesta:zebricek');
-    prepinac('[data-eu-sada]', 'data-eu-sada', 'data-eu-detail', 'cesta:eu');
-
-    // Řetězce: klik zvýrazní jeden, další klik zase všechny
-    const chipy = koren.querySelectorAll<HTMLButtonElement>('.retezce__chip');
-    const teckyRetezcu = koren.querySelectorAll<SVGPathElement>('.scena__retezec');
-    let vybrany = '';
-    for (const chip of chipy) chip.addEventListener('click', () => {
-      vybrany = vybrany === chip.dataset.r ? '' : chip.dataset.r!;
-      koren.classList.toggle('je-vyber', !!vybrany);
-      for (const c of chipy) c.setAttribute('aria-pressed', String(c.dataset.r === vybrany));
-      for (const t of teckyRetezcu) t.classList.toggle('je-vybrany', t.dataset.r === vybrany);
+    // Žebříčky: najetí nebo fokus přebarví glóbus, klik otevře celý žebříček
+    for (const a of koren.querySelectorAll<HTMLElement>('[data-zebricek]')) for (const ud of ['pointerenter', 'focus']) a.addEventListener(ud, () => {
+      koren.dispatchEvent(new CustomEvent('cesta:zebricek', { detail: a.dataset.zebricek }));
     });
-
-    // Texty kapitol naskočí, když přijedou do obrazu
-    const kroky = koren.querySelectorAll<HTMLElement>('.krok');
-    if ('IntersectionObserver' in window) {
-      const io = new IntersectionObserver((z) => { for (const x of z) if (x.isIntersecting) { x.target.classList.add('je-tu'); io.unobserve(x.target); } }, { rootMargin: '0px 0px -15% 0px' });
-      kroky.forEach((k) => io.observe(k));
-    } else kroky.forEach((k) => k.classList.add('je-tu'));
 
     // Glóbus a pohyb podle scrollu: načte se hned po prvním vykreslení stránky
     const spust = () => import('../../lib/cesta').then((m) => m.spustCestu(koren)).catch((e) => console.error('Glóbus se nenačetl', e));
@@ -367,16 +173,17 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
 </script>
 
 <style>
-  /* ---------- rozvržení: text vlevo, glóbus vpravo přilepený ---------- */
+  /* ---------- počítač: text vlevo, glóbus vpravo přilepený ---------- */
   .cesta {
     --hv: var(--hlavicka-vyska, 64px);
     position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr); gap: clamp(1.5rem, 4vw, 3.5rem);
     width: min(100% - 2.5rem, var(--obal)); margin-inline: auto;
   }
+  .cesta p, .cesta h2 { margin: 0; }
   .cesta__text { grid-column: 1; grid-row: 1; min-width: 0; }
   .cesta__scena {
     grid-column: 2; grid-row: 1; align-self: start; position: sticky; top: var(--hv); height: calc(100svh - var(--hv));
-    display: flex; flex-direction: column; min-width: 0; z-index: 1;
+    display: flex; flex-direction: column; min-width: 0; z-index: 2;
   }
   /* okraje plochy se měkce ztratí do stránky, ať přiblížená mapa nemá rámeček */
   .scena__plocha {
@@ -385,23 +192,17 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
     -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent, #000 7%, #000 93%, transparent), linear-gradient(to bottom, transparent, #000 6%, #000 94%, transparent);
     mask-composite: intersect;
   }
-  .scena__plocha, .scena__pata { position: relative; z-index: 1; }
   .scena__staticky { position: absolute; left: 50%; top: 50%; width: calc(min(84cqw, 84cqh) * 600 / 560); transform: translate(-50%, -46.875%); transition: opacity 0.5s ease; pointer-events: none; }
   .scena__platno { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 0.5s ease; cursor: grab; touch-action: pan-y; }
   .scena__platno:active { cursor: grabbing; }
   .je-zivy .scena__platno { opacity: 1; }
   .je-zivy .scena__staticky { opacity: 0; }
-
-  /* mapa Česka s tečkami supermarketů: přesně na místě Česka na glóbusu, objeví se při přiblížení */
-  .scena__mapa { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: 0; }
-  .scena__mapa svg { position: absolute; left: 0; top: 0; width: 1000px; height: 578px; transform-origin: 0 0; overflow: visible; }
-  /* oranžový obrys Česka: tlustá čára pod kraji, vnitřní hranice zakryjí výplně krajů */
-  .scena__obrys path { fill: var(--orange); stroke: var(--orange); stroke-width: 6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-  .scena__kraje path { fill: var(--paper); stroke: var(--line-2); stroke-width: 1.2; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-  .scena__retezec { fill: none; stroke: var(--barva); stroke-width: 9; stroke-linecap: round; opacity: 0; transition: opacity 0.5s ease calc(var(--i) * 90ms); }
-  :global([data-tema='tmavy']) .scena__retezec { stroke: var(--barva-tmava); }
-  .scena__mapa.je-videt .scena__retezec { opacity: 1; }
-  .cesta.je-vyber .scena__mapa .scena__retezec:not(.je-vybrany) { opacity: 0.08; transition-delay: 0s; }
+  .scena__legenda { padding: var(--m-2) 0 var(--m-5); min-height: 3.2rem; display: flex; flex-wrap: wrap; justify-content: center; gap: var(--m-1) var(--m-4); font-size: var(--t-6); color: var(--text-2); text-align: center; }
+  .scena__legenda :global(span) { display: inline-flex; align-items: center; gap: var(--m-2); }
+  .scena__legenda :global(i) { width: 11px; height: 11px; border-radius: var(--r-3); flex-shrink: 0; }
+  .scena__legenda :global(.skala) { width: 84px; height: 9px; }
+  /* nabídka angličtiny dole (Base.astro) si drží místo, ať legendu nepřekryje */
+  @media (min-width: 900px) { :global(.ma-nabidku) .scena__legenda { padding-bottom: calc(var(--m-5) + var(--nabidka-misto, 0px)); } }
 
   .scena__tip {
     position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; padding: 0.35rem 0.65rem; border-radius: var(--r-1);
@@ -432,225 +233,105 @@ const perex = souhrn ? nezalomit(souhrn.souhrn.perex) : '';
   .scena__srovnani :global(.ss__akce) { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; margin-top: 0.15rem; font-size: var(--t-7); font-weight: 700; color: var(--muted); }
   .scena__srovnani :global(.ss__akce a) { font-weight: 900; color: var(--orange-text); text-decoration: none; }
   .scena__srovnani :global(.ss__zdroj) { font-size: var(--t-7); color: var(--muted); }
-  @media (max-width: 899px) { .scena__srovnani { left: 8px; right: 8px; bottom: 8px; width: auto; } }
 
-
-  /* Dnešní hry */
-  .dnes { display: grid; gap: 0.4rem; width: min(100%, 420px); }
-  .dnes__titul { font-size: var(--t-7); font-weight: 600; color: var(--muted); }
-  /* čtyři denní hry 2 × 2, vpravo přes oba řádky odkaz na všechny hry */
-  .dnes__rada { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)) auto; gap: 0.4rem; }
-  .dnes__rada a { display: flex; align-items: center; gap: 0.45rem; min-width: 0; padding: 0.4rem 0.5rem; border-radius: var(--r-2); background: var(--paper); box-shadow: var(--stin-maly); color: var(--navy); text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
-  .dnes__rada a:hover { color: var(--navy); }
-  .dnes__rada a:active { transform: scale(0.97); }
-  .dnes__rada i { flex: none; position: relative; width: 34px; height: 34px; border-radius: var(--r-1); display: grid; place-items: center; background: var(--hc); overflow: hidden; }
-  .dnes__rada i img { width: 122%; height: 122%; max-width: none; object-fit: contain; translate: 0 3%; }
-  .dnes__rada span { min-width: 0; display: grid; line-height: 1.15; text-align: left; }
-  .dnes__rada b { font-size: var(--t-7); font-weight: 800; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .dnes__rada small { font-size: var(--t-7); font-weight: 700; color: var(--orange-text); white-space: nowrap; }
-  .dnes__rada a.hotovo small { color: var(--teal-text); }
-  .dnes__rada a.hotovo i { opacity: 0.55; }
-  .dnes__rada a.dnes__vse { grid-column: 3; grid-row: 1 / 3; padding: 0.2rem 0.45rem; justify-content: center; }
-  .dnes__vse img { width: 38px; height: 38px; flex: none; border-radius: var(--r-3); background: var(--plocha-2); }
-  @media (max-width: 380px) { .dnes__rada { grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) auto; } }
-  @media (max-width: 420px) { .dnes__rada a { padding: 0.3rem 0.35rem; gap: 0.3rem; } .dnes__rada i { width: 28px; height: 28px; } .dnes__rada b { font-size: var(--t-7); } .dnes__vse img { width: 32px; height: 32px; } }
-  @media (max-width: 899px) {
-    .dnes__titul { text-align: center; }
-  }
-
-  .scena__pata { display: flex; flex-direction: column; align-items: center; gap: 0.7rem; padding: 0.4rem 0 1.1rem; }
-  .scena__legenda { display: flex; flex-wrap: wrap; justify-content: center; gap: 0.35rem 1.1rem; min-height: 1.6rem; font-size: var(--t-7); font-weight: 700; color: var(--text-2); }
-  .scena__legenda :global(span) { display: inline-flex; align-items: center; gap: 0.4rem; }
-  .scena__legenda :global(i) { width: 11px; height: 11px; border-radius: var(--r-3); display: inline-block; flex-shrink: 0; }
-  .scena__legenda :global(.skala) { width: 84px; height: 9px; border-radius: var(--r-3); }
-  .scena__kapitoly { display: flex; gap: 0.3rem; padding: 0.3rem; border-radius: var(--r-3); }
-  /* nabídka angličtiny dole (Base.astro) si drží místo: navigace kapitol se nad ni zvedne, ať ji nepřekryje */
-  @media (min-width: 900px) { :global(.ma-nabidku) .scena__pata { padding-bottom: calc(1.1rem + var(--nabidka-misto, 0px)); } }
-  .scena__kapitoly a { display: inline-flex; align-items: center; gap: 0.4rem; min-height: 34px; padding: 0 0.75rem 0 0.4rem; border-radius: var(--r-3); font-size: var(--t-7); font-weight: 700; color: var(--muted); text-decoration: none; transition: background-color 0.3s ease, color 0.3s ease; }
-  .scena__kapitoly a span { display: grid; place-items: center; width: 22px; height: 22px; font-size: var(--t-7); color: inherit; }
-  .scena__kapitoly a.je-aktivni { background: var(--navy); color: var(--cream); }
-  @media (hover: hover) and (pointer: fine) { .scena__kapitoly a:not(.je-aktivni):hover { background: var(--hover); color: var(--navy); } }
-
-  /* ---------- úvod ---------- */
-  .cesta__uvod { min-height: calc(100svh - var(--hv)); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1.15rem; padding-block: 1.5rem 2.5rem; }
-  /* velký vzdušný nadpis: ČESKO obří a těžké, zbytek lehkým řezem ve verzálkách s prostrkáním */
+  /* ---------- úvod: nadpis, zajímavost, dnešní hry s hlasováním ---------- */
+  .cesta__uvod { min-height: calc(100svh - var(--hv)); display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--m-6); padding-block: var(--m-5) var(--m-6); }
   /* Jediné verzálky na webu (shoda s titulními slidy na IG): jedním řezem, jednou barvou, jednou velikostí */
   .uvod__titul { max-width: 11em; text-transform: uppercase; color: var(--navy); }
-  .uvod__perex { max-width: 40ch; margin-top: 0.25rem; }
-  /* nadpis a perex při načtení vyjedou zespodu, každý řádek o chvilku později */
+  .uvod__perex { margin-top: var(--m-3) !important; }
   .uvod__titul, .uvod__perex { animation: vyjed 0.9s var(--ease-out) both; }
   .uvod__perex { animation-delay: 0.2s; }
   @keyframes vyjed { from { opacity: 0; transform: translateY(0.45em); } }
-  .uvod__hledani { display: flex; flex-direction: column; gap: 0.45rem; width: min(100%, 420px); position: relative; z-index: 15; }
-  .uvod__hledani .hledani, .smu__hledani .hledani { width: 100%; }
-  .uvod__hledani-titul, .smu__popisek { font-size: var(--t-6); font-weight: 700; color: var(--navy); }
-  .uvod__hlasovani { width: min(100%, 420px); }
-  .uvod__hlasovani:empty { display: none; }
-  .cesta__dolu { display: inline-flex; align-items: center; gap: 0.7rem; margin-top: 0.6rem; font-size: var(--t-6); font-weight: 600; color: var(--text-2); text-decoration: none; }
-  .cesta__dolu strong { color: var(--navy); font-weight: 700; }
-  .cesta__dolu-ikona { display: grid; place-items: center; width: 38px; height: 38px; border-radius: var(--r-3); background: var(--navy); color: var(--cream); flex-shrink: 0; }
-  @media (hover: hover) and (pointer: fine) { .cesta__dolu:hover { color: var(--navy); } }
+
+  /* nízké okno notebooku: menší nadpis, ať se i hry vejdou na první obrazovku */
+  @media (min-width: 900px) and (max-height: 820px) { .uvod__titul { font-size: var(--t-2); } .cesta__uvod { gap: var(--m-5); padding-block: var(--m-4); } }
+
+  .dnes { display: grid; gap: var(--m-2); width: min(100%, 440px); }
+  .dnes__titul { font-family: var(--f-text); font-size: var(--t-6); font-weight: 700; line-height: 1.3; }
+  .dnes__hlava { display: flex; align-items: center; justify-content: space-between; }
+  .dnes__hlava a { display: inline-flex; align-items: center; gap: var(--m-2); min-height: 32px; font-size: var(--t-6); font-weight: 600; color: var(--navy); }
+  .dnes__hlava img { width: 28px; height: 28px; border-radius: var(--r-3); background: var(--plocha-2); }
+  /* čtyři denní hry 2 × 2, pod nimi hlasování */
+  .dnes__rada { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .dnes__rada a { display: flex; align-items: center; gap: var(--m-2); min-width: 0; min-height: 48px; padding: 5px var(--m-2); border-radius: var(--r-2); background: var(--paper); color: var(--navy); text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
+  .dnes__rada a:hover { color: var(--navy); }
+  .dnes a:active { transform: scale(0.98); }
+  .dnes__rada i { flex: none; position: relative; width: 36px; height: 36px; border-radius: var(--r-1); display: grid; place-items: center; background: var(--hc); overflow: hidden; }
+  .dnes__rada i img { width: 122%; height: 122%; max-width: none; object-fit: contain; translate: 0 3%; }
+  .dnes__rada span { min-width: 0; display: grid; line-height: 1.2; }
+  .dnes__rada b { font-size: var(--t-6); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dnes__rada small { font-size: var(--t-7); font-weight: 700; color: var(--orange-text); white-space: nowrap; }
+  .dnes__rada a.hotovo small { color: var(--teal-text); }
+  .dnes__rada a.hotovo i { opacity: 0.55; }
+  .dnes__hlas { display: flex; align-items: center; justify-content: space-between; gap: var(--m-3); min-height: 52px; padding: 6px 6px 6px var(--m-4); border-radius: var(--r-3); background: var(--panel); color: var(--na-panelu); font-size: var(--t-5); font-weight: 700; line-height: 1.25; text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
+  .dnes__hlas:hover { color: var(--na-panelu); }
+  .dnes__hlas b { flex: none; display: grid; place-items: center; min-height: 40px; padding: 0 var(--m-4); border-radius: var(--r-3); background: var(--orange); color: var(--na-oranzove); font-size: var(--t-6); font-weight: 700; }
 
   /* ---------- kapitoly ---------- */
-  .krok { min-height: 92svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 1rem; padding-block: 12svh; scroll-margin-top: 0; }
-  .krok h2 { font-size: var(--t-2); line-height: 1.06; max-width: 16ch; }
-  /* číslo kapitoly jako velká lehká číslice 01–05, vedle ní název prostrkanými verzálkami */
-  .krok__nadhlavi { display: inline-flex; align-items: baseline; gap: 0.5rem; font-size: var(--t-7); font-weight: 600; color: var(--muted); }
-  .krok__nadhlavi b { font-weight: 600; font-variant-numeric: tabular-nums; }
-  .krok__perex { font-size: var(--t-4); line-height: 1.65; color: var(--text-2); max-width: 46ch; text-wrap: pretty; }
-  .krok__perex strong { color: var(--orange-text); font-weight: 800; }
-  .krok__akce { display: flex; flex-wrap: wrap; align-items: center; gap: 0.6rem 1.25rem; margin-top: 0.4rem; }
-  /* odkazy kapitol: místo plných tlačítek text se šipkou, hlavní odkaz tmavý s linkou pod sebou */
-  .krok__odkaz { display: inline-flex; align-items: center; gap: 0.35rem; font-size: var(--t-6); font-weight: 700; color: var(--orange-text); text-decoration: none; }
-  .krok__odkaz::after { content: '→'; transition: transform 0.25s var(--ease-out); }
-  .krok__odkaz--hlavni { padding-bottom: 0.2rem; font-size: var(--t-5); color: var(--navy); background: linear-gradient(currentColor, currentColor) left bottom / 100% 2px no-repeat; }
-  @media (hover: hover) and (pointer: fine) {
-    .krok__odkaz:hover { color: var(--navy); }
-    .krok__odkaz:hover::after { transform: translateX(4px); }
+  .krok { min-height: 88svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--m-5); padding-block: var(--m-8); scroll-margin-top: var(--hv); }
+  .krok h2 { font-size: var(--t-2); line-height: 1.1; max-width: 18ch; text-wrap: balance; }
+  .oranzove { color: var(--orange-text); }
+  .krok__zdroj { margin-top: calc(-1 * var(--m-2)) !important; font-size: var(--t-7); line-height: 1.45; color: var(--muted); max-width: 65ch; }
+  /* jediný odkaz na konci sekce */
+  .krok__odkaz { display: inline-flex; align-items: center; min-height: 44px; font-size: var(--t-5); font-weight: 700; color: var(--navy); text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 5px; }
+  /* kapitola, kterou zrovna čteš, je plná, ostatní lehce ustoupí (jen vedle přilepeného glóbusu) */
+  @media (min-width: 900px) {
+    .krok { transition: opacity 0.4s ease; }
+    :global(.je-zivy) .krok:not(.je-aktivni) { opacity: 0.45; }
+    :global(.je-zivy) .krok:not(.je-aktivni):hover, :global(.je-zivy) .krok:not(.je-aktivni):focus-within { opacity: 1; }
   }
-  .krok__stitek { display: block; font-size: var(--t-7); font-weight: 600; color: var(--muted); }
-  .jen-dotyk { display: none; }
-  @media (hover: none) { .jen-mys { display: none; } .jen-dotyk { display: inline; } }
 
-  /* texty kapitol naskočí, když přijedou */
-  /* jen na začátku (fill backwards), potom platí běžné styly prvků včetně najetí myší */
-  :global(.js) .krok:not(.je-tu) > * { opacity: 0; }
-  :global(.js) .krok.je-tu > * { animation: krok-naskoc 0.65s var(--ease-out) backwards; }
-  :global(.js) .krok.je-tu > *:nth-child(2) { animation-delay: 70ms; }
-  :global(.js) .krok.je-tu > *:nth-child(3) { animation-delay: 140ms; }
-  :global(.js) .krok.je-tu > *:nth-child(4) { animation-delay: 210ms; }
-  :global(.js) .krok.je-tu > *:nth-child(n + 5) { animation-delay: 280ms; }
-  @keyframes krok-naskoc { from { opacity: 0; transform: translateY(22px); } }
-  /* kapitola, kterou zrovna čteš, je plná, ostatní lehce ustoupí */
-  .krok { transition: opacity 0.5s ease; }
-  :global(.je-zivy) .krok:not(.je-aktivni) { opacity: 0.45; }
-  :global(.je-zivy) .krok:not(.je-aktivni):hover, :global(.je-zivy) .krok:not(.je-aktivni):focus-within { opacity: 1; }
+  .mesic, .zeb { list-style: none; margin: 0; padding: 0; }
+  .mesic { display: grid; gap: var(--m-1); margin-inline: calc(-1 * var(--m-2)); }
+  .mesic a { display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: center; gap: var(--m-4); padding: var(--m-2); border-radius: var(--r-1); color: var(--navy); text-decoration: none; }
+  .mesic img { width: 44px; height: 44px; }
+  .mesic span { display: grid; gap: 2px; line-height: 1.35; }
+  .mesic b { font-size: var(--t-4); font-weight: 700; }
+  .mesic small { font-size: var(--t-6); color: var(--text-2); }
 
-  /* Tento měsíc: souhrn novinek lidskou řečí a osm oblastí bez rámečků */
-  .krok--mesic { gap: 0.9rem; }
-  .krok--mesic .mesic__titulek { font-size: var(--t-3); line-height: 1.2; max-width: 26ch; text-wrap: balance; }
-  .mesic__vydani { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
-  .mesic__text { max-width: 54ch; font-size: var(--t-4); line-height: 1.65; color: var(--text-2); text-wrap: pretty; }
-  /* osm čísel bez mřížky čar: drží je mezery a krátká barevná čárka nad každým číslem */
-  .mesic__body { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem 1rem; width: min(100%, 620px); list-style: none; margin: 0.6rem 0 0 -0.9rem; padding: 0; }
-  .md { position: relative; display: flex; flex-direction: column; gap: 0.25rem; height: 100%; padding: 0.95rem 0.9rem 0.9rem; border-radius: var(--r-2); color: var(--navy); text-decoration: none; transition: background-color 0.25s ease; }
-  @media (hover: hover) and (pointer: fine) { .md:hover { background: var(--hover); color: var(--navy); } }
-  .md:focus-visible { outline: 3px solid var(--orange); outline-offset: -3px; }
-  .md__hlava { display: flex; align-items: center; gap: 0.45rem; flex-wrap: wrap; }
-  .md__tema { font-size: var(--t-7); font-weight: 600; color: var(--muted); margin-right: auto; }
-  .md .stav { font-size: var(--t-7); }
-  .md__cislo { display: flex; align-items: baseline; flex-wrap: wrap; gap: 0.1rem 0.4rem; margin-top: 0.15rem; font-family: var(--f-titulky); font-size: var(--t-3); font-weight: 900; line-height: 1.1; font-variant-numeric: tabular-nums; }
-  .md__cislo small { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
-  .md__veta { font-size: var(--t-7); line-height: 1.5; color: var(--text-2); text-wrap: pretty; }
+  .zeb { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--m-1) var(--m-3); width: calc(100% + var(--m-4)); max-width: 600px; margin-inline: calc(-1 * var(--m-2)); }
+  .zeb a { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: var(--m-1) var(--m-3); padding: var(--m-2); border-radius: var(--r-1); color: var(--navy); text-decoration: none; }
+  .zeb img { grid-row: 1 / 3; width: 36px; height: 36px; }
+  .zeb__nazev { font-size: var(--t-5); font-weight: 600; line-height: 1.25; }
+  .zeb__misto { font-size: var(--t-7); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .zeb__misto strong { font-family: var(--f-titulky); font-size: var(--t-4); font-weight: 900; color: var(--navy); }
+  /* kde je Česko mezi první a poslední zemí */
+  .zeb__osa { grid-column: 2 / -1; position: relative; height: 4px; border-radius: var(--r-3); background: var(--hover-silny); }
+  .zeb__osa::after { content: ''; position: absolute; left: var(--x); top: 50%; width: 12px; height: 12px; border-radius: var(--r-3); background: var(--orange); translate: -50% -50%; }
+  @media (hover: hover) and (pointer: fine) { .mesic a:hover, .zeb a:hover { background: var(--hover); color: var(--navy); } }
 
-  /* vlajky */
-  .vlajky { display: flex; flex-wrap: wrap; gap: 0.45rem; list-style: none; margin: 0.2rem 0 0; padding: 0; max-width: 560px; }
-  .vlajky a {
-    display: inline-flex; align-items: center; gap: 0.45rem; min-height: 40px; padding: 0 0.7rem 0 0.45rem; border-radius: var(--r-3);
-    background: var(--paper); border: 1px solid var(--line); color: var(--navy); font-size: var(--t-7); font-weight: 700; text-decoration: none;
-    transition: transform 0.25s var(--ease-out), border-color 0.2s ease, box-shadow 0.25s ease;
-  }
-  .vlajky img { width: 26px; height: auto; border-radius: 0; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.08); }
-  .vlajky small { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
-  .vlajky a:hover, .vlajky a:focus-visible, .vlajky a.je-zamer { border-color: var(--navy); color: var(--navy); }
-  .vlajky a:active { transform: scale(0.96); }
-  .krok__posledni { display: flex; flex-direction: column; gap: 0.2rem; max-width: 52ch; font-size: var(--t-6); line-height: 1.55; }
-  .krok__posledni a { color: var(--text-2); text-decoration: none; }
-  .krok__posledni a:hover { color: var(--navy); }
-  .krok__posledni strong { color: var(--navy); }
-  .krok__nove { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0.7rem; width: min(100%, 560px); list-style: none; margin: 0; padding: 0; }
-  .krok__nove a { display: flex; align-items: center; gap: 0.75rem; color: var(--navy); text-decoration: none; }
-  .krok__nove img { width: 84px; height: 52px; object-fit: cover; border-radius: var(--r-1); flex-shrink: 0; transition: transform 0.4s var(--ease-out); }
-  :global([data-tema='tmavy']) .krok__nove img { filter: brightness(0.86); }
-  .krok__nove a:hover img { transform: scale(1.05) rotate(-1deg); }
-  .krok__nove span { display: flex; flex-direction: column; font-size: var(--t-7); line-height: 1.35; color: var(--text-2); }
-  .krok__nove small { font-size: var(--t-7); font-weight: 600; color: var(--muted); }
-  .krok__nove strong { font-size: var(--t-6); color: var(--navy); }
-
-  /* 2. žebříčky */
-  /* Dlaždice jsou zarovnané s levým okrajem sloupce. Dřív visely 0,75 rem doleva z textového sloupce, jenže .cesta ořezává přetékající obsah
-     (global.css: overflow-x: clip), takže vybraná dlaždice byla zleva uříznutá. */
-  .zeb { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.3rem 0.75rem; width: min(100%, 572px); }
-  .zeb__radek {
-    display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.7rem; min-height: 54px; padding: 0.4rem 0.75rem;
-    border: 0; border-radius: var(--r-1); background: none; color: var(--navy); font-family: inherit; text-align: left; cursor: pointer;
-    transition: background-color 0.2s ease;
-  }
-  /* vybraný žebříček: místo linky pod řádkem jemná oranžová plocha */
-  .zeb__radek[aria-pressed='true'] { background: var(--hover-silny); }
-  @media (hover: hover) and (pointer: fine) { .zeb__radek:hover { background: var(--hover); } }
-  .zeb__nazev { font-size: var(--t-6); font-weight: 700; line-height: 1.25; }
-  /* Pořadí a „ze 147“ sedí ve dvou pevných sloupcích: tečky za pořadím leží na jedné svislici a popisek začíná pokaždé na stejném místě,
-     takže všechny skupiny čísel vypadají stejně, ať je popisek „z 54“ nebo „ze 147“. */
-  .zeb__misto { display: grid; grid-template-columns: 2.7rem 3.4rem; align-items: baseline; column-gap: 0.3rem; justify-content: center; white-space: nowrap; }
-  .zeb__misto strong { display: flex; justify-content: flex-end; }
-  .zeb__misto small { text-align: left; }
-  .zeb__misto strong { font-family: var(--f-titulky); font-size: var(--t-3); font-weight: 900; color: var(--orange-text); font-variant-numeric: tabular-nums; }
-  .zeb__misto small { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
-  .zeb__radek[aria-pressed='false'] .zeb__misto strong { color: var(--navy); }
-  .zeb__detail p { max-width: 52ch; font-size: var(--t-5); line-height: 1.6; color: var(--text-2); animation: naskoc 0.35s var(--ease-out); }
-  .zeb__detail strong { color: var(--navy); }
-  .zeb__detail a { font-weight: 800; color: var(--orange-text); text-decoration: none; white-space: nowrap; }
-
-  /* 3. Evropa */
-  .eu { display: flex; flex-direction: column; gap: 0.9rem; width: min(100%, 520px); }
-  .eu__chipy { display: flex; flex-wrap: wrap; gap: 0.45rem; }
-  .eu__chip { min-height: 38px; padding: 0 0.9rem; font-size: var(--t-6); }
-  .eu__detail { display: flex; flex-direction: column; gap: 0.75rem; animation: naskoc 0.35s var(--ease-out); }
-  .eu__veta { font-size: var(--t-5); font-weight: 700; line-height: 1.5; color: var(--navy); }
-  .eu__odkaz { font-size: var(--t-6); font-weight: 700; color: var(--orange-text); text-decoration: none; }
-  @keyframes naskoc { from { opacity: 0; transform: translateY(6px); } }
-
-  /* 4. Česko */
-  .smu__hledani { display: flex; flex-direction: column; gap: 0.45rem; width: min(100%, 420px); position: relative; z-index: 5; }
-  .retezce { display: flex; flex-wrap: wrap; gap: 0.4rem; list-style: none; margin: 0.2rem 0 0; padding: 0; max-width: 560px; }
-  .retezce__chip {
-    display: inline-flex; align-items: center; gap: 0.4rem; min-height: 36px; padding: 0 0.65rem 0 0.35rem; border-radius: var(--r-3);
-    border: 1px solid var(--line); background: var(--paper); color: var(--navy); font-family: inherit; font-size: var(--t-7); font-weight: 700; cursor: pointer;
-    font-variant-numeric: tabular-nums; box-shadow: inset 0 -3px 0 var(--barva); transition: border-color 0.2s ease, transform var(--stisk) var(--ease-out), opacity 0.2s ease;
-  }
-  :global([data-tema='tmavy']) .retezce__chip { box-shadow: inset 0 -3px 0 var(--barva-tmava); }
-  .retezce__chip:active { transform: scale(0.96); }
-  .cesta.je-vyber .retezce__chip[aria-pressed='false'] { opacity: 0.55; }
-  .retezce__chip[aria-pressed='true'] { border-color: var(--navy); }
-  .retezce__logo { display: grid; place-items: center; height: 26px; min-width: 46px; padding: 0 0.3rem; border-radius: var(--r-1); background: #fff; }
-  .retezce__logo img { display: block; max-width: 50px; max-height: 20px; width: auto; height: auto; }
-  .retezce__logo--tmave { background: #1B2A4A; }
-  .krok__dalsi { font-size: var(--t-6); color: var(--muted); max-width: 52ch; }
-  .krok__dalsi a { font-weight: 700; color: var(--navy); }
-
-  /* ---------- telefon a tablet: nahoře text úvodu, pak glóbus přilepený nahoře a kapitoly pod ním ---------- */
+  .pole { display: grid; gap: var(--m-2); width: 100%; position: relative; z-index: 5; }
+  .pole label { font-size: var(--t-6); font-weight: 700; }
+  .pole .hledani { width: min(100%, 420px); }
+  /* ---------- telefon a tablet: jeden sloupec, glóbus pod nadpisem, nic se nepřilepuje ---------- */
   @media (max-width: 899px) {
     .cesta { display: flex; flex-direction: column; gap: 0; }
-    .cesta__text { display: contents; }
-    .cesta__uvod { order: 0; min-height: auto; align-items: center; text-align: center; padding-block: 1.25rem 0.5rem; gap: 0.95rem; }
-    .uvod__hledani { text-align: left; }
-    /* glóbus přes celou šířku telefonu, text kapitol pod ním zajíždí pod krémovou plochu */
-    .cesta__scena { --pas: #F5F1E9; order: 1; align-self: stretch; height: 42svh; margin-inline: -1.25rem; z-index: 20; background: var(--pas); }
-    :global([data-tema='tmavy']) .cesta__scena { --pas: #101A2E; }
-    /* na telefonu záře vyplní jen pás s glóbusem (elipsa), ať nic nepřetéká do stran ani pod pás */
-    .uvod__titul { margin-inline: auto; }
-    /* našeptávač zemí v úvodu musí být nad glóbusem, který je pod ním */
-    .uvod__hledani { z-index: 25; }
-    .cesta__scena::after { content: ''; position: absolute; left: 0; right: 0; top: 100%; height: 28px; pointer-events: none; background: linear-gradient(to bottom, var(--pas), color-mix(in srgb, var(--pas) 0%, transparent)); }
-    .scena__pata { padding: 0 0 0.6rem; gap: 0.4rem; }
-    .scena__legenda { font-size: var(--t-7); min-height: 1.2rem; }
-    .scena__kapitoly a { min-height: 30px; padding: 0 0.55rem 0 0.3rem; font-size: var(--t-7); }
-    .scena__kapitoly a span { width: 20px; height: 20px; }
-    .krok { order: 2; min-height: 78svh; padding-block: 2.5rem 4rem; }
-    .krok h2 { font-size: var(--t-3); }
-    .zeb { grid-template-columns: 1fr; }
-    .mesic__body { grid-template-columns: 1fr; }
-    .vlajky { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; width: calc(100% + 2.5rem); margin-inline: -1.25rem; padding: 0.2rem 1.25rem 0.5rem; scroll-snap-type: x proximity; }
-    .vlajky::-webkit-scrollbar { display: none; }
-    .vlajky li { flex-shrink: 0; scroll-snap-align: start; }
+    .cesta__text, .cesta__uvod { display: contents; }
+    .uvod__hlava { order: 0; padding-top: var(--m-4); text-align: center; }
+    .uvod__titul { max-width: none; font-size: var(--t-2); line-height: 1.06; text-wrap: balance; }
+    .uvod__perex { margin-top: var(--m-2) !important; font-size: var(--t-6); line-height: 1.4; max-width: none; }
+    .cesta__scena { order: 1; align-self: stretch; position: relative; top: auto; height: clamp(230px, 36svh, 420px); }
+    /* pevná výška, ne flex: jinak je cqh nula a statický glóbus se před načtením živého neukáže */
+    .scena__plocha { flex: none; height: calc(100% - 38px); }
+    .scena__legenda { min-height: 0; padding: 0; font-size: var(--t-7); }
+    .cesta__uvod > :global(.zaj) { order: 3; margin-top: var(--m-5); }
+    .dnes { order: 2; }
+    .cesta__uvod > :global(.zaj), .dnes { width: min(100%, 520px); margin-inline: auto; }
+    .krok { order: 4; min-height: 0; gap: var(--m-4); padding-block: var(--m-7) 0; }
+    .krok h2 { font-size: var(--t-3); line-height: 1.18; max-width: 26ch; }
+    .zeb { grid-template-columns: 1fr; max-width: none; }
+    .mesic { width: calc(100% + var(--m-4)); }
+    .mesic b { font-size: var(--t-5); }
+    .pole .hledani { width: 100%; }
+    /* srovnání země s Českem vyjede dole nad lištou */
+    .scena__srovnani { position: fixed; z-index: 54; left: 10px; right: 10px; bottom: calc(92px + env(safe-area-inset-bottom)); width: auto; max-width: 420px; margin-inline: auto; }
   }
-  @media (max-width: 899px) and (max-height: 700px) { .cesta__scena { height: 38svh; } .scena__legenda { display: none; } }
-  @media (max-width: 420px) { .scena__kapitoly a { font-size: 0; gap: 0; padding: 0 0.3rem; } .scena__kapitoly a span { font-size: var(--t-7); } .scena__kapitoly a.je-aktivni { font-size: var(--t-7); gap: 0.35rem; padding-right: 0.55rem; } }
+  @media (min-width: 600px) and (max-width: 899px) {
+    .zeb { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  }
 
   @media (prefers-reduced-motion: reduce) {
-    :global(.js) .krok > * { opacity: 1 !important; animation: none !important; }
-    .scena__retezec, .scena__staticky, .scena__platno { transition: none; }
+    .scena__staticky, .scena__platno { transition: none; }
     .uvod__titul, .uvod__perex { animation: none; }
   }
 </style>

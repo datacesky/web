@@ -1,34 +1,17 @@
 ---
-// Pozvánka k hlasování o dalším dílu: úvodní stránka a Svět. Ukáže tři vedoucí země a odkaz na hlasování.
+// Pozvánka k hlasování o dalším dílu na stránce Svět (na úvodu je jen odkaz v Cesta.astro). Ukáže tři vedoucí země a odkaz na hlasování.
 import { ZEME, jmenoCesky } from '../lib/svet';
 import { t, odkaz } from '../lib/jazyk';
 import { epizody, posledniDil } from '../data/epizody';
 import { hlasovani, hlasovaniZapnute } from '../data/hlasovani';
 
-interface Props {
-  // mala = kompaktní karta do úvodu stránky (pod vyhledávání vedle glóbusu)
-  mala?: boolean;
-}
-const { mala = false } = Astro.props;
 const hotove = new Set(epizody.map((e) => e.a3));
 const zeme = Object.fromEntries(Object.entries(ZEME).filter(([a3]) => a3 !== 'CZE' && a3 !== 'EUZ' && !hotove.has(a3)).map(([a3, [n, a2]]) => [a3, [n, a2, jmenoCesky(a3)]]));
 const nastaveni = JSON.stringify({ ...hlasovani, zapnute: hlasovaniZapnute, zeme });
 const [jmenoPosl, a2Posl] = ZEME[posledniDil.a3];
 ---
 
-{hlasovaniZapnute && mala && (
-  <div class="hp hp--mala" data-pozvanka data-nastaveni={nastaveni}>
-    <div class="hp-m__hlava">
-      <span class="hp__stitek">{t(`Česko vs. svět, díl ${epizody.length + 1}`, `Czechia vs. the World, episode ${epizody.length + 1}`)}</span>
-      <strong class="hp-m__titul">{t('Kterou zemi chceš příště?', 'Which country next?')}</strong>
-    </div>
-    <a class="tlacitko tlacitko--oranzovy tlacitko--male hp-m__tlacitko" href={odkaz('/hlasovani/')}>{t('Hlasovat', 'Vote')}</a>
-    <ol class="hp__poradi" data-hp-poradi aria-label={t('Zatím vedou', 'Leading so far')}>
-      <li class="hp__nic">{t('Načítám hlasy…', 'Loading votes…')}</li>
-    </ol>
-  </div>
-)}
-{hlasovaniZapnute && !mala && (
+{hlasovaniZapnute && (
   <div class="hp" data-pozvanka data-nastaveni={nastaveni}>
     <div class="hp__text">
       <span class="hp__stitek">{t(`Česko vs. svět, díl ${epizody.length + 1}`, `Czechia vs. the World, episode ${epizody.length + 1}`)}</span>
@@ -62,20 +45,6 @@ const [jmenoPosl, a2Posl] = ZEME[posledniDil.a3];
   :global(.hp__poradi .h) { text-align: right; font-variant-numeric: tabular-nums; }
   :global(.hp__poradi .vlajka) { width: 30px; height: 22px; }
   :global(.hp__nic) { color: var(--na-panelu-2); font-size: var(--t-6); font-weight: 600; }
-
-  /* Kompaktní karta v úvodu: nadpis a tlačítko vedle sebe, pod tím tři vedoucí země jako pilulky */
-  .hp--mala { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.7rem 1rem; align-items: center; width: 100%; padding: 1rem 1.1rem; border-radius: var(--r-2); text-align: left; }
-  .hp-m__hlava { display: flex; flex-direction: column; gap: 0.15rem; min-width: 0; position: relative; z-index: 1; }
-  .hp--mala .hp__stitek { display: inline-flex; align-items: center; gap: 0.45rem; font-size: var(--t-7); }
-  .hp-m__titul { font-size: var(--t-4); font-weight: 800; line-height: 1.3; color: var(--na-panelu); }
-  .hp-m__tlacitko { position: relative; z-index: 1; }
-  .hp--mala .hp__poradi { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; gap: 0.4rem; padding: 0; background: none; }
-  .hp--mala :global(.r) { display: inline-flex; align-items: center; gap: 0.4rem; padding: 0.22rem 0.65rem 0.22rem 0.3rem; border-radius: var(--r-3); background: rgba(255, 255, 255, 0.08); font-size: var(--t-7); }
-  .hp--mala :global(.r .p), .hp--mala :global(.r .d) { display: none; }
-  .hp--mala :global(.r .vlajka) { width: 22px; height: 16px; border-radius: 0; }
-  .hp--mala :global(.r .h) { color: var(--orange); }
-  .hp--mala :global(.r:first-child) { background: rgba(240, 136, 41, 0.16); }
-  .hp--mala :global(.hp__nic) { font-size: var(--t-7); }
 </style>
 
 <script>

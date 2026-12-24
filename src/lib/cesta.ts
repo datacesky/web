@@ -1,13 +1,13 @@
-// Řízení příběhu na úvodní stránce (src/components/uvod/Cesta.astro): podle scrollu říká glóbusu,
-// kam se má dívat a jak obarvit státy, ukazuje mapu Česka se supermarkety, legendu, aktivní kapitolu
-// a bublinu s názvem státu pod myší. Načítá se až po prvním vykreslení stránky.
+// Řízení glóbusu na úvodní stránce (src/components/uvod/Cesta.astro). Na počítači podle scrollu říká glóbusu,
+// kam se má dívat a jak obarvit státy, ukazuje legendu a aktivní kapitolu.
+// Na telefonu a tabletu je glóbus jen nahoře, pohled se nemění. Všude ukazuje srovnání země s Českem po kliknutí.
+// Načítá se až po prvním vykreslení stránky.
 import { spustGlobus, type Pohled, type Obarveni } from './globus';
 import { zebricek, vrstvaPodleId, jmeno, hodnota, vlajka } from './svet';
 import { hranice, trida } from './mapa';
 import { t, radova, odkaz } from './jazyk';
 
-type EuSada = { id: string; hodnoty: Record<string, number>; desetinna: number; jednotka: string; stitek: string };
-type Data = { epizody: string[]; eu: EuSada[]; supermarkety: string; projekce: { k: number; tx: number; ty: number } };
+type Data = { epizody: string[] };
 
 const clamp = (x: number) => Math.min(1, Math.max(0, x));
 const hladce = (x: number) => x * x * (3 - 2 * x);
@@ -17,46 +17,22 @@ export function spustCestu(koren: HTMLElement) {
   const $ = <T extends Element>(s: string) => koren.querySelector<T>(s)!;
   const platno = $<HTMLCanvasElement>('[data-platno]');
   const scena = $<HTMLElement>('[data-scena]');
-  const mapa = $<HTMLElement>('[data-cz-mapa]');
-  const svgMapa = $<SVGSVGElement>('[data-cz-svg]');
   const tip = $<HTMLElement>('[data-tip]');
   const legenda = $<HTMLElement>('[data-legenda]');
-  const odkazyKapitol = koren.querySelectorAll<HTMLAnchorElement>('[data-kapitola]');
   const kroky = [...koren.querySelectorAll<HTMLElement>('[data-krok]')];
   const klidne = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const nf = (v: number, d = 1) => new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: d, maximumFractionDigits: d }).format(v).replace(/ /g, ' ');
 
-  let mapaVidet = 0;
-  const g = spustGlobus(platno, { oblouky: data.epizody, zacatek: 0, priSnimku: polozMapu, noc: true });
-
-  // Mapa Česka se supermarkety sedí přesně na Česku, jak je zrovna nakreslené na glóbusu. Mapa krajů je
-  // v Mercatorově projekci (src/data/cesko-mapa.json), glóbus v ortografické; obě zachovávají tvar,
-  // takže stačí stejné měřítko a posun spočítané ve středu Česka.
-  const P = data.projekce;
-  const STRED: [number, number] = [15.47, 49.8];
-  const svgX = (lon: number) => P.tx + P.k * (lon * Math.PI) / 180;
-  const svgY = (lat: number) => P.ty - P.k * Math.log(Math.tan(Math.PI / 4 + (lat * Math.PI) / 360));
-  function polozMapu() {
-    mapa.style.opacity = mapaVidet.toFixed(3);
-    mapa.classList.toggle('je-videt', mapaVidet > 0.6);
-    if (mapaVidet <= 0.001) return;
-    const a = g.bod(STRED[0] - 0.5, STRED[1]), b = g.bod(STRED[0] + 0.5, STRED[1]), c = g.bod(STRED[0], STRED[1]);
-    if (!a || !b || !c) return;
-    const s = (b[0] - a[0]) / (svgX(STRED[0] + 0.5) - svgX(STRED[0] - 0.5));
-    svgMapa.style.transform = `translate(${(c[0] - svgX(STRED[0]) * s).toFixed(1)}px, ${(c[1] - svgY(STRED[1]) * s).toFixed(1)}px) scale(${s.toFixed(4)})`;
-  }
+  const telefon = () => innerWidth < 900;
+  const g = spustGlobus(platno, { oblouky: data.epizody, zacatek: 0, noc: true });
 
   // --- obarvení států
   const ep = new Set(data.epizody);
   const tridaPalety = (pal: string[], i: number, n: number) => pal[n <= 1 ? pal.length - 1 : Math.round((i * (pal.length - 1)) / (n - 1))];
   const serie: Obarveni = (a3) => (a3 === 'CZE' ? 'orange' : ep.has(a3) ? 'navy' : 'zeme');
-  const cesko: Obarveni = (a3) => (a3 === 'CZE' ? 'orange' : 'zeme');
   // Tento měsíc: Česko a ostatní země EU
   const EU = new Set(['AUT', 'BEL', 'BGR', 'HRV', 'CYP', 'DNK', 'EST', 'FIN', 'FRA', 'DEU', 'GRC', 'HUN', 'IRL', 'ITA', 'LVA', 'LTU', 'LUX', 'MLT', 'NLD', 'POL', 'PRT', 'ROU', 'SVK', 'SVN', 'ESP', 'SWE']);
   const mesic: Obarveni = (a3) => (a3 === 'CZE' ? 'orange' : EU.has(a3) ? 'k2' : 'zeme');
-  // Pod mapou krajů se Česko na glóbusu ztratí: hrubý obrys ze světové mapy by vykukoval zpod přesné mapy
-  const ceskoPodMapou: Obarveni = () => 'zeme';
-  let podMapou = false;
   const obarveni = new Map<string, Obarveni>();
   function podleZebricku(id: string): Obarveni {
     const klic = 'z:' + id;
@@ -68,65 +44,37 @@ export function spustCestu(koren: HTMLElement) {
     }
     return obarveni.get(klic)!;
   }
-  function podleEu(id: string): Obarveni {
-    const klic = 'e:' + id;
-    if (!obarveni.has(klic)) {
-      const sada = data.eu.find((x) => x.id === id);
-      const hod = sada?.hodnoty ?? {};
-      const hr = hranice(Object.values(hod));
-      const m = new Map(Object.entries(hod).map(([a3, v]) => [a3, tridaPalety(['k1', 'k2', 'k3', 'k4', 'k5'], trida(v, hr), hr.length + 1)]));
-      obarveni.set(klic, (a3) => (a3 === 'CZE' ? 'orange' : m.get(a3) ?? 'zeme'));
-    }
-    return obarveni.get(klic)!;
-  }
 
   // --- kapitoly: pohled, barvy, legenda
-  let zebricekId = $<HTMLElement>('[data-zebricek][aria-pressed="true"]')?.dataset.zebricek ?? 'stesti';
-  let euId = $<HTMLElement>('[data-eu-sada][aria-pressed="true"]')?.dataset.euSada ?? data.eu[0]?.id;
+  let zebricekId = $<HTMLElement>('[data-zebricek]')?.dataset.zebricek ?? 'stesti';
   let aktivni = '';
   const POHLEDY: Record<string, Pohled> = {
     uvod: { lon: 17, lat: 36, k: 1 },
-    mesic: { lon: 14, lat: 47, k: 1.55 },
-    svet: { lon: -40, lat: 12, k: 1 },
-    zebricky: { lon: -300, lat: 24, k: 1 },
-    evropa: { lon: -345, lat: 51, k: 2.6 },
-    cesko: { lon: -344.6, lat: 49.8, k: 14 },
+    mesic: { lon: 12, lat: 51, k: 2.7 },
+    svet: { lon: 60, lat: 24, k: 1 },
   };
-  const telefon = () => innerWidth < 900;
-  function prepocitejCesko() {
-    const z = g.zoomNaCesko(telefon() ? 0.86 : 0.76);
-    POHLEDY.cesko = { lon: z.lon - 360, lat: z.lat, k: z.k };
-  }
 
   const tecka = (barva: string, text: string) => `<span><i style="background: var(--${barva});"></i>${text}</span>`;
-  const noc = () => `<span><i style="background: linear-gradient(90deg, rgba(10,18,40,.55), rgba(10,18,40,.12));"></i>${t('noc právě teď', 'night right now')}</span>`;
   const skala = (pal: string, text: string) => `<span><i class="skala" style="background: linear-gradient(90deg, var(--${pal}1), var(--${pal}3), var(--${pal}5));"></i>${text}</span>`;
+  const navod = legenda.textContent ?? ''; // „Vyber zemi…“ přímo ze stránky
   function obarviKapitolu() {
-    if (aktivni === 'zebricky') {
+    if (aktivni === 'svet') {
       g.obarvi(podleZebricku(zebricekId)); g.oblouky(false);
       legenda.innerHTML = tecka('orange', t('Česko', 'Czechia')) + skala('s', `${vrstvaPodleId(zebricekId)?.nazev ?? ''}: ${t('méně → víc', 'less → more')}`);
-    } else if (aktivni === 'evropa') {
-      g.obarvi(podleEu(euId)); g.oblouky(false);
-      const s = data.eu.find((x) => x.id === euId);
-      legenda.innerHTML = tecka('orange', 'Česko') + skala('k', `${s?.stitek ?? ''} v zemích EU: méně → víc`);
     } else if (aktivni === 'mesic') {
       g.obarvi(mesic); g.oblouky(false);
       legenda.innerHTML = tecka('orange', 'Česko') + tecka('k2', 'ostatní země EU');
-    } else if (aktivni === 'cesko') {
-      g.obarvi(podMapou ? ceskoPodMapou : cesko); g.oblouky(false);
-      legenda.innerHTML = `<span>${t('Každá tečka je jeden supermarket. Klikni na řetězec a zůstane jen on.', 'Every dot is one supermarket. Click a chain to show only that one.')}</span>`;
     } else {
       g.obarvi(serie); g.oblouky(true);
-      legenda.innerHTML = tecka('orange', t('Česko', 'Czechia')) + tecka('navy', t(`${data.epizody.length} zemí ze série Česko vs. svět`, `${data.epizody.length} countries from Czechia vs. the World`)) + noc();
+      legenda.textContent = navod;
     }
   }
   function nastavKapitolu(k: string) {
     aktivni = k;
     g.samoOtaceni(k === 'uvod');
-    g.noc(k === 'uvod' || k === 'svet');
+    g.noc(k === 'uvod');
     if (k !== 'uvod' && k !== 'svet') zavriSrovnani();
     obarviKapitolu();
-    for (const a of odkazyKapitol) a.classList.toggle('je-aktivni', a.dataset.kapitola === k);
     for (const el of kroky) el.classList.toggle('je-aktivni', el.dataset.krok === k);
     scena.dataset.kapitola = k;
   }
@@ -134,14 +82,11 @@ export function spustCestu(koren: HTMLElement) {
   // --- scroll: každá kapitola má úsek, kdy je glóbus v klidu (čteš ji), mezi úseky se plynule přesune.
   // U dlouhé kapitoly (souhrn měsíce) drží glóbus její pohled po celou dobu čtení.
   let drz: [number, number][] = [];
-  let kotvy: number[] = [];
   function zmer() {
-    prepocitejCesko();
+    if (telefon()) { naScroll(true); return; }
     const vh = innerHeight;
-    // na telefonu je nahoře glóbus, čte se v ploše pod ním
-    const s = scena.getBoundingClientRect();
     const hv = parseFloat(getComputedStyle(scena).top) || 64;
-    const stred = telefon() ? hv + s.height + (vh - hv - s.height) / 2 : vh / 2 + hv / 2;
+    const stred = vh / 2 + hv / 2;
     drz = kroky.map((el, i) => {
       const r = el.getBoundingClientRect();
       const top = r.top + scrollY, okraj = Math.min(r.height / 2, vh * 0.32);
@@ -152,10 +97,19 @@ export function spustCestu(koren: HTMLElement) {
       drz[i][0] = Math.max(drz[i][0], drz[i - 1][1] + 1);
       drz[i][1] = Math.max(drz[i][1], drz[i][0]);
     }
-    kotvy = drz.map(([a]) => a);
     naScroll(true);
   }
+  let bylTelefon = false;
   function naScroll(okamzite = false) {
+    if (telefon()) {
+      if (bylTelefon && aktivni === 'uvod') return;
+      bylTelefon = true;
+      g.nastav(POHLEDY.uvod, true);
+      nastavKapitolu('uvod');
+      return;
+    }
+    bylTelefon = false;
+    if (!drz.length) return;
     const y = scrollY;
     // i = poslední kapitola, jejíž úsek už začal
     let i = 0;
@@ -174,10 +128,6 @@ export function spustCestu(koren: HTMLElement) {
     g.nastav(p, okamzite && aktivni === '');
     const nova = f < 0.5 ? k0 : k1;
     if (nova !== aktivni) nastavKapitolu(nova);
-    mapaVidet = k1 === 'cesko' && k0 !== 'cesko' ? (klidne ? (f < 0.5 ? 0 : 1) : hladce(clamp((f - 0.6) / 0.35))) : k0 === 'cesko' ? 1 : 0;
-    if (mapaVidet > 0.5) skryjTip();
-    const pod = mapaVidet > 0.3;
-    if (pod !== podMapou) { podMapou = pod; if (aktivni === 'cesko') g.obarvi(pod ? ceskoPodMapou : cesko); }
     g.prekresli();
   }
   addEventListener('scroll', () => naScroll(), { passive: true });
@@ -185,50 +135,16 @@ export function spustCestu(koren: HTMLElement) {
   addEventListener('load', zmer);
   new ResizeObserver(() => zmer()).observe(koren);
 
-  // odkazy na kapitoly (lišta pod glóbusem, „Projeď to celé“): dojede tak, aby kapitola byla uprostřed
-  koren.addEventListener('click', (e) => {
-    const a = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[href^="#k-"]');
-    if (!a) return;
-    const i = kroky.findIndex((k) => `#${k.id}` === a.getAttribute('href'));
-    if (i < 0) return;
-    e.preventDefault();
-    scrollTo({ top: kotvy[i] + 1, behavior: klidne ? 'auto' : 'smooth' });
-  });
-
-  // přepínače v kapitolách (posílá je Cesta.astro)
-  koren.addEventListener('cesta:zebricek', (e) => { zebricekId = (e as CustomEvent).detail; if (aktivni === 'zebricky') obarviKapitolu(); });
-  koren.addEventListener('cesta:eu', (e) => { euId = (e as CustomEvent).detail; if (aktivni === 'evropa') obarviKapitolu(); });
-
-  // vlajky: najetí (na dotyku první ťuknutí) natočí glóbus na zemi, druhé ťuknutí ji otevře
-  const dotyk = matchMedia('(hover: none)').matches;
-  let zamereno: HTMLAnchorElement | null = null;
-  const zamer = (a: HTMLAnchorElement | null) => {
-    zamereno?.classList.remove('je-zamer');
-    zamereno = a;
-    a?.classList.add('je-zamer');
-    g.zamer(a?.dataset.zeme ?? null);
-  };
-  for (const a of koren.querySelectorAll<HTMLAnchorElement>('[data-vlajky] a')) {
-    a.addEventListener('mouseenter', () => zamer(a));
-    a.addEventListener('mouseleave', () => zamer(null));
-    a.addEventListener('focus', () => zamer(a));
-    a.addEventListener('blur', () => { if (!dotyk) zamer(null); });
-    a.addEventListener('click', (e) => { if (dotyk && zamereno !== a) { e.preventDefault(); zamer(a); } });
-  }
-  addEventListener('scroll', () => { if (zamereno && aktivni !== 'svet' && aktivni !== 'uvod') zamer(null); }, { passive: true });
+  // žebříček, na který člověk najel (posílá ho Cesta.astro)
+  koren.addEventListener('cesta:zebricek', (e) => { zebricekId = (e as CustomEvent).detail; if (aktivni === 'svet') obarviKapitolu(); });
 
   // --- bublina se jménem státu pod myší a klik na glóbus
   const popis = (a3: string): string => {
     const n = jmeno(a3);
     if (a3 === 'CZE') return `<b>${t('Česko', 'Czechia')}</b>`;
-    if (aktivni === 'zebricky') {
+    if (aktivni === 'svet') {
       const z = zebricek(zebricekId).find((x) => x.a3 === a3);
       return z?.r ? `${n} · <b>${t(`${z.r}.`, radova(z.r))} ${vrstvaPodleId(zebricekId)?.poradiSlovo ?? ''}</b>` : `${n} · ${t('bez dat', 'no data')}`;
-    }
-    if (aktivni === 'evropa') {
-      const s = data.eu.find((x) => x.id === euId);
-      const v = s?.hodnoty[a3];
-      return v === undefined ? n : `${n} · <b>${nf(v, s!.desetinna)}${s!.jednotka === '%' ? ' %' : ' ' + s!.jednotka}</b>`;
     }
     const i = data.epizody.indexOf(a3);
     return i >= 0 ? `${n} · <b>${t('díl', 'episode')} ${i + 1}</b>` : n;
@@ -242,7 +158,7 @@ export function spustCestu(koren: HTMLElement) {
     cekaTip = true;
     requestAnimationFrame(() => {
       cekaTip = false;
-      if (!posledni || mapaVidet > 0.5) return skryjTip();
+      if (!posledni) return skryjTip();
       const r = platno.getBoundingClientRect();
       const x = posledni.clientX - r.left, y = posledni.clientY - r.top;
       const a3 = g.statNa(x, y);
@@ -257,7 +173,7 @@ export function spustCestu(koren: HTMLElement) {
   platno.addEventListener('click', (e) => {
     if (!g.kliknuti()) return;
     const r = platno.getBoundingClientRect();
-    const a3 = mapaVidet > 0.5 ? null : g.statNa(e.clientX - r.left, e.clientY - r.top);
+    const a3 = g.statNa(e.clientX - r.left, e.clientY - r.top);
     // Na úvodu a u série: klik na stát hned ukáže srovnání s Českem, celé srovnání je až v kartě
     if ((aktivni === 'uvod' || aktivni === 'svet') && a3 && a3 !== 'CZE' && hodnota('pop', a3) !== undefined) {
       ukazSrovnani(a3, e.clientX - r.left, e.clientY - r.top);
@@ -265,9 +181,6 @@ export function spustCestu(koren: HTMLElement) {
     }
     if ((aktivni === 'uvod' || aktivni === 'svet') && srovnani && !srovnani.hidden) { zavriSrovnani(); return; }
     const url = aktivni === 'mesic' ? '/novinky/#souhrn'
-      : aktivni === 'zebricky' ? odkaz(`/zebricky/#z=${zebricekId}`)
-      : aktivni === 'evropa' ? `/novinky/#n-${euId}`
-      : aktivni === 'cesko' ? data.supermarkety
       : a3 && a3 !== 'CZE' ? odkaz(`/svet/#z=${a3}`) : odkaz('/svet/');
     location.href = url;
   });

@@ -7,7 +7,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
 const DATA = {
-  '/': ['src/content/novinky', 'src/data/epizody.ts', 'src/data/nove-na-webu.ts', 'src/data/serie.ts'],
+  '/': ['src/content/novinky', 'src/data/epizody.ts', 'src/data/serie.ts', 'src/components/uvod/Cesta.astro'],
   '/novinky/': ['src/content/novinky'],
   '/zebricky/': ['src/lib/zebricky.ts', 'src/data/zebricky.ts', 'src/content/grafy', 'src/data/svet.json'],
   '/zebricky/hokejove-tituly/': ['src/data/hokej-mistri.ts'],

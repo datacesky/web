@@ -348,4 +348,3 @@ for (const v of seznam) {
 }
 
 export const vrstvy = seznam.map(dvojjazycne);
-export const UVOD = ['obyvatele', 'mzda', 'cena-bytu', 'hdp-eu', 'median-veku'];
