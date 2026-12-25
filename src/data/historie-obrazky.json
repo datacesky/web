@@ -224,5 +224,32 @@
   "licence": "CC BY 4.0",
   "licenceUrl": "https://creativecommons.org/licenses/by/4.0",
   "zdroj": "https://commons.wikimedia.org/wiki/File:1989_November_Prague_Velvet_Revolution_Wenceslas_Square_night_time_protest.jpg"
+ },
+ "obdobi-cesko": {
+  "w": 800,
+  "h": 666,
+  "popisek": "Pražský hrad od Karlova mostu, 2013",
+  "autor": "Foto Godot13",
+  "licence": "CC BY-SA 4.0",
+  "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Czech-2013-Prague-View_from_Charles_Bridge_of_Prague_Castle.jpg"
+ },
+ "obdobi-jagellonci": {
+  "w": 500,
+  "h": 461,
+  "popisek": "Vladislavský sál na Pražském hradě při výročním trhu, 1607",
+  "autor": "Aegidius Sadeler",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Vladislavsk%C3%BD_s%C3%A1l.jpg"
+ },
+ "obdobi-19-stoleti": {
+  "w": 900,
+  "h": 430,
+  "popisek": "Pokládání základního kamene Národního divadla 16. května 1868, dobové vyobrazení",
+  "autor": "Zlatá Praha, 1908",
+  "licence": "volné dílo",
+  "licenceUrl": "",
+  "zdroj": "https://commons.wikimedia.org/wiki/File:Zakladni_kamen_Narodniho_divadla.JPG"
  }
 }

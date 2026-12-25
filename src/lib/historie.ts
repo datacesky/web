@@ -32,12 +32,13 @@ export function vladciProRok(rok: number): { hlavni: Vladce | null; vedlejsi: Vl
 // Roky vlády pro zobrazení (skutečný začátek a konec, pole od a do řídí jen mapu)
 export const roky = (v: Vladce) => v.vlada ?? (v.do > ROK_DO ? `${v.od}–dosud` : v.do === v.od ? String(v.od) : `${v.od}–${v.do}`);
 
-// Obyvatelé: mezi dvěma odhady oba (ať u roku 1355 nesvítí číslo z roku 1200), jinak poslední známé číslo
+// Obyvatelé: číslo z nejbližšího odhadu nebo sčítání (ať u roku 1355 nesvítí rok 1200 a u roku 1948 předválečné sčítání).
+// Do konce války ale platí sčítání 1930: číslo z roku 1950 je už po odsunu Němců.
 export function obyvateleProRok(rok: number) {
   let i = 0;
   OBYVATELE.forEach((x, k) => { if (x.rok <= rok) i = k; });
   const o = OBYVATELE[i], dalsi = OBYVATELE[i + 1];
-  return o.odhad && dalsi?.odhad && rok > o.rok ? [o, dalsi] : [o];
+  return dalsi && dalsi.rok - rok < rok - o.rok && !(o.rok === 1930 && rok < 1945) ? dalsi : o;
 }
 
 export const udalostiProRok = (rok: number) => UDALOSTI
@@ -66,19 +67,6 @@ export function cisloObyvatel(o: { od: number; do?: number; odhad: boolean }): s
     return stejna ? `${f(o.od)} – ${f(o.do)}${jednotka(o.do)}` : `${f(o.od)}${jednotka(o.od)} – ${f(o.do)}${jednotka(o.do)}`;
   }
   return `${f(o.od)}${jednotka(o.od)}`;
-}
-
-// Úseky časové osy: souvislé období jednoho rodu (podle hlavních vládců), mezery jako slovanská knížectví
-export function useky(): { od: number; do: number; rod: string }[] {
-  const out: { od: number; do: number; rod: string }[] = [];
-  for (let r = ROK_OD; r <= ROK_DO; r++) {
-    const v = vladciProRok(r).hlavni;
-    const rod = v?.rod ?? (r < 833 ? 'slovane' : r < 895 ? 'mojmirovci' : 'slovane');
-    const posl = out[out.length - 1];
-    if (posl && posl.rod === rod) posl.do = r;
-    else out.push({ od: r, do: r, rod });
-  }
-  return out;
 }
 
 // Milníky pro tlačítka ‹ › a přehrávání: změny území a začátky událostí

@@ -78,7 +78,7 @@ export function vytvorPopisky(vrstva: HTMLElement, mapa: Mapa, prekazky: () => {
     for (const v of poradi) if (v.p.druh === 'znacka') {
       const o = { cx: v.p.x * k.s + k.tx + (v.p.dx ?? 0), cy: v.p.y * k.s + k.ty + (v.p.dy ?? 0), r: v.p.r ?? 14 };
       // pod velký rok a tlačítka kolečko nepatří, sjede pod ně
-      for (const z of zakazane) if (krizi([o.cx - o.r, o.cy - o.r, o.cx + o.r, o.cy + o.r], z)) o.cy = z[3] + o.r + 1;
+      for (const z of zakazane) if (krizi([o.cx - o.r, o.cy - o.r, o.cx + o.r, o.cy + o.r], z)) o.cy = z[1] > okraj[3] / 2 ? z[1] - o.r - 1 : z[3] + o.r + 1; // nad legendu dole, nebo pod kartu nahoře
       for (let i = 0; i < 6; i++) {
         let hnulo = false;
         for (const h of kolecka.values()) {
@@ -99,7 +99,8 @@ export function vytvorPopisky(vrstva: HTMLElement, mapa: Mapa, prekazky: () => {
       let videt = false, dx = 0, dy = 0, svetly = false, vlevo = false, nad = false, sTextem = false, stitek = false;
       if (p.druh === 'znacka') {
         const { cx, cy, r } = kolecka.get(v)!;
-        videt = cx > okraj[0] - 4 && cx < okraj[2] + 4 && cy > okraj[1] - 4 && cy < okraj[3] + 4;
+        const o4 = p.vzdy ? -4 : r - 5; // u okraje celé kolečko, nebo nic (panovník vždycky)
+        videt = cx > okraj[0] + o4 && cx < okraj[2] - o4 && cy > okraj[1] + o4 && cy < okraj[3] - o4;
         if (videt) {
           if (!p.bezTextu) {
             // jméno vpravo, vlevo nebo nad kolečkem, nejradši celé na jedné barvě; panovník má jméno vždycky

@@ -150,6 +150,35 @@ python3 skripty/data_3d.py
 Skript stáhne asi 500 MB dat (ČSÚ, hranice obcí, Natural Earth), uloží si je do dočasné složky a trvá pár minut.
 Samotný model je v `src/lib/cesko3d.ts` (three.js) a `src/components/Cesko3D.astro`.
 
+## Historické okénko
+
+Stránka je `src/pages/historie.astro`, mapu kreslí `src/lib/historie-mapa.ts`, popisky rozmisťuje `src/lib/historie-popisky.ts`.
+
+| Co | Soubor |
+| :-- | :-- |
+| Období a jejich shrnutí, barva a obraz | `src/data/historie-obdobi.ts` |
+| Území podle let, panovníci, osobnosti, události | `src/data/historie-cas.ts` |
+| 25 zastavení Příběhu | `src/data/historie-pribeh.ts` |
+| Obrazy a jejich licence | `public/historie/`, `src/data/historie-obrazky.json` |
+
+Hranice jsou v `src/data/historie-atlas.json`. Skládají se z dnešních obcí a okresů, zdroje jsou v hlavičkách skriptů.
+Když se má změnit, kam která obec v kterém roce patřila, uprav `skripty/historie-atlas/atlas.py` a spusť postupně:
+
+```
+python3 skripty/historie-atlas/jednotky.py /tmp/historie-data
+```
+
+```
+python3 skripty/historie-atlas/atlas.py /tmp/historie-data /cesta/cliopatria.geojson
+```
+
+```
+python3 skripty/historie-atlas/oblouky.py /tmp/historie-data
+```
+
+Stínovaný reliéf dělá `skripty/historie-atlas/relief.py` z rastru Natural Earth SR_HR.
+Odkaz na rok: `/historie/#rok=1348`, na období: `/historie/#obdobi=husite`.
+
 ## Videa a náhledovky
 
 Stránka Videa (`/videa/`, stará adresa `/serie/` na ni přesměruje) už není v menu, vede na ni tlačítko „Všechna videa“

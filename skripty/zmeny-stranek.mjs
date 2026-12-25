@@ -21,7 +21,7 @@ const DATA = {
   '/mapa/': ['src/lib/mapa-ceska/temata.js', 'public/mapa-ceska/data'],
   '/mapa/kraje/': ['src/data/vrstvy.ts', 'src/data/kraje.json', 'src/data/mesta.json', 'public/data/vlaky.json'],
   '/en/mapa/': ['src/pages/mapa/kraje.astro', 'src/data/vrstvy.ts', 'src/data/kraje.json', 'src/data/mesta.json', 'public/data/vlaky.json'],
-  '/historie/': ['src/data/historie-cas.ts', 'src/data/historie-pribeh.ts', 'src/data/historie-obrazky.json'],
+  '/historie/': ['src/data/historie-cas.ts', 'src/data/historie-obdobi.ts', 'src/data/historie-pribeh.ts', 'src/data/historie-obrazky.json'],
   '/grafy/supermarkety-v-cesku/': ['public/data/obchody.json', 'src/components/SupermarketyFakta.astro'],
   '/hry/': ['src/data/hry.ts'],
   '/hry/letem-svetem/': ['src/data/letenky-zadani.ts'],

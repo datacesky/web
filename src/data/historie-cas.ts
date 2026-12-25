@@ -1,6 +1,7 @@
 // Historické okénko (/historie/): Česko na mapě rok po roku, od příchodu Slovanů po dnešek.
-// Mapa je ze skriptu skripty/historie_atlas.py (src/data/historie-atlas.json): malé díly území („atomy“),
-// tady se jen říká, které díly v kterém roce patří k českému státu a jak je obarvit.
+// Mapa je ze skriptů ve složce skripty/historie-atlas (src/data/historie-atlas.json): území složená z dnešních
+// obcí a okresů. Tady se říká, která území v kterém roce patří k českému státu a jak je obarvit. Sousedy
+// (i „ostatní habsburské země“ od roku 1526) si mapa bere z atlasu sama podle roku.
 // Stavy území podle Akademického atlasu českých dějin (územní vývoj, mapy 1Aa–1D) jako ve videu
 // „České dějiny na mapě“, doplněné o 20. století. Panovníci podle seznamu českých panovníků (Wikipedie,
 // české letopočty), roky vlády ověřené podle přehledu Panovníci českých zemí (Pedagogická fakulta UK), obyvatelé podle ČSÚ. Hranice jsou přibližné, slouží k představě.
@@ -86,16 +87,18 @@ const Z = (t: string, rok: string, poz?: [number, number]): Popisek => ({ t, rok
 
 // ---------------------------------------------------------------- skupiny dílů mapy
 const CECHY = ['cechy', 'kladsko'];
-const MORAVA_S_OPAVSKEM = ['morava', 'opavsko'];
+const CECHY_ZITAVA = [...CECHY, 'zitavsko'];
 const SLEZSKO_CZ = ['opavsko', 'jesenicko', 'tesinsko', 'hlucinsko'];
-const SLEZSKO_PL = ['horni-slezsko', 'dolni-slezsko', 'tesinsko-pl'];
-const SLEZSKO_1335 = [...SLEZSKO_CZ, ...SLEZSKO_PL];
+const SLEZSKO_PL = ['horni-slezsko', 'dolni-slezsko', 'tesinsko-pl', 'krosensko'];
+const SLEZSKO_1335 = [...SLEZSKO_CZ, ...SLEZSKO_PL, 'osvetimsko'];
 const SLEZSKO_1368 = [...SLEZSKO_1335, 'svidnicko'];
-const HORNI_LUZICE = ['budysinsko', 'zhorelecko'];
+const SLEZSKO_1457 = [...SLEZSKO_CZ, ...SLEZSKO_PL, 'svidnicko'];
+const SLEZSKO_1482 = [...SLEZSKO_CZ, 'horni-slezsko', 'dolni-slezsko', 'tesinsko-pl', 'svidnicko'];
+const LUZICE_1329 = ['budysinsko', 'zhorelecko'];
+const HORNI_LUZICE = [...LUZICE_1329, 'zitavsko'];
 const LUZICE = [...HORNI_LUZICE, 'dolni-luzice'];
 const MALOPOLSKO = ['krakovsko', 'sandomersko', 'podkarpatsko-zapad'];
 const UHRY = ['uhry', 'kral-uhry', 'slovensko', 'podkarpatska', 'burgenland', 'prekmurje', 'banat'];
-const RAK_ZEME = ['rakousy', 'styrsko', 'korutany', 'kransko', 'gorice', 'tyrolsko'];
 const CESKE_ZEME_1742 = ['cechy', 'chebsko', 'morava', 'opavsko', 'jesenicko', 'tesinsko', 'tesinsko-pl'];
 const CESKE_ZEME_1920 = ['cechy', 'chebsko', 'assko', 'morava', 'opavsko', 'jesenicko', 'tesinsko', 'hlucinsko', 'valticko', 'vitorazsko'];
 
@@ -140,7 +143,7 @@ export const STAVY: Stav[] = [
   {
     id: 'vm-884', od: 884, titul: 'Velká Morava na vrcholu', popis: 'Svatopluk získal Panonii, Slezsko a území Vislanů kolem Krakova. Od roku 890 uznávala jeho svrchovanost i česká knížata.',
     vrstvy: [...d('jadro', 'morava', 'opavsko', 'valticko', 'slovensko', 'weinviertel'),
-      ...d('priblizne', 'cechy', 'chebsko', 'kladsko', 'jesenicko', 'tesinsko', 'hlucinsko', ...SLEZSKO_PL, 'svidnicko', 'krakovsko', 'panonie')],
+      ...d('priblizne', 'cechy', 'chebsko', 'kladsko', 'jesenicko', 'tesinsko', 'hlucinsko', ...SLEZSKO_PL, 'osvetimsko', 'svidnicko', 'krakovsko', 'panonie')],
     popisky: [L('VELKÁ MORAVA', undefined, false, [19.1, 48.78]), L('ČECHY', '890', true), L('SLEZSKO', undefined, true), L('VISLANÉ', undefined, true), L('PANONIE', '884', true)],
     zmeny: [{ t: 'Panonie 884', plus: true }, { t: 'Čechy 890', plus: true }],
     legenda: { jadro: 'Velká Morava', priblizne: 'Svatoplukova svrchovanost (přibližně)' },
@@ -160,111 +163,121 @@ export const STAVY: Stav[] = [
   {
     id: 'boleslav-965', od: 965, titul: 'Boleslavská říše', popis: 'Za Boleslava I. a Boleslava II. patřily Praze na čas i Morava, Slezsko a Krakovsko. Hranice tehdejších panství jsou jen přibližné.',
     vrstvy: [...d('jadro', 'premyslovci-910'), ...d('priblizne', 'slavnikovci', 'kladsko'),
-      ...d('koruna', 'morava', 'opavsko', 'jesenicko', 'tesinsko', 'hlucinsko', ...SLEZSKO_PL, 'svidnicko', 'krakovsko', 'sandomersko')],
+      ...d('koruna', 'morava', 'opavsko', 'jesenicko', 'tesinsko', 'hlucinsko', ...SLEZSKO_PL, 'osvetimsko', 'svidnicko', 'krakovsko', 'sandomersko')],
     popisky: [L('ČECHY'), L('MORAVA'), L('SLEZSKO'), L('KRAKOVSKO'), L('SLAVNÍKOVCI', undefined, true)],
     legenda: { jadro: 'Přemyslovci', koruna: 'Další země pod vládou Prahy (přibližně)', priblizne: 'Slavníkovci (přibližně)' },
   },
   {
     id: 'cechy-995', od: 995, titul: 'Celé Čechy pod Přemyslovci', popis: 'Boleslav II. dal vyvraždit Slavníkovce a ovládl celé Čechy. Slezsko a Krakovsko kolem té doby získali polští Piastovci.',
-    vrstvy: [...d('jadro', ...CECHY), ...d('koruna', 'morava', 'opavsko'), ...d('ztrata', ...SLEZSKO_PL, 'svidnicko', 'krakovsko', 'sandomersko')],
+    vrstvy: [...d('jadro', ...CECHY), ...d('koruna', 'morava', 'opavsko', 'hlucinsko'), ...d('ztrata', ...SLEZSKO_PL, 'osvetimsko', 'svidnicko', 'krakovsko', 'sandomersko')],
     popisky: [L('ČECHY', '995'), L('MORAVA'), Z('Polsku asi 990', '', P['SLEZSKO'])],
     zmeny: [{ t: 'Slavníkovské panství 995', plus: true }, { t: 'Slezsko a Krakovsko Polsku', plus: false }],
   },
   {
     id: 'chrabry-1003', od: 1003, titul: 'Polský kníže v Praze', popis: 'Po sporech o trůn se Prahy na rok zmocnil polský kníže Boleslav Chrabrý. Pod jeho vládou byla i Morava, Slezsko a Krakovsko.',
-    vrstvy: [...d('jadro', ...CECHY), ...d('unie', 'polsko', ...MALOPOLSKO, ...SLEZSKO_PL, 'svidnicko', 'morava', 'opavsko', 'jesenicko', 'tesinsko', 'hlucinsko', 'budysinsko', 'dolni-luzice')],
+    vrstvy: [...d('jadro', ...CECHY), ...d('unie', 'polsko', ...MALOPOLSKO, ...SLEZSKO_PL, 'svidnicko', 'morava', 'opavsko', 'jesenicko', 'tesinsko', 'hlucinsko', ...HORNI_LUZICE, 'dolni-luzice')],
     popisky: [L('ČECHY'), L('POLSKO'), L('MORAVA', undefined, true)],
     legenda: { unie: 'Polsko Boleslava Chrabrého (přibližně)' },
   },
   {
     id: 'cechy-1004', od: 1004, titul: 'Čechy bez Moravy', popis: 'Jaromír s německou pomocí vyhnal Poláky z Prahy. Morava ale zůstala polská.',
-    vrstvy: [...d('jadro', ...CECHY), ...d('ztrata', 'morava', 'opavsko')],
+    vrstvy: [...d('jadro', ...CECHY), ...d('ztrata', 'morava', 'opavsko', 'hlucinsko')],
     popisky: [L('ČECHY'), Z('Polsku', '', P['MORAVA'])],
   },
   {
     id: 'cechy-morava-1029', od: 1029, titul: 'Čechy a Morava', popis: 'Oldřich a jeho syn Břetislav získali zpět Moravu. Od té doby tvoří Čechy a Morava jádro českého státu.',
-    vrstvy: d('jadro', ...CECHY, 'morava', 'opavsko'),
+    vrstvy: d('jadro', ...CECHY, 'morava', 'opavsko', 'hlucinsko'),
     popisky: [L('ČECHY'), L('MORAVA', '1029')], zmeny: [{ t: 'Morava 1029', plus: true }],
   },
   {
+    id: 'luzice-1158', od: 1158, titul: 'Horní Lužice', popis: 'Vladislav II. dostal od císaře Fridricha Barbarossy královskou korunu a připadla mu i Horní Lužice kolem Budyšína. Přemyslovci ji drželi 95 let.',
+    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko', 'hlucinsko'), ...d('koruna', ...HORNI_LUZICE)],
+    popisky: [L('ČECHY'), L('MORAVA'), L('HORNÍ LUŽICE', '1158', true)], zmeny: [{ t: 'Horní Lužice 1158', plus: true }],
+  },
+  {
     id: 'otakar-1251', od: 1251, titul: 'Přemysl Otakar II. v Rakousích', popis: 'Mladý Přemysl Otakar získal Rakousy a sňatek s Markétou Babenberskou mu je pojistil. O dva roky později se stal českým králem.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko'), ...d('koruna', 'rakousy')],
-    popisky: [L('ČECHY'), L('MORAVA'), L('RAKOUSY', '1251')], zmeny: [{ t: 'Rakousy 1251', plus: true }],
+    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko', 'hlucinsko'), ...d('koruna', 'rakousy', ...HORNI_LUZICE)],
+    popisky: [L('ČECHY'), L('MORAVA'), L('RAKOUSY', '1251'), L('HORNÍ LUŽICE', undefined, true)], zmeny: [{ t: 'Rakousy 1251', plus: true }],
+  },
+  {
+    id: 'otakar-1253', od: 1253, titul: 'Přemysl Otakar II. králem', popis: 'Horní Lužici dostali braniborští markrabí jako věno české princezny. Přemyslu Otakarovi II. zůstaly Čechy, Morava a Rakousy.',
+    vrstvy: [...d('jadro', ...CECHY_ZITAVA, 'morava', 'opavsko', 'hlucinsko'), ...d('koruna', 'rakousy'), ...d('ztrata', ...LUZICE_1329)],
+    popisky: [L('ČECHY'), L('MORAVA'), L('RAKOUSY', '1251'), Z('Braniborsku 1253', '', P['HORNÍ LUŽICE'])], zmeny: [{ t: 'Horní Lužice 1253', plus: false }],
   },
   {
     id: 'otakar-1261', od: 1261, titul: 'Štýrsko', popis: 'Po vítězství nad Uhry u Kressenbrunnu v roce 1260 získal Přemysl Otakar II. Štýrsko.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko'), ...d('koruna', 'rakousy', 'styrsko')],
+    vrstvy: [...d('jadro', ...CECHY_ZITAVA, 'morava', 'opavsko', 'hlucinsko'), ...d('koruna', 'rakousy', 'styrsko')],
     popisky: [L('ČECHY'), L('MORAVA'), L('RAKOUSY', '1251', true), L('ŠTÝRSKO', '1261')], zmeny: [{ t: 'Štýrsko 1261', plus: true }],
   },
   {
     id: 'otakar-1266', od: 1266, titul: 'Chebsko', popis: 'Přemysl Otakar II. získal i Chebsko na západě Čech.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko'), ...d('koruna', 'rakousy', 'styrsko', 'chebsko')],
+    vrstvy: [...d('jadro', ...CECHY_ZITAVA, 'morava', 'opavsko', 'hlucinsko'), ...d('koruna', 'rakousy', 'styrsko', 'chebsko')],
     popisky: [L('ČECHY'), L('MORAVA'), L('RAKOUSY', undefined, true), L('ŠTÝRSKO', undefined, true), L('CHEBSKO', '1266', true)], zmeny: [{ t: 'Chebsko 1266', plus: true }],
   },
   {
     id: 'otakar-1269', od: 1269, titul: 'Od Krkonoš až k Jadranu', popis: 'Podle dohody s korutanským vévodou Oldřichem získal po jeho smrti Korutany a Kraňsko a jako generální kapitán spravoval i Furlansko. Král železný a zlatý vládl od Krkonoš až k Jadranu.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko'), ...d('koruna', 'rakousy', 'styrsko', 'chebsko', 'korutany', 'kransko'), ...d('priblizne', 'furlansko')],
+    vrstvy: [...d('jadro', ...CECHY_ZITAVA, 'morava', 'opavsko', 'hlucinsko'), ...d('koruna', 'rakousy', 'styrsko', 'chebsko', 'korutany', 'kransko'), ...d('priblizne', 'furlansko')],
     popisky: [L('ČECHY'), L('MORAVA'), L('RAKOUSY', undefined, true), L('ŠTÝRSKO', undefined, true), L('KORUTANY', '1269'), L('KRAŇSKO', '1269'), L('FURLANSKO', 'správa', true)],
     zmeny: [{ t: 'Korutany a Kraňsko 1269', plus: true }], legenda: { priblizne: 'Spravované území (přibližně)' },
   },
   {
     id: 'otakar-1273', od: 1273, titul: 'Spor s Rudolfem Habsburským', popis: 'Říšští kurfiřti zvolili římským králem Rudolfa Habsburského. Přemysl Otakar II. ho odmítl uznat a Rudolf mu začal brát alpské země.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko'), ...d('koruna', 'rakousy', 'styrsko', 'chebsko', 'korutany', 'kransko')],
+    vrstvy: [...d('jadro', ...CECHY_ZITAVA, 'morava', 'opavsko', 'hlucinsko'), ...d('koruna', 'rakousy', 'styrsko', 'chebsko', 'korutany', 'kransko')],
     popisky: [L('ČECHY'), L('MORAVA'), L('RAKOUSY', undefined, true), L('ŠTÝRSKO', undefined, true), L('KORUTANY', undefined, true), L('KRAŇSKO', undefined, true)],
   },
   {
     id: 'otakar-1276', od: 1276, titul: 'O všechno přišel', popis: 'Vídeňským mírem musel Přemysl Otakar II. vydat Rakousy, Štýrsko, Korutany, Kraňsko i Chebsko. O dva roky později padl na Moravském poli.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko'), ...d('ztrata', 'rakousy', 'styrsko', 'chebsko', 'korutany', 'kransko')],
+    vrstvy: [...d('jadro', ...CECHY_ZITAVA, 'morava', 'opavsko', 'hlucinsko'), ...d('ztrata', 'rakousy', 'styrsko', 'chebsko', 'korutany', 'kransko')],
     popisky: [L('ČECHY'), L('MORAVA'), Z('Habsburkům 1276', '', [15.0, 47.6])], zmeny: [{ t: 'Alpské země a Chebsko 1276', plus: false }],
   },
   {
     id: 'vaclav2-1291', od: 1291, titul: 'Václav II. a Krakov', popis: 'Václav II. bohatl na kutnohorském stříbře. Získal Krakovsko a Sandoměřsko a lenní hold mu složila hornoslezská knížata.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko'), ...d('koruna', 'krakovsko', 'sandomersko', 'podkarpatsko-zapad', 'horni-slezsko', 'tesinsko-pl', 'tesinsko')],
+    vrstvy: [...d('jadro', ...CECHY_ZITAVA, 'morava', 'opavsko', 'hlucinsko'), ...d('koruna', 'krakovsko', 'sandomersko', 'podkarpatsko-zapad', 'horni-slezsko', 'tesinsko-pl', 'tesinsko', 'osvetimsko')],
     popisky: [L('ČECHY'), L('MORAVA'), L('KRAKOVSKO', '1291'), L('HORNÍ SLEZSKO', '1289', true)], zmeny: [{ t: 'Krakovsko 1291', plus: true }, { t: 'Horní Slezsko 1289', plus: true }],
   },
   {
     id: 'vaclav2-1300', od: 1300, titul: 'Václav II. polským králem', popis: 'V Hnězdně byl Václav II. korunován polským králem. Česko a Polsko měly společného panovníka.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko'), ...d('koruna', 'horni-slezsko', 'tesinsko-pl', 'tesinsko'), ...d('unie', 'polsko-1300')],
+    vrstvy: [...d('jadro', ...CECHY_ZITAVA, 'morava', 'opavsko', 'hlucinsko'), ...d('koruna', 'horni-slezsko', 'tesinsko-pl', 'tesinsko', 'osvetimsko'), ...d('unie', 'polsko-1300')],
     popisky: [L('ČECHY'), L('MORAVA'), L('POLSKO', '1300')], zmeny: [{ t: 'Polsko 1300', plus: true }],
   },
   {
     id: 'vaclav3-1301', od: 1301, titul: 'Tři koruny', popis: 'Syn Václava II. dostal v jedenácti letech uherskou korunu. Přemyslovci vládli Čechám, Polsku i Uhrám.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko'), ...d('koruna', 'horni-slezsko', 'tesinsko-pl', 'tesinsko'), ...d('unie', 'polsko-1300', ...UHRY)],
+    vrstvy: [...d('jadro', ...CECHY_ZITAVA, 'morava', 'opavsko', 'hlucinsko'), ...d('koruna', 'horni-slezsko', 'tesinsko-pl', 'tesinsko', 'osvetimsko'), ...d('unie', 'polsko-1300', ...UHRY)],
     popisky: [L('ČECHY'), L('MORAVA'), L('POLSKO', '1300'), L('UHRY', '1301')], zmeny: [{ t: 'Uhry 1301', plus: true }],
   },
   {
     id: 'vaclav3-1305', od: 1305, titul: 'Konec v Uhrách', popis: 'Václav III. se uherské koruny vzdal. Zůstalo mu Polsko, kam se chystal táhnout.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko'), ...d('koruna', 'horni-slezsko', 'tesinsko-pl', 'tesinsko'), ...d('unie', 'polsko-1300'), ...d('ztrata', ...UHRY)],
+    vrstvy: [...d('jadro', ...CECHY_ZITAVA, 'morava', 'opavsko', 'hlucinsko'), ...d('koruna', 'horni-slezsko', 'tesinsko-pl', 'tesinsko', 'osvetimsko'), ...d('unie', 'polsko-1300'), ...d('ztrata', ...UHRY)],
     popisky: [L('ČECHY'), L('MORAVA'), L('POLSKO'), Z('Uhry 1305', '', P['UHRY'])], zmeny: [{ t: 'Uhry 1305', plus: false }],
   },
   {
     id: 'konec-premyslovcu', od: 1306, titul: 'Konec Přemyslovců', popis: 'Václava III. zavraždili v Olomouci. Polsko se odtrhlo a o český trůn se čtyři roky přetahovali Habsburkové a Korutanci.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko'), ...d('ztrata', 'polsko-1300', 'horni-slezsko', 'tesinsko-pl', 'tesinsko')],
+    vrstvy: [...d('jadro', ...CECHY_ZITAVA, 'morava', 'opavsko', 'hlucinsko'), ...d('ztrata', 'polsko-1300', 'horni-slezsko', 'tesinsko-pl', 'tesinsko', 'osvetimsko')],
     popisky: [L('ČECHY'), L('MORAVA'), Z('Polsko 1306', '', P['POLSKO'])], zmeny: [{ t: 'Polsko 1306', plus: false }],
   },
   {
     id: 'jan-1310', od: 1310, titul: 'Lucemburkové', popis: 'Čtrnáctiletý Jan Lucemburský si vzal Elišku Přemyslovnu a s ní i českou korunu.',
-    vrstvy: d('jadro', ...CECHY, 'morava', 'opavsko'),
+    vrstvy: d('jadro', ...CECHY_ZITAVA, 'morava', 'opavsko', 'hlucinsko'),
     popisky: [L('ČECHY'), L('MORAVA')],
   },
   {
     id: 'jan-1319', od: 1319, titul: 'Budyšínsko', popis: 'Jan Lucemburský připojil Budyšínsko, první část Horní Lužice.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko'), ...d('koruna', 'budysinsko')],
+    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko', 'hlucinsko'), ...d('koruna', 'budysinsko')],
     popisky: [L('ČECHY'), L('MORAVA'), L('BUDYŠÍNSKO', '1319', true)], zmeny: [{ t: 'Budyšínsko 1319', plus: true }],
   },
   {
     id: 'jan-1322', od: 1322, titul: 'Chebsko', popis: 'Chebsko dostal Jan Lucemburský do zástavy od římského krále Ludvíka Bavora. Už nikdy ho nevydal.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko'), ...d('koruna', 'budysinsko', 'chebsko')],
+    vrstvy: [...d('jadro', ...CECHY, 'morava', 'opavsko', 'hlucinsko'), ...d('koruna', 'budysinsko', 'chebsko')],
     popisky: [L('ČECHY'), L('MORAVA'), L('BUDYŠÍNSKO', '1319', true), L('CHEBSKO', '1322', true)], zmeny: [{ t: 'Chebsko 1322', plus: true }],
   },
   {
     id: 'jan-1329', od: 1329, titul: 'Slezsko a Zhořelecko', popis: 'Slezská knížata jedno po druhém přijímala Jana Lucemburského za pána. Přibylo i Zhořelecko, takže celá Horní Lužice patřila k Čechám.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'chebsko'), ...d('koruna', ...SLEZSKO_1335, ...HORNI_LUZICE)],
+    vrstvy: [...d('jadro', ...CECHY, 'morava', 'chebsko'), ...d('koruna', ...SLEZSKO_1335, ...LUZICE_1329)],
     popisky: [L('ČECHY'), L('MORAVA'), L('SLEZSKO', '1327–1335'), L('HORNÍ LUŽICE', '1329', true)], zmeny: [{ t: 'Slezská knížectví', plus: true }, { t: 'Zhořelecko 1329', plus: true }],
   },
   {
     id: 'jan-1335', od: 1335, titul: 'Slezsko natrvalo', popis: 'V Trenčíně se polský král vzdal nároků na Slezsko a Jan Lucemburský na polskou korunu.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'chebsko'), ...d('koruna', ...SLEZSKO_1335, ...HORNI_LUZICE)],
+    vrstvy: [...d('jadro', ...CECHY, 'morava', 'chebsko'), ...d('koruna', ...SLEZSKO_1335, ...LUZICE_1329)],
     popisky: [L('ČECHY'), L('MORAVA'), L('SLEZSKO', '1335'), L('HORNÍ LUŽICE', '1329', true)],
   },
   {
@@ -301,76 +314,81 @@ export const STAVY: Stav[] = [
     popisky: [L('ČECHY'), L('MORAVA'), L('SLEZSKO'), L('LUŽICE', undefined, true)],
   },
   {
+    id: 'jiri-1458', od: 1458, titul: 'Jiří z Poděbrad', popis: 'Sněm zvolil králem domácího šlechtice. Osvětimské knížectví na východě Slezska koupil v roce 1457 polský král.',
+    vrstvy: [...d('jadro', ...CECHY, 'morava', 'chebsko'), ...d('koruna', ...SLEZSKO_1457, ...LUZICE), ...d('ztrata', 'osvetimsko')],
+    popisky: [L('ČECHY'), L('MORAVA'), L('SLEZSKO'), L('LUŽICE', undefined, true), Z('Polsku 1457', '', [19.6, 49.72])], zmeny: [{ t: 'Osvětimsko 1457', plus: false }],
+  },
+  {
     id: 'dva-krale', od: 1469, titul: 'Dva čeští králové', popis: 'Uherský král Matyáš Korvín se dal zvolit českým králem a obsadil Moravu, Slezsko a Lužici. Skoro dvacet let měly české země dva krále.',
-    vrstvy: [...d('jadro', ...CECHY, 'chebsko'), ...d('cizi', 'morava', ...SLEZSKO_1368, ...LUZICE)],
+    vrstvy: [...d('jadro', ...CECHY, 'chebsko'), ...d('cizi', 'morava', ...SLEZSKO_1457, ...LUZICE)],
     popisky: [L('ČECHY'), L('MORAVA'), L('SLEZSKO'), L('LUŽICE', undefined, true)],
     legenda: { cizi: 'Pod vládou Matyáše Korvína' }, zmeny: [{ t: 'Morava, Slezsko, Lužice Matyášovi', plus: false }],
   },
   {
     id: 'jagellonci-1490', od: 1490, titul: 'Jagellonci a Uhry', popis: 'Po Matyášově smrti získal Vladislav Jagellonský zpět vedlejší země i uherskou korunu a přestěhoval se do Budína.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'chebsko'), ...d('koruna', ...SLEZSKO_1368, ...LUZICE), ...d('unie', ...UHRY)],
+    vrstvy: [...d('jadro', ...CECHY, 'morava', 'chebsko'), ...d('koruna', ...SLEZSKO_1482, ...LUZICE), ...d('unie', ...UHRY)],
     popisky: [L('ČECHY'), L('MORAVA'), L('SLEZSKO'), L('LUŽICE', undefined, true), L('UHRY', '1490')], zmeny: [{ t: 'Uhry 1490', plus: true }],
   },
   {
     id: 'habsburkove-1526', od: 1526, titul: 'Habsburkové', popis: 'Po smrti Ludvíka u Moháče zvolila šlechta králem Ferdinanda Habsburského. Země Koruny české se staly součástí habsburské monarchie.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'chebsko'), ...d('koruna', ...SLEZSKO_1368, ...LUZICE), ...d('ricce', ...RAK_ZEME, 'kral-uhry', 'slovensko', 'burgenland')],
+    vrstvy: [...d('jadro', ...CECHY, 'morava', 'chebsko'), ...d('koruna', ...SLEZSKO_1482, ...LUZICE)],
     popisky: [L('ČECHY'), L('MORAVA'), L('SLEZSKO'), L('LUŽICE', undefined, true)], legenda: { ricce: 'Další habsburské země' },
   },
   {
     id: 'luzice-1635', od: 1635, titul: 'Lužice Sasku', popis: 'Pražským mírem připadly obě Lužice saskému kurfiřtovi. Česká koruna o ně přišla natrvalo.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'chebsko'), ...d('koruna', ...SLEZSKO_1368), ...d('ricce', ...RAK_ZEME, 'kral-uhry', 'slovensko', 'burgenland'), ...d('ztrata', ...LUZICE)],
+    vrstvy: [...d('jadro', ...CECHY, 'morava', 'chebsko'), ...d('koruna', ...SLEZSKO_1482), ...d('ztrata', ...LUZICE)],
     popisky: [L('ČECHY'), L('MORAVA'), L('SLEZSKO'), Z('Sasku 1635', '', P['LUŽICE'])], legenda: { ricce: 'Další habsburské země' },
     zmeny: [{ t: 'Horní a Dolní Lužice 1635', plus: false }],
   },
   {
     id: 'uhry-1699', od: 1699, titul: 'Celé Uhry', popis: 'Po obléhání Vídně Habsburkové vytlačili Turky a Karlovickým mírem získali celé Uhry.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'chebsko'), ...d('koruna', ...SLEZSKO_1368), ...d('ricce', ...RAK_ZEME, 'kral-uhry', 'slovensko', 'burgenland', 'uhry', 'podkarpatska', 'prekmurje')],
+    vrstvy: [...d('jadro', ...CECHY, 'morava', 'chebsko'), ...d('koruna', ...SLEZSKO_1482)],
     popisky: [L('ČECHY'), L('MORAVA'), L('SLEZSKO'), L('UHRY', '1699', true)], legenda: { ricce: 'Další habsburské země' },
   },
   {
     id: 'banat-1718', od: 1718, titul: 'Habsburská monarchie', popis: 'Habsburkové získali i Banát. Monarchie sahala od Čech po Sedmihradsko.',
-    vrstvy: [...d('jadro', ...CECHY, 'morava', 'chebsko'), ...d('koruna', ...SLEZSKO_1368), ...d('ricce', ...RAK_ZEME, ...UHRY)],
+    vrstvy: [...d('jadro', ...CECHY, 'morava', 'chebsko'), ...d('koruna', ...SLEZSKO_1482)],
     popisky: [L('ČECHY'), L('MORAVA'), L('SLEZSKO'), L('UHRY', undefined, true)], legenda: { ricce: 'Další habsburské země' },
   },
   {
     id: 'slezsko-1742', od: 1742, titul: 'Slezsko Prusku', popis: 'Marie Terezie prohrála válku s pruským králem Fridrichem II. Většina Slezska, Kladsko i Hlučínsko připadly Prusku. Zbylo jen Rakouské Slezsko.',
-    vrstvy: [...d('jadro', ...CESKE_ZEME_1742), ...d('ricce', ...RAK_ZEME, ...UHRY), ...d('ztrata', 'horni-slezsko', 'dolni-slezsko', 'svidnicko', 'kladsko', 'hlucinsko')],
+    vrstvy: [...d('jadro', ...CESKE_ZEME_1742), ...d('ztrata', 'horni-slezsko', 'dolni-slezsko', 'svidnicko', 'kladsko', 'hlucinsko')],
     popisky: [L('ČECHY'), L('MORAVA'), Z('Prusku 1742', '', P['SLEZSKO'])], legenda: { ricce: 'Další habsburské země' },
     zmeny: [{ t: 'Slezsko, Kladsko a Hlučínsko 1742', plus: false }],
   },
   {
     id: 'halic-1772', od: 1772, titul: 'Halič', popis: 'Při prvním dělení Polska získali Habsburkové Halič.',
-    vrstvy: [...d('jadro', ...CESKE_ZEME_1742), ...d('ricce', ...RAK_ZEME, ...UHRY, 'halic', 'krakovsko', 'podkarpatsko-zapad'), ...d('ztrata', 'horni-slezsko', 'dolni-slezsko', 'svidnicko', 'kladsko', 'hlucinsko')],
+    vrstvy: [...d('jadro', ...CESKE_ZEME_1742), ...d('ztrata', 'horni-slezsko', 'dolni-slezsko', 'svidnicko', 'kladsko', 'hlucinsko')],
     popisky: [L('ČECHY'), L('MORAVA'), L('HALIČ', '1772', true)], legenda: { ricce: 'Další habsburské země' },
   },
   {
     id: 'assko-1775', od: 1775, titul: 'Ašsko', popis: 'K Čechám se definitivně připojilo Ašsko, poslední kousek dnešního Česka. Habsburkové získali i Bukovinu.',
-    vrstvy: [...d('jadro', ...CESKE_ZEME_1742, 'assko'), ...d('ricce', ...RAK_ZEME, ...UHRY, 'halic', 'krakovsko', 'podkarpatsko-zapad', 'bukovina')],
+    vrstvy: d('jadro', ...CESKE_ZEME_1742, 'assko'),
     popisky: [L('ČECHY'), L('MORAVA')], legenda: { ricce: 'Další habsburské země' }, zmeny: [{ t: 'Ašsko 1775', plus: true }],
   },
   {
     id: 'cisarstvi-1815', od: 1815, titul: 'Rakouské císařství', popis: 'Habsburkové se v roce 1804 prohlásili rakouskými císaři. Po Vídeňském kongresu získali Benátsko, Lombardii, Dalmácii i Salcbursko.',
-    vrstvy: [...d('jadro', ...CESKE_ZEME_1742, 'assko'), ...d('ricce', ...RAK_ZEME, 'innviertel', 'salcbursko', ...UHRY, 'halic', 'krakovsko', 'podkarpatsko-zapad', 'bukovina', 'benatsko', 'furlansko', 'lombardie', 'dalmacie', 'istrie')],
+    vrstvy: d('jadro', ...CESKE_ZEME_1742, 'assko'),
     popisky: [L('ČECHY'), L('MORAVA')], legenda: { ricce: 'Rakouské císařství' },
   },
   {
     id: 'lombardie-1859', od: 1859, titul: 'Ztráta Lombardie', popis: 'Po prohrané válce s Francií a Sardinií přišli Habsburkové o Lombardii.',
-    vrstvy: [...d('jadro', ...CESKE_ZEME_1742, 'assko'), ...d('ricce', ...RAK_ZEME, 'innviertel', 'salcbursko', ...UHRY, 'halic', 'krakovsko', 'podkarpatsko-zapad', 'bukovina', 'benatsko', 'furlansko', 'dalmacie', 'istrie')],
+    vrstvy: d('jadro', ...CESKE_ZEME_1742, 'assko'),
     popisky: [L('ČECHY'), L('MORAVA')], legenda: { ricce: 'Rakouské císařství' },
   },
   {
     id: 'valka-1866', od: 1866, titul: 'Prusko-rakouská válka', popis: 'Rozhodující bitva se odehrála u Hradce Králové. Rakousko prohrálo a přišlo o Benátsko.',
-    vrstvy: [...d('jadro', ...CESKE_ZEME_1742, 'assko'), ...d('ricce', ...RAK_ZEME, 'innviertel', 'salcbursko', ...UHRY, 'halic', 'krakovsko', 'podkarpatsko-zapad', 'bukovina', 'dalmacie', 'istrie')],
+    vrstvy: d('jadro', ...CESKE_ZEME_1742, 'assko'),
     popisky: [L('ČECHY'), L('MORAVA')], legenda: { ricce: 'Rakouské císařství' },
   },
   {
     id: 'ru-1867', od: 1867, titul: 'Rakousko-Uhersko', popis: 'Monarchie se rozdělila na rakouskou a uherskou část se společným panovníkem. Češi rovnoprávnost s Uhry nezískali.',
-    vrstvy: [...d('jadro', ...CESKE_ZEME_1742, 'assko'), ...d('ricce', ...RAK_ZEME, 'innviertel', 'salcbursko', ...UHRY, 'halic', 'krakovsko', 'podkarpatsko-zapad', 'bukovina', 'dalmacie', 'istrie')],
+    vrstvy: d('jadro', ...CESKE_ZEME_1742, 'assko'),
     popisky: [L('ČECHY'), L('MORAVA')], legenda: { ricce: 'Rakousko-Uhersko' },
   },
   {
     id: 'bosna-1878', od: 1878, titul: 'Bosna', popis: 'Rakousko-Uhersko obsadilo Bosnu a Hercegovinu, v roce 1908 ji připojilo.',
-    vrstvy: [...d('jadro', ...CESKE_ZEME_1742, 'assko'), ...d('ricce', ...RAK_ZEME, 'innviertel', 'salcbursko', ...UHRY, 'halic', 'krakovsko', 'podkarpatsko-zapad', 'bukovina', 'dalmacie', 'istrie', 'bosna')],
+    vrstvy: d('jadro', ...CESKE_ZEME_1742, 'assko'),
     popisky: [L('ČECHY'), L('MORAVA')], legenda: { ricce: 'Rakousko-Uhersko' },
   },
   {
@@ -399,8 +417,8 @@ export const STAVY: Stav[] = [
   },
   {
     id: 'protektorat-1939', od: 1939, titul: 'Protektorát Čechy a Morava', popis: '15. března 1939 obsadila zbytek českých zemí německá armáda. Slovensko vyhlásilo samostatný stát pod vlivem Německa.',
-    vrstvy: [...d('cizi', 'protektorat'), ...d('ricce', 'sudety', 'zaolzi')],
-    popisky: [L('PROTEKTORÁT'), L('SUDETY', undefined, true)], legenda: { cizi: 'Protektorát pod německou okupací', ricce: 'Připojeno k Německu' },
+    vrstvy: d('cizi', 'protektorat'),
+    popisky: [L('PROTEKTORÁT'), L('SUDETY', undefined, true)], legenda: { cizi: 'Protektorát pod německou okupací' },
   },
   {
     id: 'csr-1945', od: 1945, titul: 'Obnovené Československo', popis: 'Po válce se obnovilo Československo v předválečných hranicích, jen bez Podkarpatské Rusi, kterou získal Sovětský svaz.',
@@ -432,22 +450,77 @@ export const STAVY: Stav[] = [
 
 // Muté popisky sousedů (jen když stejný název není v popiscích stavu)
 export const SOUSEDE: { t: string; poz: [number, number]; od: number; do: number }[] = [
-  { t: 'FRANSKÁ ŘÍŠE', poz: [11.2, 49.9], od: 600, do: 842 }, { t: 'AVAŘI', poz: [19.8, 46.9], od: 600, do: 795 },
-  { t: 'VÝCHODOFRANSKÁ ŘÍŠE', poz: [11.3, 50.3], od: 843, do: 961 }, { t: 'MAĎAŘI', poz: [19.8, 46.9], od: 896, do: 999 },
-  { t: 'SVATÁ ŘÍŠE ŘÍMSKÁ', poz: [11.0, 50.8], od: 962, do: 1806 }, { t: 'BAVORSKO', poz: [11.9, 48.45], od: 900, do: 1918 },
-  { t: 'MÍŠEŇ', poz: [13.0, 51.15], od: 965, do: 1422 }, { t: 'SASKO', poz: [12.9, 51.15], od: 1423, do: 1918 },
-  { t: 'POLSKO', poz: [19.0, 52.4], od: 966, do: 1568 }, { t: 'POLSKO-LITVA', poz: [20.6, 52.4], od: 1569, do: 1794 },
-  { t: 'UHRY', poz: [19.9, 47.2], od: 1000, do: 1918 }, { t: 'RAKOUSY', poz: [15.1, 48.25], od: 976, do: 1918 },
-  { t: 'BRANIBORSKO', poz: [13.0, 52.2], od: 1157, do: 1700 }, { t: 'PRUSKO', poz: [13.0, 52.2], od: 1701, do: 1870 },
-  { t: 'NĚMECKÁ ŘÍŠE', poz: [12.3, 51.85], od: 1871, do: 1945 }, { t: 'NDR', poz: [12.4, 51.75], od: 1949, do: 1990 }, { t: 'SRN', poz: [10.6, 49.6], od: 1949, do: 1990 },
-  { t: 'NĚMECKO', poz: [12.4, 51.55], od: 1991, do: 2100 }, { t: 'RAKOUSKO', poz: [14.6, 47.6], od: 1918, do: 1937 },
-  { t: 'RAKOUSKO', poz: [14.6, 47.6], od: 1945, do: 2100 }, { t: 'MAĎARSKO', poz: [19.4, 47.0], od: 1918, do: 2100 },
-  { t: 'POLSKO', poz: [19.0, 52.4], od: 1918, do: 1938 }, { t: 'POLSKO', poz: [19.0, 52.4], od: 1945, do: 2100 },
-  { t: 'SLOVENSKÝ ŠTÁT', poz: [19.4, 48.75], od: 1939, do: 1944 }, { t: 'SLOVENSKO', poz: [19.4, 48.72], od: 1993, do: 2100 },
-  { t: 'OSMANSKÁ ŘÍŠE', poz: [20.4, 45.4], od: 1541, do: 1698 }, { t: 'BENÁTKY', poz: [12.1, 45.65], od: 1000, do: 1797 },
-  { t: 'RUSKO', poz: [25.5, 53.6], od: 1795, do: 1917 }, { t: 'SSSR', poz: [25.0, 51.2], od: 1922, do: 1991 },
-  { t: 'UKRAJINA', poz: [25.0, 50.6], od: 1992, do: 2100 }, { t: 'ITÁLIE', poz: [11.6, 44.4], od: 1861, do: 2100 },
-  { t: 'JUGOSLÁVIE', poz: [17.8, 44.7], od: 1918, do: 1991 }, { t: 'BYZANTSKÁ ŘÍŠE', poz: [23.5, 43.6], od: 600, do: 1100 },
+  { t: 'SLOVANSKÉ KMENY', poz: [18.9, 51.9], od: 600, do: 965 },
+  { t: 'FRANSKÁ ŘÍŠE', poz: [10.0, 50.4], od: 600, do: 842 },
+  { t: 'AVAŘI', poz: [18.6, 46.9], od: 600, do: 795 },
+  { t: 'VÝCHODOFRANSKÁ ŘÍŠE', poz: [10.0, 50.4], od: 843, do: 961 },
+  { t: 'BAVORSKO', poz: [12.2, 48.6], od: 600, do: 1917 },
+  { t: 'MAĎAŘI', poz: [19.2, 46.9], od: 896, do: 999 },
+  { t: 'SVATÁ ŘÍŠE ŘÍMSKÁ', poz: [10.1, 50.8], od: 962, do: 1805 },
+  { t: 'NĚMECKÉ STÁTY', poz: [9.8, 51.4], od: 1806, do: 1870 },
+  { t: 'MÍŠEŇ', poz: [13.15, 51.1], od: 965, do: 1422 },
+  { t: 'SASKO', poz: [13.0, 51.1], od: 1423, do: 1870 },
+  { t: 'BRANIBORSKO', poz: [13.0, 52.35], od: 1157, do: 1700 },
+  { t: 'PRUSKO', poz: [15.4, 52.55], od: 1701, do: 1741 },
+  { t: 'PRUSKO', poz: [16.4, 51.35], od: 1742, do: 1870 },
+  { t: 'HORNÍ FALC', poz: [12.0, 49.35], od: 1329, do: 1627 },
+  { t: 'POLSKO', poz: [19.1, 52.1], od: 966, do: 1137 },
+  { t: 'POLSKÁ KNÍŽECTVÍ', poz: [19.1, 52.1], od: 1138, do: 1319 },
+  { t: 'POLSKO', poz: [19.1, 52.1], od: 1320, do: 1568 },
+  { t: 'POLSKO-LITVA', poz: [20.4, 52.0], od: 1569, do: 1771 },
+  { t: 'POLSKO', poz: [20.0, 51.9], od: 1772, do: 1794 },
+  { t: 'VARŠAVSKÉ VÉVODSTVÍ', poz: [19.6, 51.9], od: 1807, do: 1814 },
+  { t: 'RUSKO', poz: [19.9, 51.6], od: 1815, do: 1917 },
+  { t: 'SVÍDNICKO', poz: [16.2, 50.95], od: 1327, do: 1367 },
+  { t: 'POMOŘANSKO', poz: [15.7, 53.9], od: 1181, do: 1647 },
+  { t: 'ŘÁD NĚMECKÝCH RYTÍŘŮ', poz: [20.7, 53.95], od: 1240, do: 1524 },
+  { t: 'LITVA', poz: [24.6, 53.4], od: 1250, do: 1568 },
+  { t: 'KYJEVSKÁ RUS', poz: [25.0, 50.9], od: 980, do: 1198 },
+  { t: 'HALIČ-VOLYŇ', poz: [24.2, 50.0], od: 1199, do: 1339 },
+  { t: 'RAKOUSY', poz: [15.2, 48.25], od: 976, do: 1917 },
+  { t: 'ŠTÝRSKO', poz: [15.1, 47.25], od: 1056, do: 1281 },
+  { t: 'KORUTANY', poz: [13.8, 46.75], od: 976, do: 1334 },
+  { t: 'TYROLSKO', poz: [11.4, 47.1], od: 1140, do: 1362 },
+  { t: 'SALCBURSKO', poz: [13.1, 47.4], od: 976, do: 1804 },
+  { t: 'UHRY', poz: [19.3, 47.2], od: 1000, do: 1540 },
+  { t: 'UHRY', poz: [18.3, 48.45], od: 1541, do: 1698 },
+  { t: 'UHRY', poz: [19.6, 47.3], od: 1699, do: 1917 },
+  { t: 'OSMANSKÁ ŘÍŠE', poz: [19.4, 46.6], od: 1541, do: 1698 },
+  { t: 'OSMANSKÁ ŘÍŠE', poz: [19.8, 44.3], od: 1463, do: 1540 },
+  { t: 'OSMANSKÁ ŘÍŠE', poz: [18.4, 44.2], od: 1699, do: 1877 },
+  { t: 'SEDMIHRADSKO', poz: [24.0, 46.5], od: 1541, do: 1698 },
+  { t: 'CHORVATSKO', poz: [16.6, 45.4], od: 925, do: 1101 },
+  { t: 'BENÁTKY', poz: [12.0, 45.65], od: 1405, do: 1796 },
+  { t: 'BYZANTSKÁ ŘÍŠE', poz: [22.4, 43.8], od: 1018, do: 1185 },
+  { t: 'BULHARSKÁ ŘÍŠE', poz: [22.6, 44.0], od: 830, do: 1017 },
+  { t: 'BOSNA', poz: [17.9, 44.2], od: 1200, do: 1462 },
+  { t: 'SRBSKO', poz: [20.8, 44.0], od: 1220, do: 1458 },
+  { t: 'VALAŠSKO', poz: [25.2, 44.7], od: 1363, do: 1858 },
+  { t: 'RUMUNSKO', poz: [25.0, 44.9], od: 1859, do: 2100 },
+  { t: 'NĚMECKÁ ŘÍŠE', poz: [11.6, 51.5], od: 1871, do: 1917 },
+  { t: 'NĚMECKO', poz: [11.8, 51.4], od: 1918, do: 1948 },
+  { t: 'NDR', poz: [12.6, 51.75], od: 1949, do: 1989 },
+  { t: 'SRN', poz: [10.2, 49.9], od: 1949, do: 1989 },
+  { t: 'NĚMECKO', poz: [11.8, 51.0], od: 1990, do: 2100 },
+  { t: 'RAKOUSKO', poz: [14.7, 47.6], od: 1918, do: 1937 },
+  { t: 'RAKOUSKO', poz: [14.7, 47.6], od: 1945, do: 2100 },
+  { t: 'MAĎARSKO', poz: [19.2, 47.1], od: 1918, do: 2100 },
+  { t: 'POLSKO', poz: [19.1, 51.9], od: 1918, do: 1938 },
+  { t: 'GENERÁLNÍ GOUVERNEMENT', poz: [20.9, 51.2], od: 1939, do: 1944 },
+  { t: 'POLSKO', poz: [18.9, 51.9], od: 1945, do: 2100 },
+  { t: 'SLOVENSKÝ ŠTÁT', poz: [19.4, 48.85], od: 1939, do: 1944 },
+  { t: 'SLOVENSKO', poz: [19.4, 48.72], od: 1993, do: 2100 },
+  { t: 'SSSR', poz: [25.4, 51.6], od: 1922, do: 1938 },
+  { t: 'SSSR', poz: [24.6, 49.6], od: 1939, do: 1991 },
+  { t: 'UKRAJINA', poz: [24.4, 49.6], od: 1992, do: 2100 },
+  { t: 'ITÁLIE', poz: [11.0, 45.2], od: 1861, do: 2100 },
+  { t: 'ŠVÝCARSKO', poz: [8.3, 46.9], od: 1500, do: 2100 },
+  { t: 'FRANCIE', poz: [6.2, 47.6], od: 1700, do: 2100 },
+  { t: 'JUGOSLÁVIE', poz: [17.6, 45.3], od: 1918, do: 1991 },
+  { t: 'SLOVINSKO', poz: [14.8, 46.05], od: 1992, do: 2100 },
+  { t: 'CHORVATSKO', poz: [16.6, 45.6], od: 1992, do: 2100 },
+  { t: 'SRBSKO', poz: [20.3, 45.2], od: 1992, do: 2100 },
+  { t: 'DÁNSKO', poz: [9.4, 55.6], od: 936, do: 2100 },
 ];
 
 // ---------------------------------------------------------------- panovníci a hlavy státu
