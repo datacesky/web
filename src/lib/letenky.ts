@@ -21,7 +21,8 @@ import { naseptavac } from './naseptavac';
 import { NAZEV, DO_SKORE, K_DNY, K_ROZEHRANA, K_CELA, cti, pis, vysledkyLetenek, vysledekLetenek, rozehraneLetenky, serieLetenek, type UlozenyLet } from './letenky-stav';
 import { zapis, vrat, oznamZmenu, nactiProfil, uroven, cislo as cisloCz, sklonuj, zapniFullscreen, vypniFullscreen, jeFullscreen } from './hry';
 import { doPulnoci, odpocet } from './vyzva';
-import { dlazdiceJa, dalsiHry } from './hra-spolecne';
+import { dlazdiceJa, dalsiHry, tlZpet, tlVsechnyHry, tlZvuk, tlCela, srovnejCelou } from './hra-spolecne';
+import { zvuk, hudba } from './zvuky';
 import { obrazekMaskota, MAX_UROVEN } from './maskot-data';
 import { zaznam } from './mereni';
 
@@ -60,9 +61,7 @@ const JA = 'var(--lt-ja)';
 const pruhMoznosti = (q: number) => `color-mix(in srgb, var(--lt-moznost-1) ${Math.round(q * 100)}%, var(--lt-moznost-0))`;
 
 const cara = (d: string, v = 24, s = 2.2) => `<svg viewBox="0 0 24 24" width="${v}" height="${v}" fill="none" stroke="currentColor" stroke-width="${s}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
-const SIPKA = cara('<path d="M15 6l-6 6l6 6"/>', 20, 2.4);
-const ZVETSIT = cara('<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>', 20);
-const ZMENSIT = cara('<path d="M9 4v5H4M15 4v5h5M15 20v-5h5M9 20v-5H4"/>', 20);
+const SIPKA = cara('<path d="M15 6l-6 6l6 6"/>', 16, 2.4);
 const LUPA = cara('<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.500 4.500"/>', 21);
 const KRIZEK = cara('<path d="M6 6l12 12M18 6L6 18"/>', 20, 2.4);
 const LETADELKO = '<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M21.500 3.200c-1-1.200-2.900-.9-4.100.3l-3.700 3.600L5.200 5 3.600 6.600l7 3.700-3.500 3.600-2.900-.5-1.300 1.300 3.700 2 2 3.700 1.300-1.300-.4-2.900 3.500-3.500 3.700 7 1.600-1.600-2.100-8.500 3.700-3.700c1.100-1.200 2.700-1.500 1.600-2.700z"/></svg>';
@@ -86,11 +85,11 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
   root.classList.add('lt');
   root.innerHTML = `
     <div class="lt-lista">
-      <a class="lt-zpet lt-zpet--hry" href="${o.vsechnyHry}">${SIPKA}Všechny hry</a>
-      <button type="button" class="lt-zpet" data-zpet aria-label="Krok zpět" title="Krok zpět">${SIPKA}</button>
+      <a class="hry-zpet" href="${o.vsechnyHry}">${SIPKA}Všechny hry</a>
+      ${tlZpet('Krok zpět', 'data-zpet')}${tlVsechnyHry()}
       <ol class="lt-listky" data-listky aria-label="Průběh hry"></ol>
       <b class="lt-soucet" data-soucet>0</b>
-      <button type="button" class="lt-cela" data-cela aria-pressed="false"></button>
+      ${tlZvuk()}${tlCela(false, 'data-cela')}
     </div>
     <div class="lt-hlava">
       <img class="lt-ikona" src="/hry/ikony/letenky.webp" alt="" width="512" height="512">
@@ -231,6 +230,7 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
     if (a3 && a3 === kde()) { zprava('Tady právě jsi'); a3 = null; }
     else if (a3 && pouziteZeme(lety).includes(a3)) { zprava('Tady už letadlo přistálo'); a3 = null; }
     vybrana = a3;
+    if (a3) zvuk('zamereni');
     if (!a3) { el.vstup.value = ''; zlata = false; }
     g.obarvi(pouziteZeme(lety), a3);
     g.naplanuj(a3 ? kde() : null, a3);
@@ -294,7 +294,7 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
 
   function start(novy = den) {
     beh++; preskoc(); g.prerus(); vLetu = null; root.classList.remove('lt--leti');
-    den = novy; vybrana = null; zlata = false;
+    den = novy; vybrana = null; zlata = false; hudba(null);
     const dohrano = nactiDen(), p = nactiProfil();
     nastav('start');
     hlava(`${NAZEV}<span>.</span>`, '');
@@ -328,7 +328,7 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
     uloz([...lety, l]);
     nastav('let'); ovladani(); lista(); g.zamkni(true); g.cil({}); g.obarvi(pouziteZeme(lety), vybrana);
     predchozi = null; uhelLetu = 0; presun();
-    root.classList.add('lt--leti');
+    root.classList.add('lt--leti'); zvuk('vzlet');
     await g.letej(l.od, l.a3, l.ok ? 1 : 0.2, (p, u) => { vLetu = { p, u }; });
     if (ja !== beh) return;
     root.classList.remove('lt--leti'); vLetu = null; vybrana = null;
@@ -338,10 +338,13 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
     const nej = l.moznosti[0], body = `${l.ok ? bodu(l.body) : 'Nesedí, 0\u00a0bodů'}`;
     el.ohlas.textContent = `${nazev(l.a3)}: ${body}. Nejlepší volba: ${nazev(nej.a3)}.`;
     nastav('zeme'); lista(); ovladani(); g.zamkni(false);
+    zvuk(l.ok ? 'pristani' : 'ne');
+    // Letadlo stoupá po obloze a s ním tóny: čím víc bodů, tím výš se vyšplhají
+    const stoupej = (ms: number) => { ukazOblohu(soucet(), l.body ? ms : 0); if (l.body) zvuk('stoupani', l.body / 100 / krat(l)); };
     hlava(esc(nazev(l.a3)), `${l.ok && l.a3 === nej.a3 ? HVEZDA : ''}<span>${body}</span>`, l.ok ? 'body' : 'vedle');
     g.trasy([], []); g.ukazZemi(l.a3, l.ok ? 'ja' : 'vedle');
     pocitej(pred, soucet());
-    if (siroke()) { obloha.od(pred); ukazOblohu(pred); setTimeout(() => { if (ja === beh) ukazOblohu(soucet(), l.body ? 1600 : 0); }, 500); }
+    if (siroke()) { obloha.od(pred); ukazOblohu(pred); setTimeout(() => { if (ja === beh) stoupej(1600); }, 950); }
     await cekej(1700);
     if (ja !== beh) return;
 
@@ -349,7 +352,7 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
     const r = nejlepsi(l, 3), barvy = new Map(l.moznosti.map((m) => [m.a3, barvaMoznosti(m.q)]));
     barvy.set(l.a3, l.ok ? 'ja' : 'vedle');
     el.moznosti.innerHTML = radky(r);
-    nastav('moznosti'); ovladani(); g.skryjZemi();
+    nastav('moznosti'); ovladani(); g.skryjZemi(); zvuk('list');
     g.cil({ rovnik: l.cil.typ === 'rovnik', mesto: l.cil.misto });
     g.prehled({ barvy, vlajky: r.map((x) => ({ a3: x.a3, ja: !!x.ja })), od: l.od, km: l.cil.typ === 'km' ? l.cil.km : undefined });
     g.natocNa([[nej.a3, l.a3, ...r.map((x) => x.a3)], [nej.a3, l.a3]], 900);
@@ -360,11 +363,11 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
     if (!siroke()) {
       obloha.od(pred); nastav('nebe'); ovladani(); ukazOblohu(pred);
       hlava(bodu(soucet()), `<span>${pasmo(soucet())}</span>`, 'body');
-      setTimeout(() => { if (ja === beh && faze === 'nebe') ukazOblohu(soucet(), l.body ? 1300 : 0); }, 350);
+      setTimeout(() => { if (ja === beh && faze === 'nebe') stoupej(1300); }, 350);
       await cekej(2500);
       if (ja !== beh) return;
     }
-    if (lety.length < 5) kolo(); else konec();
+    if (lety.length < 5) kolo(); else { konec(); zvuk(soucet() >= MAXIMUM * 0.85 ? 'perfekt' : 'konec'); }
   }
   function pocitej(od: number, na: number) {
     const t0 = performance.now(), n = lety.length, d = den;
@@ -398,7 +401,7 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
     cela = on; o.obal.classList.toggle('cela', on); document.documentElement.classList.toggle('hry-cela', on);
     if (on && api) void zapniFullscreen();
     if (!on) void vypniFullscreen();
-    el.cela.innerHTML = on ? ZMENSIT : ZVETSIT; el.cela.setAttribute('aria-pressed', String(on)); el.cela.setAttribute('aria-label', on ? 'Ukončit celou obrazovku' : 'Hra na celou obrazovku');
+    srovnejCelou(root, on);
   }
   nastavCelou(false);
   const zmenaFs = () => { if (jeFullscreen()) apiCela = true; else if (apiCela) { apiCela = false; if (cela) nastavCelou(false, false); } };
@@ -432,13 +435,13 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
     if (!lety.length) zaznam('hra-start', { hra: 'letem-svetem', rezim: 'denni-hra' });
     if (celaPref && !cela) nastavCelou(true);
     doHistorie();
-    if (lety.length === 5) { el.soucet.textContent = String(soucet()); konec(); } else kolo();
+    if (lety.length === 5) { zvuk('klik'); el.soucet.textContent = String(soucet()); konec(); } else { zvuk('start'); hudba('letenky'); kolo(); }
   }
 
   /* ---------- okno: všechny správné země jednoho letu ---------- */
   const okno = (nadpis: string, telo: string) => {
     el.okno.innerHTML = `<button type="button" class="lt-zavrit" data-zavri aria-label="Zavřít">${KRIZEK}</button><h2 id="lt-okno-nadpis">${nadpis}</h2>${telo}`;
-    if (!el.okno.open) el.okno.showModal();
+    if (!el.okno.open) { zvuk('list'); el.okno.showModal(); }
     el.okno.scrollTop = 0;
   };
   function otevri(i: number) {
@@ -463,11 +466,11 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
   }
 
   /* ---------- ovládání ---------- */
-  el.hlavni.addEventListener('click', () => { if (faze === 'start') vstup(); else if (faze === 'vyber') void vzlet(); else if (faze === 'konec') void sdilej(); });
+  el.hlavni.addEventListener('click', () => { if (faze === 'start') vstup(); else if (faze === 'vyber') void vzlet(); else if (faze === 'konec') { zvuk('klik'); void sdilej(); } });
   el.dal.addEventListener('click', preskoc);
   el.nebe.addEventListener('click', () => { if (faze === 'nebe') preskoc(); });
-  el.jinou.addEventListener('click', () => { vyber(null); el.vstup.focus(); });
-  el.zlata.addEventListener('click', () => { zlata = !zlata; ovladani(); if (zlata) zprava('Body dvakrát, jen jednou za hru'); });
+  el.jinou.addEventListener('click', () => { zvuk('klik'); vyber(null); el.vstup.focus(); });
+  el.zlata.addEventListener('click', () => { zlata = !zlata; zvuk(zlata ? 'zlata' : 'klik'); ovladani(); if (zlata) zprava('Body dvakrát, jen jednou za hru'); });
   el.vedlejsi.addEventListener('click', () => {
     if (faze === 'konec') { o.dalsi.akce(() => { if (cela) nastavCelou(false); zHistorie(); start((den + 1) % o.dny.length); nahoru(); }); return; }
     // Hrát znovu je jen v náhledu mimo web: výsledek se smaže a body se ze skóre zase odečtou
@@ -475,7 +478,7 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
     if (v) vrat({ hra: 'letenky', skore: v.z, her: 1, spravne: lety.filter((l) => l.ok).length, odpovedi: 5, cisla: { hry: 1, body: v.b }, _zeb: { den: '', body: v.z } });
     start();
   });
-  $('zpet').addEventListener('click', () => { if (!zpet()) zHistorie(); });
+  $('zpet').addEventListener('click', () => { zvuk('klik'); if (!zpet()) zHistorie(); });
   el.cela.addEventListener('click', () => { celaPref = !cela; pis(K_CELA, celaPref); nastavCelou(!cela); });
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || el.okno.open || faze === 'start') return; // okno se na Escape zavře samo

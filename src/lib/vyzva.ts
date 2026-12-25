@@ -14,7 +14,8 @@ export const K_ROZEHRANA = 'hra_vlajky_vyzvaRozehrana';
 /** Dnešní datum v Praze jako RRRR-MM-DD (o půlnoci se mění výzva pro všechny naráz) */
 export const dnes = () => new Intl.DateTimeFormat('sv-SE', { timeZone: ZONA }).format(new Date());
 const denCislo = (d: string) => Math.round(Date.parse(d + 'T12:00:00Z') / 864e5);
-const zCisla = (n: number) => new Date(n * 864e5).toISOString().slice(0, 10);
+// denCislo zaokrouhluje poledne nahoru, proto o půl dne zpět (jinak vyjde zítřek a série se ukáže až po dnešní hře)
+const zCisla = (n: number) => new Date((n - 0.5) * 864e5).toISOString().slice(0, 10);
 export const cisloVyzvy = (d: string) => denCislo(d) - denCislo(EPOCHA) + 1;
 export const hezkeDatum = (d: string) => { const [r, m, den] = d.split('-').map(Number); return t(`${den}. ${m}.`, datumEn(`${den}. ${m}. ${r}`).replace(/ \d{4}$/, '')); };
 

@@ -5,8 +5,9 @@
 // takže hra sama funguje ve světlém i tmavém vzhledu.
 // Body se po každé hře zapíšou do dlouhodobého skóre všech her (src/lib/hry.ts).
 import Base from '../../layouts/Base.astro';
+import HryHlava from '../../components/hry/HryHlava.astro';
 import '../../styles/hry.css';
-import { t, odkaz } from '../../lib/jazyk';
+import { t } from '../../lib/jazyk';
 ---
 
 <Base
@@ -14,9 +15,9 @@ import { t, odkaz } from '../../lib/jazyk';
   popis={t('Poznáš vlajky všech 197 států? Minutový kvíz, slepá mapa světa, denní výzva, desková hra s kostkou a kartičky s hlavními městy, měnami, jazyky a sousedy.', 'A board game with dice, a blitz quiz, a blind map and cards with all 197 countries of the world. Capitals, currencies, languages, neighbours and location on the map.')}
   obrazek="/og/hra.png"
 >
-  <section class="obal sekce--mala hra" data-hra>
+  <section class="obal sekce--mala hra" data-hra data-hudba="vlajky">
     <div class="hra__hlava sloupec">
-      <a class="hry-zpet" href={odkaz('/hry/')}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg>{t('Všechny hry', 'All games')}</a>
+      <HryHlava sirka="100%" />
       <div class="hry-obalka">
         <div class="hry-obalka__ilu" aria-hidden="true"><img class="hry-obalka__ikona" src="/hry/ikony/vlajky.webp" alt="" width="512" height="512" /></div>
         <h1>{t('Vlajky světa', 'World Flags')}<span>.</span></h1>
@@ -121,8 +122,6 @@ import { t, odkaz } from '../../lib/jazyk';
 
   /* Horní lišta hry */
   .hra-lista { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 1.1rem; }
-  .hra-kulate { width: 42px; height: 42px; border-radius: var(--r-3); border: 0; background: var(--hra-plocha); color: var(--navy); display: grid; place-items: center; cursor: pointer; padding: 0; box-shadow: var(--stin-maly); transition: transform var(--stisk) var(--ease-out); }
-  .hra-kulate:active { transform: scale(0.94); }
   .hra-lista__titul { flex: 1; min-width: 0; font-weight: 800; font-size: var(--t-4); line-height: 1.2; }
   .hra-lista__titul small { display: block; font-size: var(--t-7); font-weight: 700; color: var(--muted); }
 
@@ -341,17 +340,9 @@ import { t, odkaz } from '../../lib/jazyk';
   .hra-atlas-nav { display: grid; grid-template-columns: auto 1fr auto; gap: 0.5rem; margin-top: 1rem; }
   .hra-atlas-nav .tlacitko { background: transparent; }
 
-  /* Odkaz zpět na všechny hry */
-  .hra__zpet { text-decoration: none; }
-  @media (hover: hover) and (pointer: fine) { .hra__zpet:hover { color: var(--navy); } }
-
   /* Horní řádek rozcestníku: úroveň a ovládání */
   .hra-menu-lista { display: flex; align-items: center; gap: 0.6rem; margin-bottom: 0.9rem; }
   .hra-menu-lista .hry-profil { flex: 1; min-width: 0; }
-  .hra-menu-lista__tl { display: flex; flex-direction: column; gap: 0.45rem; }
-  @media (min-width: 621px) { .hra-menu-lista__tl { flex-direction: row; } }
-  .hra-kulate[disabled] { opacity: 0.35; cursor: default; box-shadow: none; }
-  .hra-kulate[aria-pressed='true'] { background: var(--navy); border-color: var(--navy); color: var(--cream); }
   .hra-tl-cela { display: inline-flex; align-items: center; justify-content: center; gap: 0.45rem; }
 
   /* Statistiky: mapa objevených států */
@@ -393,7 +384,7 @@ import { t, odkaz } from '../../lib/jazyk';
   .hra.cela .hra-lista__titul, .hra.cela .hra-lista__titul small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   @media (max-width: 420px) {
     .hra-lista { gap: 0.4rem; }
-    .hra-lista .hra-kulate { width: 38px; height: 38px; }
+    .hra-lista { --k: 38px; }
     .hra-lista__titul { font-size: var(--t-5); }
   }
   /* Desková hra: kostky vedle výzvy a ovládání s pevnou výškou, takže karta mezi tahy nemění velikost */
@@ -583,7 +574,6 @@ import { t, odkaz } from '../../lib/jazyk';
   .hra-panel .sm-stat { margin-top: 0; }
   .sm-odpocet { margin-top: 0.7rem; text-align: center; font-size: var(--t-7); font-weight: 700; color: var(--muted); }
   .sm-odpocet b { color: var(--navy); font-variant-numeric: tabular-nums; }
-  .sm-sdileni { width: 100%; margin-top: 0.4rem; padding: 0.7rem; border-radius: var(--r-1); border: 1px solid var(--line-2); background: transparent; color: var(--navy); font: 700 0.9rem/1.5 inherit; resize: none; }
 
   /* Výsledek kola dole přes mapu, nad ním je vidět vybarvená oblast */
   .sm-konec {
@@ -625,7 +615,8 @@ import { t, odkaz } from '../../lib/jazyk';
 <script>
   import { nactiProfil, zapis, vrat, uroven, sinSlavy, smazProfil, cislo, sklonuj, klicJmena, zapniFullscreen, vypniFullscreen, jeFullscreen, oznamZmenu, LIMITY, limitDnes, type Zaznam, type Profil } from '../../lib/hry';
   import { zaznam } from '../../lib/mereni';
-  import { maskotNaKonci, dalsiHry, dlazdiceJa } from '../../lib/hra-spolecne';
+  import { maskotNaKonci, dalsiHry, dlazdiceJa, tlZpet, tlVsechnyHry, tlZvuk, tlCela, srovnejCelou, sdilejText } from '../../lib/hra-spolecne';
+  import { zvuk, hudba } from '../../lib/zvuky';
   import { spustUcet, stavUctu } from '../../lib/ucet';
   import { vlozUcet } from '../../lib/ucet-panel';
   import { slepaMapa, type SlepaMapa, type StavStatu, type Box, type Okraje } from '../../lib/slepa-mapa';
@@ -675,8 +666,6 @@ import { t, odkaz } from '../../lib/jazyk';
     books: '<path d="M5 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14" /><path d="M9 5a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1l0 -14" /><path d="M5 8h4" /><path d="M9 16h4" /><path d="M13.803 4.56l2.184 -.53c.562 -.135 1.133 .19 1.282 .732l3.695 13.418a1.02 1.02 0 0 1 -.634 1.219l-.133 .041l-2.184 .53c-.562 .135 -1.133 -.19 -1.282 -.732l-3.695 -13.418a1.02 1.02 0 0 1 .634 -1.219l.133 -.041" /><path d="M14 9l4 -1" /><path d="M16 16l3.923 -.98" />',
     map: '<path d="M12 18.5l-3 -1.5l-6 3v-13l6 -3l6 3l6 -3v7.5" /><path d="M9 4v13" /><path d="M15 7v5.5" /><path d="M21.121 20.121a3 3 0 1 0 -4.242 0c.418 .419 1.125 1.045 2.121 1.879c1.051 -.89 1.759 -1.516 2.121 -1.879" /><path d="M19 18v.01" />',
     book: '<path d="M19 4v16h-12a2 2 0 0 1 -2 -2v-12a2 2 0 0 1 2 -2h12" /><path d="M19 16h-12a2 2 0 0 0 -2 2" /><path d="M9 8h6" />',
-    vol: '<path d="M15 8a5 5 0 0 1 0 8" /><path d="M17.7 5a9 9 0 0 1 0 14" /><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5" />',
-    voloff: '<path d="M15 8a5 5 0 0 1 1.912 4.934m-1.377 2.602a5 5 0 0 1 -.535 .464" /><path d="M17.7 5a9 9 0 0 1 2.362 11.086m-1.676 2.299a9 9 0 0 1 -.686 .615" /><path d="M9.069 5.054l.431 -.554a.8 .8 0 0 1 1.5 .5v2m0 4v8a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l1.294 -1.664" /><path d="M3 3l18 18" />',
     back: '<path d="M5 12l14 0" /><path d="M5 12l6 6" /><path d="M5 12l6 -6" />',
     check: '<path d="M5 12l5 5l10 -10" />',
     x: '<path d="M18 6l-12 12" /><path d="M6 6l12 12" />',
@@ -687,8 +676,6 @@ import { t, odkaz } from '../../lib/jazyk';
     search: '<path d="M3 10a7 7 0 1 0 14 0a7 7 0 1 0 -14 0" /><path d="M21 21l-6 -6" />',
     prev: '<path d="M15 6l-6 6l6 6" />',
     dalsi: '<path d="M9 6l6 6l-6 6" />',
-    cela: '<path d="M4 8v-2a2 2 0 0 1 2 -2h2" /><path d="M4 16v2a2 2 0 0 0 2 2h2" /><path d="M16 4h2a2 2 0 0 1 2 2v2" /><path d="M16 20h2a2 2 0 0 0 2 -2v-2" />',
-    zmensit: '<path d="M15 19v-2a2 2 0 0 1 2 -2h2" /><path d="M15 5v2a2 2 0 0 0 2 2h2" /><path d="M5 15h2a2 2 0 0 1 2 2v2" /><path d="M5 9h2a2 2 0 0 0 2 -2v-2" />',
     zpet: '<path d="M9 14l-4 -4l4 -4" /><path d="M5 10h11a4 4 0 1 1 0 8h-1" />',
     graf: '<path d="M3 13a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v6a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -6" /><path d="M15 9a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v10a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -10" /><path d="M9 5a1 1 0 0 1 1 -1h4a1 1 0 0 1 1 1v14a1 1 0 0 1 -1 1h-4a1 1 0 0 1 -1 -1l0 -14" /><path d="M4 20h14" />',
     level: '<path d="M12 6l4 6l5 -4l-2 10h-14l-2 -10l5 4l4 -6" />',
@@ -794,29 +781,6 @@ import { t, odkaz } from '../../lib/jazyk';
   }
 
   /* ============ ZVUKY, TOAST, KONFETY ============ */
-  let AC: AudioContext | null = null;
-  let ztlumeno = ulozeni.get('ticho', false);
-  function ton(f: number, t0: number, d: number, typ: OscillatorType = 'sine', v = 0.16) {
-    const ac = AC!; const o = ac.createOscillator(), g = ac.createGain();
-    o.type = typ; o.frequency.setValueAtTime(f, ac.currentTime + t0);
-    g.gain.setValueAtTime(0, ac.currentTime + t0); g.gain.linearRampToValueAtTime(v, ac.currentTime + t0 + 0.01);
-    g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + t0 + d);
-    o.connect(g).connect(ac.destination); o.start(ac.currentTime + t0); o.stop(ac.currentTime + t0 + d + 0.05);
-  }
-  function zvuk(t: string) {
-    if (ztlumeno) return;
-    try {
-      AC = AC || new (window.AudioContext || (window as any).webkitAudioContext)();
-      if (AC.state === 'suspended') AC.resume();
-      if (t === 'hod') for (let i = 0; i < 9; i++) ton(180 + Math.random() * 260, i * 0.09, 0.05, 'square', 0.05);
-      else if (t === 'otoc') { ton(500, 0, 0.12, 'triangle', 0.09); ton(800, 0.05, 0.1, 'triangle', 0.07); }
-      else if (t === 'ano') { ton(660, 0, 0.14); ton(990, 0.11, 0.22); }
-      else if (t === 'ne') { ton(200, 0, 0.25, 'sawtooth', 0.08); ton(150, 0.12, 0.3, 'sawtooth', 0.07); }
-      else if (t === 'tik') ton(1200, 0, 0.04, 'square', 0.04);
-      else if (t === 'vyhra') [523, 659, 784, 1047].forEach((f, i) => ton(f, i * 0.12, 0.3, 'triangle', 0.13));
-      else if (t === 'mince') { ton(988, 0, 0.08, 'square', 0.07); ton(1319, 0.08, 0.25, 'square', 0.07); }
-    } catch {}
-  }
   let toastCas = 0;
   function toast(text: string) {
     const t = $('[data-hra-toast]'); t.textContent = text; t.classList.add('videt');
@@ -837,10 +801,18 @@ import { t, odkaz } from '../../lib/jazyk';
 
   /* ============ OVLÁDÁNÍ ============ */
   const AKCE: Record<string, (b: HTMLElement, e: Event) => void> = {};
-  koren.addEventListener('click', (e) => { const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (b && AKCE[b.dataset.a!]) AKCE[b.dataset.a!](b, e); });
+  // Kliknutí, které nemá vlastní zvuk (menu, volby, okna)
+  const KLIK = new Set(['menu', 'nastaveni', 'pravidla', 'statistiky', 'atlas', 'bleskovkaUvod', 'slepaUvod', 'studovnaUvod', 'vyzva', 'zavri', 'konec', 'smkonec', 'vysledky', 'pridej', 'odeber', 'seg', 'prepni', 'celaPref', 'kont', 'bkont', 'skont', 'akont', 'smkont', 'smsvet', 'smtyp', 'smpocet', 'smhranice', 'smdomu', 'smsdilet']);
+  const proved = (b: HTMLElement, e: Event) => { const a = b.dataset.a!; if (KLIK.has(a)) zvuk('klik'); AKCE[a](b, e); };
+  koren.addEventListener('click', (e) => {
+    // Odchod na všechny hry uprostřed hry, která se neukládá, se radši potvrdí
+    const pryc = (e.target as HTMLElement).closest<HTMLAnchorElement>('a[data-vsechny-hry]');
+    if (pryc && rozehrano()) { e.preventDefault(); zvuk('klik'); otevri(`<div class="hra-okno" role="dialog" aria-modal="true" aria-label="${t('Ukončit hru', 'End game')}" style="text-align:center"><h2>${t('Odejít na všechny hry?', 'Leave for all games?')}</h2><p>${t('Rozehraná hra se neuloží a do skóre se nezapočítá.', 'The game in progress is not saved and does not count towards your score.')}</p><div class="hra-dva" style="margin-top:1rem"><button class="tlacitko" data-a="zavri">${t('Hrát dál', 'Keep playing')}</button><a class="tlacitko hra-tl-ne" href="${pryc.href}">${t('Odejít', 'Leave')}</a></div></div>`); return; }
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (b && AKCE[b.dataset.a!]) proved(b, e);
+  });
   modal.addEventListener('click', (e) => {
     if (e.target === modal) { zavri(); return; }
-    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (b && AKCE[b.dataset.a!]) AKCE[b.dataset.a!](b, e);
+    const b = (e.target as HTMLElement).closest<HTMLElement>('[data-a]'); if (b && AKCE[b.dataset.a!]) proved(b, e);
   });
   addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !modal.hidden) { zavri(); return; }
@@ -856,8 +828,6 @@ import { t, odkaz } from '../../lib/jazyk';
   function otevri(html: string) { modal.innerHTML = html; modal.hidden = false; }
   function zavri() { modal.hidden = true; modal.innerHTML = ''; }
   AKCE.zavri = zavri;
-  AKCE.zvuk = (b) => { ztlumeno = !ztlumeno; ulozeni.set('ticho', ztlumeno); b.innerHTML = ik(ztlumeno ? 'voloff' : 'vol', 19); b.setAttribute('aria-label', ztlumeno ? t('Zapnout zvuk', 'Sound on') : t('Vypnout zvuk', 'Sound off')); if (!ztlumeno) zvuk('tik'); };
-  const tlZvuk = () => `<button class="hra-kulate" data-a="zvuk" aria-label="${ztlumeno ? t('Zapnout zvuk', 'Sound on') : t('Vypnout zvuk', 'Sound off')}">${ik(ztlumeno ? 'voloff' : 'vol', 19)}</button>`;
 
   /* ============ CELÁ OBRAZOVKA ============
      Překryv přes celý web (hlavička i spodní lišta zmizí) a k tomu Fullscreen API, kde ho prohlížeč umí.
@@ -865,24 +835,18 @@ import { t, odkaz } from '../../lib/jazyk';
   let cela = false, apiCela = false;
   // Výchozí zapnuto na telefonu, i když je otočený na šířku
   let celaPref: boolean = ulozeni.get('cela', matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 560px)').matches);
-  const tlCela = () => `<button class="hra-kulate" data-a="cela" aria-pressed="${cela}" aria-label="${cela ? t('Ukončit celou obrazovku', 'Exit full screen') : t('Hra na celou obrazovku', 'Play full screen')}" title="${cela ? t('Ukončit celou obrazovku', 'Exit full screen') : t('Celá obrazovka', 'Full screen')}">${ik(cela ? 'zmensit' : 'cela', 19)}</button>`;
   function nastavCelou(on: boolean, api = true) {
     cela = on;
     koren.classList.toggle('cela', on);
     document.documentElement.classList.toggle('hry-cela', on);
     if (on && api) zapniFullscreen();
     if (!on) { vypniFullscreen(); requestAnimationFrame(() => app.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior })); }
-    document.querySelectorAll<HTMLElement>('[data-a="cela"]').forEach((b) => {
-      b.setAttribute('aria-pressed', String(on));
-      b.setAttribute('aria-label', on ? t('Ukončit celou obrazovku', 'Exit full screen') : t('Hra na celou obrazovku', 'Play full screen'));
-      b.title = on ? t('Ukončit celou obrazovku', 'Exit full screen') : t('Celá obrazovka', 'Full screen');
-      if (b.classList.contains('hra-kulate')) b.innerHTML = ik(on ? 'zmensit' : 'cela', 19);
-    });
+    srovnejCelou(koren, on);
     if (on) app.scrollTop = 0;
   }
   AKCE.cela = () => { celaPref = !cela; ulozeni.set('cela', celaPref); nastavCelou(!cela); };
   // Volá se z kliknutí na start hry, takže prohlížeč celou obrazovku dovolí
-  const vstupDoHry = () => { if (celaPref && !cela) nastavCelou(true); };
+  const vstupDoHry = () => { hudba('vlajky'); if (celaPref && !cela) nastavCelou(true); };
   const zmenaFs = () => {
     if (jeFullscreen()) apiCela = true;
     else if (apiCela) { apiCela = false; if (cela) nastavCelou(false, false); }
@@ -895,13 +859,14 @@ import { t, odkaz } from '../../lib/jazyk';
   let ZPET: { mozno: () => boolean; proved: () => void } | null = null;
   const aktualizujZpet = () => document.querySelectorAll<HTMLButtonElement>('[data-krok-zpet]').forEach((b) => (b.disabled = !ZPET?.mozno()));
   AKCE.krokZpet = () => { if (ZPET?.mozno()) { ZPET.proved(); zvuk('otoc'); aktualizujZpet(); } };
-  const tlZpet = () => `<button class="hra-kulate" data-a="krokZpet" data-krok-zpet aria-label="${t('Krok zpět', 'Undo')}" title="${t('Krok zpět', 'Undo')} (Ctrl+Z)" disabled>${ik('zpet', 19)}</button>`;
+  const tlKrokZpet = () => `<button class="hry-tl" data-a="krokZpet" data-krok-zpet aria-label="${t('Krok zpět', 'Undo')}" title="${t('Krok zpět', 'Undo')} (Ctrl+Z)" disabled>${ik('zpet', 19)}</button>`;
 
-  const lista = (titul: string, podtitul = '', zpet = 'menu', krokZpet = false) => `<div class="hra-lista"><button class="hra-kulate" data-a="${zpet}" aria-label="${t('Zpět', 'Back')}">${ik('back', 19)}</button><div class="hra-lista__titul" data-titul>${titul}${podtitul ? `<small>${podtitul}</small>` : ''}</div>${krokZpet ? tlZpet() : ''}${tlCela()}${tlZvuk()}</div>`;
+  const lista = (titul: string, podtitul = '', zpet = 'menu', krokZpet = false) => `<div class="hra-lista">${tlZpet(t('Zpět', 'Back'), `data-a="${zpet}"`)}${tlVsechnyHry()}<div class="hra-lista__titul" data-titul>${titul}${podtitul ? `<small>${podtitul}</small>` : ''}</div>${krokZpet ? tlKrokZpet() : ''}${tlZvuk()}${tlCela(cela)}</div>`;
   let stopky: (() => void)[] = [];
   function obrazovka(html: string, hraje = true, vejit = false) {
     stopky.forEach((f) => f()); stopky = [];
     ZPET = null;
+    if (!vejit) hudba(null); // hudba jen při hraní, ne v menu, nastavení a u výsledku
     koren.classList.toggle('hraje', hraje);
     app.classList.toggle('vejit', vejit);
     app.innerHTML = html;
@@ -973,7 +938,7 @@ import { t, odkaz } from '../../lib/jazyk';
       <h2>${t('Tvoje skóre', 'Your score')}</h2>${profilHTML(p, false)}
       <div class="hry-cisla" style="margin-top:.8rem">
         <div><b>${her}</b><small>${sklonuj(her, 'odehraná hra', 'odehrané hry', 'odehraných her', 'game played', 'games played')}</small></div>
-        <div><b>${h.rekord ?? 0}</b><small>rekord bleskovky</small></div>
+        <div><b>${h.rekord ?? 0}</b><small>${t('rekord bleskovky', 'blitz record')}</small></div>
         <div><b>${usp}</b><small>${t('správných odpovědí', 'correct answers')}</small></div>
         <div><b>${p.den.serie}</b><small>${sklonuj(p.den.serie, 'den', 'dny', 'dní', 'day', 'days')} ${t('v řadě', 'in a row')}</small></div>
       </div>
@@ -998,11 +963,13 @@ import { t, odkaz } from '../../lib/jazyk';
 
   function menu() {
     zavri();
+    // Menu je na stránce webu, stejně jako začátek ostatních her
+    if (cela) { nastavCelou(false); requestAnimationFrame(() => scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior })); }
     const vejir = zamichej(VSE).slice(0, 3).map((i) => ZEME[i]);
     const p = nactiProfil();
     const rekord = p.hry.vlajky?.rekord ?? 0;
     const objeveno = (p.objev.vlajky ?? []).length;
-    obrazovka(`${vyzvaHlavni()}<div class="hra-menu-lista"><div class="hra-cisla"><div><b>${objeveno}<small>/${ZEME.length}</small></b><span>${t('objevených států', 'countries discovered')}</span></div><div><b>${rekord || '–'}</b><span>${t('rekord bleskovky', 'blitz record')}</span></div>${dlazdiceJa()}</div><div class="hra-menu-lista__tl">${tlCela()}${tlZvuk()}</div></div>
+    obrazovka(`${vyzvaHlavni()}<div class="hra-menu-lista"><div class="hra-cisla"><div><b>${objeveno}<small>/${ZEME.length}</small></b><span>${t('objevených států', 'countries discovered')}</span></div><div><b>${rekord || '–'}</b><span>${t('rekord bleskovky', 'blitz record')}</span></div>${dlazdiceJa()}</div></div>
     <div class="hra-menu">
       <button class="hra-dl hra-dl--hlavni" data-a="nastaveni">
         <span class="hra-dl__text"><span class="hra-dl__ikona" style="margin-bottom:.9rem">${ik('dice', 28)}</span><b>${t('Desková hra s kostkou', 'Board game with dice')}</b><small>${t('Kostka určí, co o státu musíš říct. Pro 1 až 6 hráčů u jednoho telefonu.', 'The dice decide what you have to say about the country. For 1 to 6 players on one phone.')}</small><span class="hra-dl__cta">${t('Rozdat karty', 'Deal the cards')} ${ik('next', 18)}</span></span>
@@ -1092,7 +1059,7 @@ import { t, odkaz } from '../../lib/jazyk';
   }
   function hraciPole() {
     const el = $('[data-hraci]');
-    el.innerHTML = N.hraci.map((p, i) => `<div class="hra-hrac-radek" style="--pc:${BARVY_HRACU[i]}"><i></i><input type="text" value="${esc(p)}" maxlength="14" data-i="${i}" aria-label="${t('Jméno hráče', 'Player name')} ${i + 1}" autocomplete="off">${N.hraci.length > 1 ? `<button type="button" class="hra-kulate" data-a="odeber" data-i="${i}" aria-label="${t('Odebrat hráče', 'Remove player')}">${ik('x', 17)}</button>` : ''}</div>`).join('');
+    el.innerHTML = N.hraci.map((p, i) => `<div class="hra-hrac-radek" style="--pc:${BARVY_HRACU[i]}"><i></i><input type="text" value="${esc(p)}" maxlength="14" data-i="${i}" aria-label="${t('Jméno hráče', 'Player name')} ${i + 1}" autocomplete="off">${N.hraci.length > 1 ? `<button type="button" class="hry-tl" data-a="odeber" data-i="${i}" aria-label="${t('Odebrat hráče', 'Remove player')}">${ik('x', 17)}</button>` : ''}</div>`).join('');
     el.querySelectorAll<HTMLInputElement>('input').forEach((inp) => inp.addEventListener('input', () => { N.hraci[+inp.dataset.i!] = inp.value; ulozN(); }));
   }
   function pocet() {
@@ -1270,7 +1237,7 @@ import { t, odkaz } from '../../lib/jazyk';
   }
   AKCE.hod = () => {
     if (H.faze !== 'pripraven') return;
-    H.faze = 'hazi'; vykresliOvladani(); zvuk('hod');
+    H.faze = 'hazi'; vykresliOvladani(); zvuk('hod', H.o.akce ? 2 : 1);
     const st = rnd(6); H.kat = KAT[st].k; hodNa($('[data-kostka]', app), H.rot, st);
     if (H.o.akce) {
       let ef = rnd(6);
@@ -1292,7 +1259,7 @@ import { t, odkaz } from '../../lib/jazyk';
     const id = window.setInterval(() => {
       zbyva--; const i = el.querySelector<HTMLElement>('i'); if (i) i.style.width = Math.max(0, ((zbyva - 1) / T) * 100) + '%';
       if (zbyva <= 5 && zbyva > 0) zvuk('tik');
-      if (zbyva <= 0) { clearInterval(id); zvuk('ne'); el.querySelector('.hra-cas')?.classList.add('vyprsel'); toast(t('Čas vypršel!', 'Time is up!')); }
+      if (zbyva <= 0) { clearInterval(id); zvuk('cas'); el.querySelector('.hra-cas')?.classList.add('vyprsel'); toast(t('Čas vypršel!', 'Time is up!')); }
     }, 1000);
     H.casovac = id; stopky.push(() => clearInterval(id));
   }
@@ -1329,7 +1296,7 @@ import { t, odkaz } from '../../lib/jazyk';
   AKCE.zolik = () => {
     const p = hrac(); if (p.zolici <= 0 || H.faze !== 'hozeno') return;
     p.zolici--; H.zolik = true; zastavCas();
-    const m = moznosti(karta(), H.kat!); H.jspr = m.spravne; H.jmoz = m.moz; H.faze = 'zolik'; hlavicka(); ovladani(); zvuk('mince');
+    const m = moznosti(karta(), H.kat!); H.jspr = m.spravne; H.jmoz = m.moz; H.faze = 'zolik'; hlavicka(); ovladani(); zvuk('napoveda');
   };
   AKCE.jvyber = (b) => {
     if (H.faze !== 'zolik') return;
@@ -1364,7 +1331,7 @@ import { t, odkaz } from '../../lib/jazyk';
     let body = 0; if (ok) body = e === 'x2' ? 2 : e === 'vabank' ? 3 : 1; else if (e === 'vabank') body = -1;
     const pred = p.body; p.body = Math.max(0, p.body + body); const skutecne = p.body - pred;
     if (skutecne) bump(H.na, (skutecne > 0 ? '+' : '') + skutecne, skutecne < 0);
-    serie(p, ok); zvuk(ok ? 'ano' : 'ne');
+    serie(p, ok); if (ok) zvuk('ano', p.bonus ? 3 : Math.max(1, p.serie)); else zvuk('ne');
     const z = karta(); const odp = H.kat === 'nb' ? String(z.nb.length) : H.kat === 'cap' ? z.capShort : hodnota(z, H.kat!);
     if (ok) H.spravne.push(z.c);
     H.vysledek = ok ? 'ano' : 'ne';
@@ -1400,7 +1367,7 @@ import { t, odkaz } from '../../lib/jazyk';
         cisla: { deskovky: 1 }, objev: [...new Set(H.spravne)], limit: 'deskovka',
         hraci: H.hraci.map((q) => ({ jmeno: q.jmeno, body: q.body, vyhra: vyhral(q), spravne: q.ok, tahu: q.tahu })),
       });
-      zvuk('vyhra'); konfety();
+      zvuk('konec'); konfety();
     }
     H.konec = true;
     const p = nactiProfil();
@@ -1473,7 +1440,7 @@ import { t, odkaz } from '../../lib/jazyk';
     const q = B.q; const ok = q.moz[+b.dataset.i!] === q.z;
     app.querySelectorAll<HTMLElement>('[data-botazka] .hra-moznost').forEach((x, i) => { if (q.moz[i] === q.z) x.classList.add('spravne'); else if (x === b) x.classList.add('spatne'); else x.classList.add('tlumene'); });
     B.odp++;
-    if (ok) { B.serie++; B.body++; B.ok++; B.objev.push(q.z.c); if (B.serie % 5 === 0) { B.body++; toast(t('5 v řadě! +1 bonus', '5 in a row! +1 bonus')); } zvuk('ano'); } else { B.serie = 0; B.chyby.push(q.z); zvuk('ne'); }
+    if (ok) { B.serie++; B.body++; B.ok++; B.objev.push(q.z.c); if (B.serie % 5 === 0) { B.body++; toast(t('5 v řadě! +1 bonus', '5 in a row! +1 bonus')); } zvuk('ano', B.serie); } else { B.serie = 0; B.chyby.push(q.z); zvuk('ne'); }
     $('[data-bb]', app).textContent = String(B.body);
     $('[data-bs]', app).textContent = B.serie > 1 ? t(`${B.serie} v řadě`, `${B.serie} in a row`) : t('bodů', 'points');
     setTimeout(() => { if (B && B.zbyva > 0) otazka(); }, ok ? 450 : 1300);
@@ -1483,10 +1450,10 @@ import { t, odkaz } from '../../lib/jazyk';
     const rekord = rekordBleskovky(); const novy = B.body > rekord && B.body > 0;
     const pred = nactiProfil().skore;
     const zaz = zapis({ hra: 'vlajky', skore: B.body, her: 1, spravne: B.ok, odpovedi: B.odp, cisla: { bleskovky: 1 }, limit: 'bleskovka', rekordy: { rekord: B.body }, objev: [...new Set(B.objev)] });
-    zvuk('vyhra'); if (novy) konfety();
+    zvuk(novy ? 'perfekt' : 'konec'); if (novy) konfety();
     const chyby = [...new Map(B.chyby.map((z) => [z.c, z])).values()];
     const body = B.body; B = null;
-    obrazovka(`<div class="hra-uzke">${lista('Bleskovka', 'Konec')}
+    obrazovka(`<div class="hra-uzke">${lista(t('Bleskovka', 'Blitz'), t('Konec', 'Finished'))}
       <div class="hra-panel" style="text-align:center"><span class="nadhlavi">${novy ? t('Nový rekord', 'New record') : t('Výsledek', 'Result')}</span><div class="hra-velke-cislo" style="margin-top:.4rem">${body}</div><p class="drobne">${novy ? t('Lepší než kdy dřív.', 'Better than ever.') : t('Rekord: ', 'Record: ') + Math.max(rekord, body)}</p>${ziskHTML(pred, body, 'bleskovka', zaz)}</div>
       ${chyby.length ? `<div class="hra-panel"><h3>${ik('map', 18)} ${t('Na tyhle se podívej', 'Take a look at these')}</h3>${chyby.map((z) => `<div class="hra-chyba">${vlajka(z)}<div>${esc(z.n)}<small>${esc(z.capShort)} · ${esc(z.contTxt)}</small></div></div>`).join('')}</div>` : ''}
       <div class="hra-dva"><button class="tlacitko" data-a="menu">Menu</button><button class="tlacitko tlacitko--oranzovy" data-a="bleskovka">${t('Znovu', 'Again')}</button></div></div>`);
@@ -1510,7 +1477,7 @@ import { t, odkaz } from '../../lib/jazyk';
     if (!S.fronta.length) {
       const pred = nactiProfil().skore;
       zapis({ hra: 'vlajky', her: 1, cisla: { studovnyHotovo: 1 } });
-      zvuk('vyhra'); konfety(); SH = [];
+      zvuk('konec'); konfety(); SH = [];
       obrazovka(`<div class="hra-uzke">${lista(t('Studovna', 'Study room'), t('Hotovo', 'Done'), 'studovnaUvod')}<div class="hra-panel" style="text-align:center"><div class="hra-pohar">${ik('trophy', 32)}</div><h2 style="font-size: var(--t-3)">${t('Hotovo!', 'Done!')}</h2><p class="drobne">${t(`Prošel/prošla jsi všech ${S.celkem} karet. Opakování navíc: ${S.znovu}×.`, `You went through all ${S.celkem} cards. Extra repeats: ${S.znovu}×.`)}</p>${ziskHTML(pred - S.celkem, S.celkem)}${zebricekHTML('studovna')}</div><div class="hra-dva"><button class="tlacitko" data-a="menu">Menu</button><button class="tlacitko tlacitko--oranzovy" data-a="studovna">${t('Znovu', 'Again')}</button></div></div>`);
       return;
     }
@@ -1537,7 +1504,7 @@ import { t, odkaz } from '../../lib/jazyk';
     SH.push({ s: pred, z }); if (SH.length > 60) SH.shift();
     S.fronta.shift(); S.umim++; zvuk('ano'); studovnaKarta();
   };
-  AKCE.sne = () => { if (!S) return; krokStudovny(null); const x = S.fronta.shift()!; S.fronta.splice(Math.min(S.fronta.length, 3 + rnd(3)), 0, x); S.znovu++; zvuk('tik'); studovnaKarta(); };
+  AKCE.sne = () => { if (!S) return; krokStudovny(null); const x = S.fronta.shift()!; S.fronta.splice(Math.min(S.fronta.length, 3 + rnd(3)), 0, x); S.znovu++; zvuk('list'); studovnaKarta(); };
 
   /* ============ ATLAS ============ */
   const AK: string[] = Object.keys(KONT); let AQ = '';
@@ -1814,7 +1781,7 @@ import { t, odkaz } from '../../lib/jazyk';
     mapa.smazStitky();
     mapa.ukaz(cil, okrajeMapy());
     mapa.stitekStatu(cil, z.n, 'info', 2300);
-    if (nevim) zvuk('tik');
+    if (nevim) zvuk('napoveda');
     zpravaMapy('info', `${ik('cil', 17, 2.4)} ${t('Tady je', 'Here is')} <b>${esc(z.n)}</b>${M.typy[M.pos] === 'cap' ? ` (${esc(z.capShort)})` : ''}`);
     ulozVyzvu();
     aktualizujZpet();
@@ -1845,7 +1812,7 @@ import { t, odkaz } from '../../lib/jazyk';
       if (!pred || proc > pred.p || (proc === pred.p && M.cas < pred.t)) { r[klic] = { p: proc, t: M.cas }; ulozeni.set('mapaRekordy', r); novy = !!pred; }
     }
     titulMapy();
-    zvuk('vyhra'); if (proc >= 80 || novy) konfety();
+    zvuk(proc === 100 ? 'perfekt' : 'konec'); if (proc >= 80 || novy) konfety();
     const chyb = n - napoprve;
     const K = M.kont;
     const nazev = M.chyby ? t('Chyby procvičené', 'Mistakes practised') : SM.pocet || (K.length > 1 && K.length < 6) ? t('Kolo hotové', 'Round complete') : K.length === 6 ? t('Celý svět hotový!', 'Whole world complete!') : t(`${K[0] === 'OC' ? 'Oceánie' : KONT[K[0]]} hotová!`, `${KONT_KRATKE[K[0]]} complete!`);
@@ -1873,6 +1840,11 @@ import { t, odkaz } from '../../lib/jazyk';
   AKCE.smplus = () => mapa?.plus();
   AKCE.smminus = () => mapa?.minus();
   AKCE.smdomu = () => mapa?.domu();
+  /** Rozehraná hra, která se nikam neukládá (desková hra a volná slepá mapa). Denní výzva se ukládá průběžně. */
+  function rozehrano() {
+    if (app.querySelector('.hra-stul')) return !H.konec && historie.length > 0;
+    return !!app.querySelector('[data-sm]') && !!M && !M.vyzva && !M.konec && (M.pos > 0 || M.pokus > 0);
+  }
   AKCE.smkonec = () => {
     if (M?.vyzva) { if (!M.konec && (M.pos || M.pokus)) toast(t('Výzva je uložená, dohraješ ji do půlnoci', 'The challenge is saved, you can finish it by midnight')); menu(); return; }
     if (!M || M.konec || M.pos === 0) { AKCE.slepaUvod(koren, new Event('x')); return; }
@@ -1953,7 +1925,7 @@ import { t, odkaz } from '../../lib/jazyk';
       // Do celkového skóre: bod za každý stát napoprvé a 3 body navíc za splněnou výzvu
       M.predSkore = nactiProfil().skore;
       M.zaznam = zapis({ hra: 'vlajky', skore: napoprve + 3, her: 1, spravne: napoprve, odpovedi: fronta.length, cisla: { vyzvy: 1 }, rekordy: { vyzva: vys.b }, objev: fronta.filter((c) => M!.stav[c] === 1) });
-      zvuk('vyhra'); if (vys.b >= 24) konfety();
+      zvuk(vys.b === MAX_BODU ? 'perfekt' : 'konec'); if (vys.b >= 24) konfety();
     } else vys = vysledekDne(V.datum) ?? { v, b: bodyZa(v), t: M.cas };
     const st = statistikyVyzev();
     const obal = $('[data-sm]', app);
@@ -1961,7 +1933,7 @@ import { t, odkaz } from '../../lib/jazyk';
     const sheet = document.createElement('div');
     sheet.className = 'sm-konec sm-konec--vyzva';
     sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', t('Výsledek denní výzvy', 'Daily challenge result'));
-    sheet.innerHTML = `<div class="sm-konec__hlava"><span class="hry-konec-maskot" data-konec-maskot style="width:72px;margin:-12px 0 -10px -8px"></span><div style="flex:1;min-width:0"><span class="nadhlavi">${t('Denní výzva', 'Daily challenge')} #${V.cislo} · ${hezkeDatum(V.datum)}</span><h2>${hodnoceni(vys.b)}</h2></div>
+    sheet.innerHTML = `<div class="sm-konec__hlava"><span class="hry-konec-maskot" data-konec-maskot style="width:72px;margin:-12px 0 -10px -8px"></span><div style="flex:1;min-width:0"><span class="nadhlavi">${t('Denní výzva', 'Daily challenge')} #${V.cislo} · ${hezkeDatum(V.datum).replace(' ', '\u00a0')}</span><h2>${hodnoceni(vys.b)}</h2></div>
         <div class="sm-konec__cislo"><b>${vys.b}/${MAX_BODU}</b><small>${t('bodů', 'points')} · ${minuty(vys.t)}</small></div></div>
       <div class="sm-ctverce" role="img" aria-label="${vys.v.map((x) => (EN ? ['', 'first try', 'second try', 'third try', 'not found'] : ['', 'napoprvé', 'napodruhé', 'napotřetí', 'nenalezeno'])[x]).join(', ')}">${vys.v.map((x) => `<i style="background:var(--sm-${x})"></i>`).join('')}</div>
       <div class="sm-vyzva-staty">${fronta.map((c, i) => `<button type="button" data-a="smukaz" data-c="${c}"><i style="background:var(--sm-${vys.v[i]})"></i>${esc(PODLE[c].n)}</button>`).join('')}</div>
@@ -1988,14 +1960,11 @@ import { t, odkaz } from '../../lib/jazyk';
     requestAnimationFrame(() => mapa?.naOblast(SVET, okrajeMapy(), nove, true));
   }
   AKCE.smukaz = (b) => { const c = b.dataset.c!; if (!mapa) return; mapa.smazStitky(); mapa.ukaz(c, okrajeMapy()); mapa.stitekStatu(c, PODLE[c].n, 'info', 2400); };
-  AKCE.smsdilet = async () => {
+  AKCE.smsdilet = (b) => {
     if (!M?.vyzva) return;
     const v = vysledekDne(M.vyzva.datum); if (!v) return;
     const text = textSdileni(M.vyzva.datum, v);
-    // Na telefonu nabídka sdílení, na počítači zkopírování do schránky
-    if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ text }); } catch {} return; }
-    try { await navigator.clipboard.writeText(text); toast(t('Výsledek je zkopírovaný, vlož ho třeba do zprávy', 'Result copied, paste it into a message')); }
-    catch { otevri(`<div class="hra-okno" role="dialog" aria-modal="true" aria-label="${t('Sdílet výsledek', 'Share result')}"><h2>${t('Sdílet výsledek', 'Share result')}</h2><p>${t('Zkopíruj si text:', 'Copy the text:')}</p><textarea class="sm-sdileni" readonly rows="5">${esc(text)}</textarea><div style="margin-top:1rem"><button class="tlacitko tlacitko--plny tlacitko--plna-sirka" data-a="zavri">${t('Hotovo', 'Done')}</button></div></div>`); }
+    void sdilejText(text, b);
   };
 
   /* ============ START ============ */

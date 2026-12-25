@@ -32,7 +32,7 @@ export const rozehraneLetenky = (den: string) => { const r = cti<RozehraneLetenk
 
 /** Kolik dní v řadě (do dneška nebo včera) hráč hru dohrál */
 export function serieLetenek() {
-  const r = vysledkyLetenek(), den = (n: number) => new Date(n * 864e5).toISOString().slice(0, 10);
+  const r = vysledkyLetenek(), den = (n: number) => new Date((n - 0.5) * 864e5).toISOString().slice(0, 10);
   let k = denCislo(dnes()), n = 0;
   if (!r[den(k)]) k--;
   while (r[den(k)]) { n++; k--; }

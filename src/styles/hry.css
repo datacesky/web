@@ -204,16 +204,49 @@ a.hry-ja b { display: block; overflow: hidden; text-overflow: ellipsis; white-sp
 /* Maskot na konci hry */
 .hry-konec-maskot { position: relative; flex: none; display: block; width: clamp(64px, 12cqh, 92px); aspect-ratio: 3 / 4; margin: -10px 0 -12px -6px; }
 
+/* Lišta hry: stejná kulatá tlačítka ve všech hrách (tlZpet, tlVsechnyHry, tlZvuk, tlCela v src/lib/hra-spolecne.ts) */
+.hry-tl, .lt .hry-tl { flex: none; display: grid; place-items: center; width: var(--k, 42px); height: var(--k, 42px); padding: 0; border: 0; border-radius: var(--r-3); background: var(--hra-plocha); color: var(--navy); cursor: pointer; text-decoration: none; touch-action: manipulation; transition: transform var(--stisk) var(--ease-out); }
+.hry-tl:hover { color: var(--navy); }
+@media (hover: hover) and (pointer: fine) { .hry-tl:hover { background: var(--hra-plocha-2); } }
+.hry-tl:active { transform: scale(0.94); }
+.hry-tl:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+.hry-tl:disabled { opacity: 0.35; cursor: default; transform: none; }
+@media (max-width: 520px) { .hry-tl--cela, .lt .hry-tl--cela { display: none; } }
+
+/* Řádek nad začátkem hry: vlevo Všechny hry, vpravo zvuk (src/components/hry/HryHlava.astro) */
+.hry-hlava { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 auto 0.9rem; }
+
+/* Okénko Zvuk a hudba */
+.hry-zvuky { position: fixed; z-index: 120; display: grid; width: 232px; padding: 6px; border-radius: var(--r-2); background: var(--cream); color: var(--navy); box-shadow: var(--stin-plovouci); animation: hry-zvuky 0.18s var(--ease-out); }
+@keyframes hry-zvuky { from { opacity: 0; transform: translateY(-6px); } }
+@media (prefers-reduced-motion: reduce) { .hry-zvuky { animation: none; } }
+.hry-zvuky button { display: flex; align-items: center; gap: 12px; min-height: 48px; padding: 0 10px; border: 0; border-radius: var(--r-1); background: none; color: inherit; font-family: inherit; font-size: var(--t-6); font-weight: 700; text-align: left; cursor: pointer; }
+@media (hover: hover) and (pointer: fine) { .hry-zvuky button:hover { background: var(--hra-plocha); } }
+.hry-zvuky button:focus-visible { outline: 2px solid var(--orange); outline-offset: -2px; }
+.hry-zvuky svg { flex: none; }
+.hry-zvuky span { flex: 1; }
+.hry-zvuky i { flex: none; position: relative; width: 42px; height: 24px; border-radius: var(--r-3); background: var(--line-2); transition: background-color 0.18s ease; }
+.hry-zvuky i::after { content: ''; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; border-radius: var(--r-3); background: #fff; transition: transform 0.18s var(--ease-out); }
+.hry-zvuky [aria-checked='true'] i { background: var(--orange); }
+.hry-zvuky [aria-checked='true'] i::after { transform: translateX(18px); }
+
+/* Text výsledku k označení, když prohlížeč nedovolí schránku */
+.hry-kopie { width: 100%; min-height: 80px; padding: 12px; border: 1.5px solid var(--line); border-radius: var(--r-1); background: var(--cream); color: var(--navy); font-family: inherit; font-size: var(--t-6); font-weight: 600; line-height: 1.4; }
+
 /* Další hry pod výsledkem */
 .hry-dalsi { display: grid; gap: 0.5rem; }
-.hry-dalsi__nadpis { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
+.hry-dalsi__hlava { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.hry-dalsi__nadpis { font-size: var(--t-6); font-weight: 800; color: var(--navy); }
+.hry-dalsi__nadpis small { margin-left: 4px; font-size: var(--t-7); font-weight: 600; color: var(--muted); }
+.hry-dalsi__hlava a { flex: none; padding: 8px 0; font-size: var(--t-7); font-weight: 700; color: var(--orange-text); text-decoration: underline; text-underline-offset: 3px; }
 /* Čtyři hry vedle sebe, ikona nad názvem: jeden řádek na telefonu i na počítači */
 .hry-dalsi__rada { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.5rem; }
 .hry-dalsi__rada a { display: flex; flex-direction: column; align-items: center; gap: 0.3rem; min-width: 0; padding: 0.55rem 0.3rem; border-radius: var(--r-2); background: var(--hra-plocha); color: var(--navy); text-align: center; text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
 .hry-dalsi__rada a:hover { color: var(--navy); }
 .hry-dalsi__rada a:active { transform: scale(0.97); }
-.hry-dalsi__rada i { flex: none; width: 40px; height: 40px; border-radius: var(--r-1); display: grid; place-items: center; background: var(--hc); overflow: hidden; }
-.hry-dalsi__rada i img { width: 122%; height: 122%; max-width: none; object-fit: contain; translate: 0 3%; }
+.hry-dalsi__rada i { position: relative; flex: none; width: 40px; height: 40px; border-radius: var(--r-1); display: grid; place-items: center; background: var(--hc); }
+.hry-dalsi__rada i img { width: 100%; height: 100%; object-fit: contain; }
+.hry-dalsi__hotovo { position: absolute; right: -6px; bottom: -6px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: var(--r-3); background: var(--teal); color: #fff; box-shadow: 0 0 0 2px var(--cream); }
 .hry-dalsi__rada span { min-width: 0; line-height: 1.2; }
 .hry-dalsi__rada b { font-size: var(--t-7); font-weight: 800; }
 .hry-dalsi__rada small { display: none; }

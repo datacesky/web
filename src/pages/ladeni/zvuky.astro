@@ -1,0 +1,58 @@
+---
+// Dílna zvuků a hudby her: všechno z src/lib/zvuky.ts na jedné stránce k poslechu. Není v menu, v sitemapě ani ve vyhledávačích.
+// Efekty se skládají v prohlížeči, hudbu vyrábí skripty/hudba_her.py do public/hry/hudba/.
+import Base from '../../layouts/Base.astro';
+const HRY = [
+  { id: 'letenky', nazev: 'Letem světem', hudba: 'Lehký swing nad mraky', zvuky: [['zamereni', 'Výběr země'], ['vzlet', 'Vrtule při vzletu'], ['pristani', 'Přistání a palubní gong'], ['stoupani', 'Stoupání, málo bodů', 0.3], ['stoupani', 'Stoupání, hodně bodů', 1], ['zlata', 'Zlatá letenka']] },
+  { id: 'spojky', nazev: 'Spojky', hudba: 'Klidná, na přemýšlení', zvuky: [['dilek', 'První slovo', 1], ['dilek', 'Čtvrté slovo', 4], ['dilekZpet', 'Slovo zpátky'], ['michat', 'Zamíchat'], ['otoceni', 'Dlaždice se otočí'], ['skoro', 'O jedno vedle'], ['skupina', 'První skupina', 1], ['skupina', 'Čtvrtá skupina', 4]] },
+  { id: 'top5', nazev: 'Pětiboj', hudba: 'Svižná, na soutěžení', zvuky: [['tik', 'Poslední tři vteřiny'], ['cas', 'Čas vypršel'], ['ano', 'Správně'], ['ano', 'Správně popáté v řadě', 5], ['mince', 'Body do součtu'], ['razitko', 'Razítko do pasu']] },
+  { id: 'kdeakdy', nazev: 'Kde a kdy?', hudba: 'Starý valčík', zvuky: [['spendlik', 'Špendlík do mapy'], ['rok', 'Rok o jeden', 1961], ['rok', 'Nové desetiletí', 1960], ['zaverka', 'Potvrzení tipu'], ['projektor', 'Další fotka']] },
+  { id: 'vlajky', nazev: 'Vlajky světa', hudba: 'Perkuse a marimba', zvuky: [['hod', 'Hod kostkou'], ['otoc', 'Otočení karty'], ['napoveda', 'Nápověda a žolík'], ['konec', 'Konec hry']] },
+  { id: '', nazev: 'Ve všech hrách', hudba: '', zvuky: [['klik', 'Tlačítko'], ['list', 'Přepnutí stránky'], ['start', 'Začátek hry'], ['ne', 'Špatně'], ['perfekt', 'Výborný výsledek']] },
+] as { id: string; nazev: string; hudba: string; zvuky: [string, string, number?][] }[];
+---
+
+<Base titul="Dílna zvuků — data.cesky" popis="Zvuky a hudba her k poslechu." jenCesky>
+  <section class="obal sekce--mala dz" data-dz>
+    <h1>Zvuky a hudba her</h1>
+    <p>Klepni na název a poslechni si ho. Hudba hraje dokola, dokud ji nezastavíš.</p>
+    {HRY.map((h) => (
+      <div class="dz__hra">
+        <div class="dz__hlava">{h.id && <img src={`/hry/ikony/${h.id}-144.webp`} alt="" width="48" height="48" />}<h2>{h.nazev}</h2></div>
+        <div class="dz__rada">
+          {h.id && <button type="button" class="dz__hudba" data-hudba-id={h.id} aria-pressed="false">Hudba: {h.hudba.toLowerCase()}</button>}
+          {h.zvuky.map(([z, popis, n]) => <button type="button" data-z={z} data-n={n ?? 1}>{popis}</button>)}
+        </div>
+      </div>
+    ))}
+  </section>
+</Base>
+
+<style is:global>
+  .dz { display: grid; gap: 1.6rem; max-width: 760px; }
+  .dz h1 { margin: 0; font-size: var(--t-2); }
+  .dz p { margin: -1rem 0 0; color: var(--muted); }
+  .dz__hlava { display: flex; align-items: center; gap: 0.7rem; margin-bottom: 0.7rem; }
+  .dz__hlava h2 { margin: 0; font-size: var(--t-4); }
+  .dz__rada { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+  .dz button { min-height: 44px; padding: 0 1rem; border: 0; border-radius: var(--r-3); background: var(--hra-plocha); color: var(--navy); font-family: inherit; font-size: var(--t-6); font-weight: 700; cursor: pointer; }
+  .dz button:active { transform: scale(0.97); }
+  .dz button:focus-visible { outline: 2px solid var(--orange); outline-offset: 2px; }
+  .dz .dz__hudba[aria-pressed='true'] { background: var(--orange); color: var(--na-oranzove); }
+</style>
+
+<script>
+  import { zvuk, hudba, nastavHudbu, nastavTicho, jeHudba, jeTicho, vykresli, SEZNAM_ZVUKU, type Zvuk, type Skladba } from '../../lib/zvuky';
+  import '../../styles/hry.css';
+  const koren = document.querySelector<HTMLElement>('[data-dz]')!;
+  let hraje: Skladba | null = null;
+  koren.addEventListener('click', (e) => {
+    const b = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!b) return;
+    if (b.dataset.z) { if (jeTicho()) nastavTicho(false); zvuk(b.dataset.z as Zvuk, Number(b.dataset.n)); return; }
+    const id = b.dataset.hudbaId as Skladba;
+    if (!jeHudba()) nastavHudbu(true);
+    hraje = hraje === id ? null : id; hudba(hraje);
+    koren.querySelectorAll<HTMLElement>('[data-hudba-id]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.hudbaId === hraje)));
+  });
+  Object.assign(window, { __zvuky: { vykresli, SEZNAM_ZVUKU } }); // pro kontrolu hlasitosti skriptem
+</script>

@@ -1,0 +1,11 @@
+---
+// Řádek nad začátkem každé hry: vlevo Všechny hry, vpravo Zvuk a hudba (okénko otevírá src/lib/hra-spolecne.ts).
+// Při hraní ho hra schová a stejná dvě tlačítka má ve své liště (tlVsechnyHry, tlZvuk).
+import { t, odkaz } from '../../lib/jazyk';
+const { sirka = '540px' } = Astro.props as { sirka?: string };
+---
+
+<div class="hry-hlava" style={`width:min(100%, ${sirka})`}>
+  <a class="hry-zpet" href={odkaz('/hry/')}><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg>{t('Všechny hry', 'All games')}</a>
+  <button type="button" class="hry-tl" data-hry-zvuk aria-haspopup="dialog" aria-expanded="false" aria-label={t('Zvuk a hudba', 'Sound and music')}><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 8a5 5 0 0 1 0 8" /><path d="M17.7 5a9 9 0 0 1 0 14" /><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5" /></svg></button>
+</div>

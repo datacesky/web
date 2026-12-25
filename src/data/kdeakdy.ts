@@ -23,6 +23,7 @@ export type Kolo = {
 };
 
 export const ZDROJ_CSU = 'ČSÚ, 50 největších měst v roce 2021 (přepočteno na územní stav k 1. 1. 2021)';
+const COMMONS = (soubor: string, autor: string, licence: string) => ({ autor: `${autor} / Wikimedia Commons`, licence, odkaz: `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(soubor.replace(/ /g, '_'))}` });
 const FORTEPAN = (id: number, darce: string) => ({ autor: darce === 'Fortepan' ? 'Fortepan' : `Fortepan / ${darce}`, licence: 'CC BY-SA 3.0', odkaz: `https://fortepan.hu/en/photos/?id=${id}`, fortepan: id });
 
 export const SADY: { od: string; kola: Kolo[] }[] = [
@@ -199,6 +200,123 @@ export const SADY: { od: string; kola: Kolo[] }[] = [
           fakta: [['1957', 'jaro, kdy se v Kopřivnici rozběhla sériová výroba Tatry 603'], ['3 → 4', 'světlomety: první verze měla tři pod jedním krytem, 2-603 dva páry']],
           text: 'Sériová výroba Tatry 603 se v Kopřivnici rozbíhala od jara 1957. Modernizovanou Tatru 2-603 se dvěma páry kulatých světlometů ukázali v září 1962 na brněnském veletrhu, sériově se začala vyrábět až koncem roku 1963.',
           zdroj: 'Automobil Revue, Tatra 603 (2. díl), 2021',
+        },
+      },
+    ],
+  },
+  {
+    od: '2026-12-24',
+    kola: [
+      {
+        id: 'ol1958', typ: 'misto', rok: 1958, nazev: 'Olomouc', popis: 'Horní náměstí, vlevo radnice, v pozadí sloup Nejsvětější Trojice',
+        foto: FORTEPAN(12763, 'Gyöngyi'),
+        misto: { lat: 49.5939, lon: 17.2512, kraj: 'CZ-OL', krajNazev: 'Olomoucký kraj' },
+        pano: { lon: 17.2523, lat: 49.59385, yaw: 5.2011 },
+        data: {
+          rady: [[1869, 30134], [1900, 52607], [1930, 77602], [1961, 80246], [1991, 102786], [2021, 100514]],
+          text: 'Při sčítání 1961, tři roky po fotce, měla Olomouc 80 246 obyvatel. V roce 1991 jich bylo 102 786, v roce 2021 o něco méně: 100 514.',
+          zdroj: ZDROJ_CSU,
+        },
+      },
+      {
+        id: 'lb1994', typ: 'misto', rok: 1994, nazev: 'Liberec', popis: 'Konečná tramvaje v Horním Hanychově, nad ní hotel a vysílač Ještěd',
+        foto: COMMONS('Tatra tram, linie 3 and Ještěd hotel, Liberec 1994.jpg', 'Felix O', 'CC BY-SA 2.0'),
+        misto: { lat: 50.7406, lon: 15.0052, kraj: 'CZ-LI', krajNazev: 'Liberecký kraj' },
+        // bez pano: Ještěd je z ulice v Panoramě schovaný za mraky a stromy
+        data: {
+          fakta: [['94 m', 'výška hotelu s vysílačem'], ['1966–1973', 'roky stavby podle návrhu Karla Hubáčka']],
+          text: 'Hotel s vysílačem stojí na vrcholu ve výšce 1 012 metrů a je v provozu od roku 1973. Karel Hubáček za projekt dostal v roce 1969 Perretovu cenu Mezinárodní unie architektů.',
+          zdroj: 'ČTK (České noviny), 2026',
+        },
+      },
+      {
+        id: 'tc1984', typ: 'misto', rok: 1984, nazev: 'Telč', popis: 'Náměstí Zachariáše z Hradce, vpravo radnice',
+        foto: FORTEPAN(78299, 'Berkó Pál'),
+        misto: { lat: 49.1842, lon: 15.454, kraj: 'CZ-VY', krajNazev: 'Kraj Vysočina' },
+        pano: { lon: 15.4533, lat: 49.1846, yaw: 2.3562 },
+        data: {
+          fakta: [['1992', 'zápis historického centra na seznam UNESCO'], ['1530', 'požár, po kterém náměstí dostalo dnešní podobu']],
+          text: 'V roce 1530 shořela celá jedna strana náměstí i s radnicí. Domy se pak opravovaly jeden po druhém, ale všechny s podloubím a zdobeným štítem. Osm let po téhle fotce se centrum Telče dostalo na seznam světového dědictví.',
+          zdroj: 'NPÚ; CzechTourism (Kudy z nudy)',
+        },
+      },
+      {
+        id: 'ph2002', typ: 'misto', rok: 2002, nazev: 'Praha', popis: 'Karlův most a rozvodněná Vltava 12. srpna 2002, dva dny před vrcholem povodně',
+        foto: COMMONS('CharlesBridge2002floods.JPG', 'Jklamo', 'CC BY-SA 2.5'),
+        misto: { lat: 50.0865, lon: 14.4117, kraj: 'CZ-PR', krajNazev: 'Praha' },
+        pano: { lon: 14.4135, lat: 50.0896, yaw: 3.3161 },
+        data: {
+          fakta: [['5 160 m³/s', 'průtok Vltavy v Praze při vrcholu 14. srpna 2002'], ['3 700 m³/s', 'tolik tu znamená stoletá voda']],
+          text: 'Když povodeň 14. srpna vrcholila, protékalo Prahou 5 160 metrů krychlových vody za sekundu. Hydrologové tomu přisoudili dobu opakování 500 let. Na fotce je voda ještě níž.',
+          zdroj: 'ČHMÚ, Vyhodnocení katastrofální povodně v srpnu 2002',
+        },
+      },
+      {
+        id: 'cockostroj', typ: 'predmet', rok: 1961, nazev: 'Čočkostroj', otazka: 'O kterých Vánocích na něm vznikly první gelové kontaktní čočky?',
+        popis: 'Stroj ze stavebnice Merkur, na kterém Otto Wichterle odlil první gelové kontaktní čočky. Fotka je z Muzea Merkur v Polici nad Metují',
+        foto: COMMONS('Merkur based apparatus for centrifugal casting of contact lenses by wichterle.jpg', 'Jan Suchý', 'volné dílo'),
+        data: {
+          fakta: [['4', 'čočky se povedly napoprvé'], ['1913–1998', 'život chemika Otty Wichterleho']],
+          text: 'Ministerstvo zdravotnictví výzkum čoček v roce 1961 zastavilo, a tak Otto Wichterle pokračoval doma. O Vánocích sestavil z dětského Merkuru odstředivku, poháněl ji dynamem z kola a odlil na ní první čtyři čočky.',
+          zdroj: 'Národní technické muzeum; Český rozhlas (Radio Prague)',
+        },
+      },
+    ],
+  },
+  {
+    od: '2026-12-28',
+    kola: [
+      {
+        id: 'ks1955', typ: 'misto', rok: 1955, nazev: 'Karlštejn', popis: 'Hrad od potoka v podhradí',
+        foto: FORTEPAN(12721, 'Szent-tamási Mihály'),
+        misto: { lat: 49.9392, lon: 14.1881, kraj: 'CZ-ST', krajNazev: 'Středočeský kraj' },
+        pano: { lon: 14.189, lat: 49.9383, yaw: 6.0214 },
+        data: {
+          fakta: [['1348', 'rok, kdy hrad založil Karel IV.'], ['4,3 milionu', 'lidí přišlo v roce 2025 na státní hrady a zámky']],
+          text: 'Státní hrady a zámky navštívilo v roce 2025 dohromady 4,3 milionu lidí. Karlštejn patřil vedle Lednice, Českého Krumlova, Hluboké a Bouzova k pěti nejoblíbenějším.',
+          zdroj: 'NPÚ, 2025; CzechTourism (Kudy z nudy)',
+        },
+      },
+      {
+        id: 'op2001', typ: 'misto', rok: 2001, nazev: 'Opava', popis: 'Horní náměstí, Slezské divadlo a konkatedrála Nanebevzetí Panny Marie',
+        foto: COMMONS('Opava Horní náměstí Theater Mariä Himmelfahrt.jpg', 'Christof Halbe', 'CC BY-SA 3.0'),
+        misto: { lat: 49.938, lon: 17.903, kraj: 'CZ-MO', krajNazev: 'Moravskoslezský kraj' },
+        data: {
+          rady: [[1869, 27011], [1900, 42043], [1930, 54263], [1961, 48091], [1991, 62815], [2021, 55996]],
+          text: 'V roce 1930 žilo v Opavě 54 263 lidí, v roce 1961 jen 48 091. Do roku 1991 město vyrostlo na 62 815 obyvatel, v roce 2021 jich bylo 55 996.',
+          zdroj: ZDROJ_CSU,
+        },
+      },
+      {
+        id: 'ml1907', typ: 'misto', rok: 1907, nazev: 'Mariánské Lázně', popis: 'Pavilon Křížového pramene, vpravo začátek hlavní kolonády',
+        foto: FORTEPAN(86318, 'Schmidt Albin'),
+        misto: { lat: 49.978, lon: 12.7067, kraj: 'CZ-KA', krajNazev: 'Karlovarský kraj' },
+        pano: { lon: 12.7064, lat: 49.97775, yaw: 0.6632 },
+        data: {
+          fakta: [['11', 'lázeňských měst ze sedmi zemí zapsalo UNESCO v roce 2021 společně'], ['3', 'z nich leží v Česku']],
+          text: 'Slavná lázeňská města Evropy jsou na seznamu UNESCO od července 2021. Z Česka mezi ně patří Mariánské Lázně, Karlovy Vary a Františkovy Lázně.',
+          zdroj: 'NPÚ, 2022',
+        },
+      },
+      {
+        id: 'lt2008', typ: 'misto', rok: 2008, nazev: 'Litoměřice', popis: 'Mírové náměstí, dům Kalich s věží ve tvaru kalichu',
+        foto: COMMONS('Litomerice Dum U kalicha.jpg', 'Karelj', 'volné dílo'),
+        misto: { lat: 50.5336, lon: 14.1314, kraj: 'CZ-US', krajNazev: 'Ústecký kraj' },
+        pano: { lon: 14.1317, lat: 50.5339, yaw: 3.3161 },
+        data: {
+          rady: [[1869, 10811], [1900, 14063], [1930, 19718], [1961, 16830], [1991, 25719], [2021, 23623]],
+          text: 'V roce 1930 měly Litoměřice 19 718 obyvatel, v roce 1961 jen 16 830. V roce 2021 tu žilo 23 623 lidí.',
+          zdroj: ZDROJ_CSU,
+        },
+      },
+      {
+        id: 'nokia3310', typ: 'predmet', rok: 2000, nazev: 'Nokia 3310', otazka: 'Ve kterém roce byl tenhle telefon představen?',
+        popis: 'Představená 1. září 2000 v německém Oberhausenu',
+        foto: COMMONS('Nokia 3310 phone.jpg', 'Santeri Viinamäki', 'CC BY-SA 4.0'),
+        data: {
+          fakta: [['2×', 'tolik SIM karet měli lidé v Česku na konci roku 2000 než o rok dřív'], ['126 mil.', 'kusů Nokie 3310 se prodalo na celém světě']],
+          text: 'Zrovna v roce 2000 se počet mobilů v Česku zdvojnásobil, ze dvou milionů SIM karet na víc než čtyři. O deset let později jich bylo 14,4 milionu, tedy 138 na 100 obyvatel.',
+          zdroj: 'ČSÚ, 2012; Mobile Phone Museum; GSMArena',
         },
       },
     ],

@@ -36,12 +36,8 @@ html.hry-cela, html.hry-cela body { overflow: hidden; }
 .lt-cekam { padding: 24px 20px; color: var(--muted); }
 
 /* Lišta: zpět, pět letenek, součet */
-.lt-lista { grid-area: lista; display: flex; align-items: center; gap: 8px; min-height: 48px; }
-.lt .lt-zpet, .lt .lt-cela { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border-radius: var(--r-3); background: var(--hra-plocha); color: var(--navy); transition: transform var(--stisk) var(--ease-out); }
-.lt .lt-zpet:active, .lt .lt-cela:active { transform: scale(0.94); }
-.lt a.lt-zpet--hry { display: none; width: auto; height: 36px; grid-auto-flow: column; gap: 4px; padding: 0 14px 0 8px; font-size: var(--t-7); font-weight: 700; text-decoration: none; }
-.lt a.lt-zpet--hry svg { width: 16px; height: 16px; }
-.lt .lt-cela { display: none; }
+.lt-lista { grid-area: lista; display: flex; align-items: center; gap: 6px; min-height: 48px; }
+.lt a.hry-zpet { display: none; }
 .lt-listky { flex: 1; display: flex; gap: 5px; max-width: 300px; }
 .lt-listky li { flex: 1; min-width: 0; }
 .lt .lt-listek { position: relative; display: grid; place-items: center; width: 100%; height: 46px; line-height: 1; font-size: var(--t-6); font-variant-numeric: tabular-nums; }
@@ -56,11 +52,12 @@ html.hry-cela, html.hry-cela body { overflow: hidden; }
 .lt-listek .lt-vlajka { width: 24px; height: 16px; }
 .lt-soucet { flex: none; min-width: 3.1ch; margin-left: auto; text-align: right; font-size: var(--t-4); font-weight: 900; line-height: 1; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .lt-soucet::after { content: ' b.'; }
+@media (max-width: 440px) { .lt-lista { --k: 38px; gap: 5px; } .lt-listky { gap: 3px; } .lt-soucet::after { content: none; } }
 /* Na začátku vede krok zpět na všechny hry, na výsledku na začátek hry; průběh a součet jsou vidět jen při hraní */
 .lt:is([data-faze='start'], [data-faze='konec']) :is(.lt-listky, .lt-soucet) { display: none; }
-.lt[data-faze='start'] .lt-zpet { display: none; }
-.lt[data-faze='start'] a.lt-zpet--hry { display: grid; }
-.lt:is([data-faze='start'], [data-faze='konec']) .lt-cela { margin-left: auto; }
+.lt[data-faze='start'] :is([data-zpet], [data-vsechny-hry]) { display: none; }
+.lt[data-faze='start'] a.hry-zpet { display: inline-flex; }
+.lt:is([data-faze='start'], [data-faze='konec']) [data-hry-zvuk] { margin-left: auto; }
 
 /* Karta: při hře podmínka a cíl letu, po tipu země a body, na začátku název hry, na konci výsledek */
 .lt-hlava { grid-area: hlava; position: relative; overflow: hidden; display: flex; flex-direction: column; justify-content: center; min-height: 104px; margin-top: 8px; padding: 14px 18px; border-radius: var(--r-2); background: var(--panel); color: var(--na-panelu); }
@@ -213,7 +210,6 @@ html.hry-cela, html.hry-cela body { overflow: hidden; }
   .lt, .lt[data-faze='konec'] { --kraj: clamp(18px, 3vw, 48px); height: var(--lt-vyska, 100dvh); max-width: 1360px; padding-block: 18px; column-gap: clamp(20px, 3vw, 52px); align-content: normal;
     grid-template-columns: minmax(0, 1fr) clamp(210px, 32%, 300px); grid-template-rows: auto auto minmax(0, 1fr) auto;
     grid-template-areas: 'lista nebe' 'hlava nebe' 'globus nebe' 'dole nebe'; }
-  .lt .lt-cela { display: grid; }
   .lt-globus { margin: 0; }
   .lt-nebe, .lt[data-faze='nebe'] .lt-nebe { grid-area: nebe; display: block; margin-top: 0; animation: none; }
   .lt[data-faze='start'] .lt-hlava { padding: 24px 170px 24px 24px; }

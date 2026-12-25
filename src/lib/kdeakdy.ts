@@ -7,8 +7,9 @@
 import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { stylMapy, prebarvi, PODKLAD } from './mapa-styl';
-import { zapis, oznamZmenu, cislo, nactiProfil } from './hry';
-import { dlazdiceJa, maskotNaKonci, dalsiHry } from './hra-spolecne';
+import { zapis, oznamZmenu, cislo, nactiProfil, zapniFullscreen, vypniFullscreen, jeFullscreen } from './hry';
+import { dlazdiceJa, maskotNaKonci, dalsiHry, tlZpet, tlVsechnyHry, tlZvuk, tlCela, srovnejCelou, sdilejText } from './hra-spolecne';
+import { zvuk, hudba, cvakniRok } from './zvuky';
 import { spustUcet } from './ucet';
 import { zaznam } from './mereni';
 import { dnes } from './vyzva';
@@ -17,6 +18,7 @@ import { web } from '../data/web';
 
 import { K_DNY, K_ROZEHRANA, DO_SKORE, sadaDne, vysledkyKdeAKdy, vysledekSady, cti, pis, esc, type VysledekKola, type VysledekSady, type Rozehrana } from './kdeakdy-stav';
 
+const K_CELA = 'hra_kdeakdy_cela';
 const CZ: [[number, number], [number, number]] = [[12.09, 48.55], [18.86, 51.06]];
 
 const km = (a: [number, number], b: [number, number]) => {
@@ -28,7 +30,9 @@ const bodyMisto = (d: number) => Math.round(5000 * Math.exp(-Math.max(0, d - 0.3
 const bodyRok = (r: number) => Math.round(5000 * Math.exp(-r / 10));
 const tmavy = () => document.documentElement.dataset.tema === 'tmavy';
 const foto = (k: Kolo, mobil = false) => `/hry/kde-a-kdy/${k.id}${mobil ? '-m' : ''}.webp`;
-const dalsiText = (od?: string) => od ? `Další sada: ${new Date(od + 'T12:00').toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric' })}.` : 'Další sada se chystá.';
+const dalsiText = (od?: string) => od ? `Další sada: ${new Date(od + 'T12:00').toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric' }).replace(/\.$/, '')}.` : 'Další sada se chystá.';
+/** Kde začíná posuvník s rokem: obvykle 1960, ale nikdy ne blízko správné odpovědi, ať se body nedají získat jen potvrzením */
+const vychoziRok = (k: Kolo) => [1960, 1935, 1985].find((r) => Math.abs(r - k.rok) >= 12)!;
 const let_ = (n: number) => (n === 1 ? 'rok' : n < 5 ? 'roky' : 'let');
 
 export function spust(koren: HTMLElement) {
@@ -42,11 +46,15 @@ export function spust(koren: HTMLElement) {
   let napovedy = { kraj: false, dekada: false };
   let mapa: maplibregl.Map | null = null, data: any = null, moje: maplibregl.Marker | null = null, prava: maplibregl.Marker | null = null;
   const kolo = () => kola[i];
+  // Mapa se vyrobí jednou a při dalším hraní se jen vrátí do hry. Chystá se na pozadí: fotka a rok jdou hned,
+  // a když hráč mezitím odejde na začátek, nic se nerozbije.
+  const plochaMapy = document.createElement('div'); plochaMapy.className = 'kk-mapa__el';
+  let priprava: Promise<void> | null = null, mapaHotova = false;
 
   /* ---------- úvod ---------- */
   function uvod() {
     stav = 'uvod';
-    zavriCelou();
+    zavriCelou(); hudba(null);
     const v = vysledekSady(sada.od), r = cti<Rozehrana | null>(K_ROZEHRANA, null);
     const rozehrana = r && r.den === sada.od && r.i > 0 && !v;
     const album = new Set(nactiProfil().objev.kdeakdy ?? []);
@@ -66,7 +74,7 @@ export function spust(koren: HTMLElement) {
         <div class="kk-cisla"><div><b>${KOL} ${KOL < 5 ? 'fotky' : 'fotek'}</b><span>v této sadě</span></div><div><b>${pocetAlba}</b><span>${pocetAlba === 1 ? 'místo' : pocetAlba >= 2 && pocetAlba <= 4 ? 'místa' : 'míst'} v albu</span></div>${dlazdiceJa()}</div>
         <div class="kk-panel">
           <h2>Album této sady</h2>
-          <div class="kk-album">${kola.map((k) => album.has(k.id) ? `<div class="ma" style="background-image:url('${foto(k, true)}')"><span>${esc(k.nazev)}<i>${k.rok}</i></span></div>` : '<div>?</div>').join('')}</div>
+          <div class="kk-album">${kola.map((k) => album.has(k.id) ? `<div class="ma" style="background-image:url('${foto(k, true)}')"><span><em>${esc(k.nazev)}</em><i>${k.rok}</i></span></div>` : '<div>?</div>').join('')}</div>
           <p class="drobne">Místo se ti do alba zapíše, když se trefíš na pár desítek kilometrů (nebo u předmětu na pár let). Fotky: Fortepan a Wikimedia Commons, volné licence.</p>
         </div>
         <p class="kk-jak">${v ? `${dalsiText(dalsiSada?.od)} Nové sady vycházejí v pondělí a ve čtvrtek.` : 'Až 10 000 bodů za kolo: 5 000 za místo a 5 000 za rok. U předmětu se hádá jen rok a body se počítají dvakrát. Každá sada se hraje jednou a body jdou do tvého skóre i žebříčku.'}</p>
@@ -74,15 +82,19 @@ export function spust(koren: HTMLElement) {
   }
 
   /* ---------- celá obrazovka ---------- */
-  function otevriCelou() { koren.classList.add('cela'); document.documentElement.classList.add('kk-cela'); }
-  function zavriCelou() { koren.classList.remove('cela'); document.documentElement.classList.remove('kk-cela'); }
+  // Při hraní je hra vždycky přes celé okno. Tlačítko (na telefonu samo při startu, jako u ostatních her) schová i lištu prohlížeče.
+  const naTelefonu = matchMedia('(max-width: 760px), (pointer: coarse) and (max-height: 560px)').matches;
+  let celaPref = cti<boolean>(K_CELA, naTelefonu);
+  function otevriCelou() { koren.classList.add('cela'); document.documentElement.classList.add('hry-cela'); if (celaPref) void zapniFullscreen(); }
+  function zavriCelou() { koren.classList.remove('cela'); document.documentElement.classList.remove('hry-cela'); void vypniFullscreen(); }
+  const zmenaFs = () => srovnejCelou(koren, jeFullscreen());
+  document.addEventListener('fullscreenchange', zmenaFs); document.addEventListener('webkitfullscreenchange', zmenaFs);
 
   /* ---------- mapa ---------- */
-  async function pripravMapu(el: HTMLElement) {
-    if (!data) data = await fetch('/data/hra-kde-a-kdy.json').then((r) => r.json());
-    if (mapa) { el.replaceWith(mapa.getContainer()); return; }
+  async function pripravMapu() {
+    data ??= await fetch('/data/hra-kde-a-kdy.json').then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); });
     mapa = new maplibregl.Map({
-      container: el, style: stylMapy(tmavy()), bounds: CZ, fitBoundsOptions: { padding: 24 },
+      container: plochaMapy, style: stylMapy(tmavy()), bounds: CZ, fitBoundsOptions: { padding: 24 },
       maxBounds: [[8.2, 45.2], [22.8, 54.2]], minZoom: 4.5, maxZoom: 15, dragRotate: false, pitchWithRotate: false, touchPitch: false,
       attributionControl: false,
       locale: { 'NavigationControl.ZoomIn': 'Přiblížit', 'NavigationControl.ZoomOut': 'Oddálit', 'AttributionControl.ToggleAttribution': 'Zdroje mapy' },
@@ -90,7 +102,7 @@ export function spust(koren: HTMLElement) {
     mapa.touchZoomRotate.disableRotation();
     mapa.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'bottom-right');
     mapa.addControl(new maplibregl.AttributionControl({ compact: true, customAttribution: '<a href="https://openfreemap.org">OpenFreeMap</a>' }), 'bottom-left');
-    mapa.on('click', (e) => { if (stav === 'tip' && kolo().typ === 'misto') polozTip([e.lngLat.lng, e.lngLat.lat]); });
+    mapa.on('click', (e) => { if (mapaHotova && stav === 'tip' && kolo().typ === 'misto') polozTip([e.lngLat.lng, e.lngLat.lat]); });
     await new Promise<void>((r) => mapa!.once('load', () => r()));
     const pred = mapa.getLayer('nazvy-ulic') ? 'nazvy-ulic' : undefined;
     mapa.addSource('kk-maska', { type: 'geojson', data: data.maska });
@@ -115,6 +127,7 @@ export function spust(koren: HTMLElement) {
       ['all', ['==', ['get', 'class'], 'village'], ['>=', ['zoom'], 11]],
       ['all', ['in', ['get', 'class'], ['literal', ['suburb', 'quarter']]], ['>=', ['zoom'], 12]]]);
     barvyMest();
+    mapaHotova = true;
     document.addEventListener('tema', () => { if (!mapa) return; prebarvi(mapa, tmavy()); mapa.setPaintProperty('kk-maska', 'fill-color', tmavy() ? '#0B1322' : '#E3DCCF'); barvyMest(); });
   }
   function barvyMest() {
@@ -132,16 +145,16 @@ export function spust(koren: HTMLElement) {
   }
   const pin = (cls: string) => { const el = document.createElement('div'); el.innerHTML = `<div class="kk-pin ${cls}"></div>`; return el; };
   function polozTip(ll: [number, number]) {
-    tip = ll;
+    tip = ll; zvuk('spendlik');
     if (!moje) {
       moje = new maplibregl.Marker({ element: pin(''), draggable: true, anchor: 'bottom', offset: [0, -4] }).setLngLat(ll).addTo(mapa!);
-      moje.on('dragend', () => { const p = moje!.getLngLat(); tip = [p.lng, p.lat]; });
+      moje.on('dragend', () => { const p = moje!.getLngLat(); tip = [p.lng, p.lat]; zvuk('spendlik'); });
     } else moje.setLngLat(ll);
     app.querySelector<HTMLElement>('[data-hint]')!.style.opacity = '0';
     app.querySelector<HTMLElement>('[data-err]')!.textContent = '';
   }
   const vycentruj = () => mapa?.fitBounds(CZ, { padding: { top: 48, bottom: 14, left: 10, right: 10 }, duration: 0 });
-  const krajFiltr = (kod: string) => ['kk-kraj', 'kk-kraj-obrys'].forEach((l) => mapa?.setFilter(l, ['==', ['get', 'kod'], kod]));
+  const krajFiltr = (kod: string) => { if (mapaHotova) ['kk-kraj', 'kk-kraj-obrys'].forEach((l) => mapa!.setFilter(l, ['==', ['get', 'kod'], kod])); };
 
   /* ---------- hra ---------- */
   function start(t = false) {
@@ -153,9 +166,9 @@ export function spust(koren: HTMLElement) {
     app.innerHTML = `
       <div class="kk-hra" data-kk-hra>
         <div class="kk-lista">
-          <button class="kk-zavrit" data-a="zavrit" aria-label="Zavřít hru"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          ${tlZpet('Zpět na začátek hry')}${tlVsechnyHry()}
           <b class="kk-nazev">Kde a kdy?${trenink ? ' <small>bez bodů</small>' : ''}</b>
-          <span class="kk-pill" data-kolo></span><span class="kk-pill" data-soucet></span>
+          <span class="kk-pill" data-kolo></span><span class="kk-pill" data-soucet></span>${tlZvuk()}${tlCela(jeFullscreen())}
         </div>
         <div class="kk-prepinac" role="tablist" aria-label="Zobrazit">
           <button role="tab" data-a="pohled" data-p="foto" aria-selected="true">Fotka</button><button role="tab" data-a="pohled" data-p="mapa" aria-selected="false">Mapa</button>
@@ -163,8 +176,8 @@ export function spust(koren: HTMLElement) {
         <div class="kk-foto" data-foto></div>
         <div class="kk-side">
           <div class="kk-mapa" data-mapa-box>
-            <div class="kk-mapa__el" data-mapa></div>
-            <div class="kk-hint" data-hint>Klikni do mapy a zapíchni špendlík</div>
+            <div data-mapa></div>
+            <div class="kk-hint" data-hint></div>
             <button class="kk-mini" data-a="pohled" data-p="foto" aria-label="Zpět na fotku"><img data-mini alt=""></button>
           </div>
           <div class="kk-dok" data-dok>
@@ -185,8 +198,13 @@ export function spust(koren: HTMLElement) {
         </div>
       </div>`;
     const slider = app.querySelector<HTMLInputElement>('[data-slider]')!;
-    slider.addEventListener('input', () => nastavRok(+slider.value));
-    pripravMapu(app.querySelector('[data-mapa]')!).then(() => noveKolo());
+    slider.addEventListener('input', () => { nastavRok(+slider.value); cvakniRok(+slider.value); });
+    app.querySelector('[data-mapa]')!.replaceWith(plochaMapy);
+    zvuk('start'); hudba('kdeakdy');
+    noveKolo();
+    priprava ??= pripravMapu();
+    priprava.then(() => { if (stav === 'tip' && plochaMapy.isConnected) mapaKola(); })
+      .catch(() => { priprava = null; napisHint('Mapa se nenačetla. Zkontroluj připojení a otevři hru znovu.'); });
   }
   function nastavRok(r: number) {
     r = Math.max(1900, Math.min(2025, r));
@@ -203,6 +221,17 @@ export function spust(koren: HTMLElement) {
     return `<span class="kk-tag">${k.typ === 'predmet' ? 'Předmět · hádáš jen rok' : `Kolo ${i + 1} z ${KOL}`}</span>
       <picture><source media="(max-width: 760px)" srcset="${foto(k, true)}"><img src="${foto(k)}" alt="Fotka kola ${i + 1}" decoding="async"></picture>`;
   }
+  const napisHint = (s: string) => { const h = app.querySelector<HTMLElement>('[data-hint]'); if (h) { h.textContent = s; h.style.opacity = '1'; } };
+  /** Mapa na začátku kola: bez špendlíků a čáry, celé Česko (a kraj, když si o něj hráč řekl dřív, než se mapa načetla) */
+  function mapaKola() {
+    if (!mapaHotova) { napisHint('Chystám mapu…'); return; }
+    moje?.remove(); moje = null; prava?.remove(); prava = null;
+    (mapa!.getSource('kk-cara') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: [] });
+    napisHint('Klikni do mapy a zapíchni špendlík');
+    krajFiltr(napovedy.kraj ? kolo().misto?.kraj ?? '' : '');
+    setTimeout(() => { mapa!.resize(); vycentruj(); }, 30);
+    setTimeout(() => { mapa!.resize(); if (!tip) vycentruj(); }, 400);
+  }
   function noveKolo() {
     const k = kolo(); stav = 'tip'; tip = null; napovedy = { kraj: false, dekada: false };
     const hra = app.querySelector<HTMLElement>('[data-kk-hra]')!;
@@ -218,21 +247,17 @@ export function spust(koren: HTMLElement) {
     const bk = app.querySelector<HTMLElement>('[data-a="kraj"]')!, bd = app.querySelector<HTMLElement>('[data-a="dekada"]')!;
     bk.classList.remove('on'); bd.classList.remove('on'); bk.textContent = 'Ukázat kraj −1 000'; bd.textContent = 'Ukázat desetiletí −1 000';
     bk.hidden = k.typ !== 'misto';
-    nastavRok(1960);
+    nastavRok(vychoziRok(k));
     app.querySelector('[data-rok-pop]')!.textContent = k.typ === 'predmet' ? k.otazka ?? 'tvůj tip roku' : 'tvůj tip roku';
-    moje?.remove(); moje = null; prava?.remove(); prava = null;
-    (mapa!.getSource('kk-cara') as maplibregl.GeoJSONSource).setData({ type: 'FeatureCollection', features: [] });
-    krajFiltr('');
     (app.querySelector('[data-mapa-box]') as HTMLElement).hidden = k.typ !== 'misto';
-    const h = app.querySelector<HTMLElement>('[data-hint]')!; h.style.opacity = '1';
-    setTimeout(() => { mapa!.resize(); vycentruj(); }, 30);
-    setTimeout(() => { mapa!.resize(); if (!tip) vycentruj(); }, 400);
+    mapaKola();
     lista();
   }
   function napovedaKraj() {
     const k = kolo(); if (napovedy.kraj || !k.misto) return;
-    napovedy.kraj = true;
+    napovedy.kraj = true; zvuk('napoveda');
     const b = app.querySelector<HTMLElement>('[data-a="kraj"]')!; b.classList.add('on'); b.textContent = k.misto.krajNazev;
+    if (!mapaHotova) return;
     krajFiltr(k.misto.kraj);
     const f = data.kraje.features.find((x: any) => x.properties.kod === k.misto!.kraj);
     if (f) {
@@ -242,14 +267,14 @@ export function spust(koren: HTMLElement) {
     }
   }
   function napovedaDekada() {
-    if (napovedy.dekada) return; napovedy.dekada = true;
+    if (napovedy.dekada) return; napovedy.dekada = true; zvuk('napoveda');
     const d = Math.floor(kolo().rok / 10) * 10;
     const b = app.querySelector<HTMLElement>('[data-a="dekada"]')!; b.classList.add('on'); b.textContent = `${d}–${d + 9}`;
     nastavRok(d + 5);
   }
   function potvrd() {
     const k = kolo();
-    if (k.typ === 'misto' && !tip) { app.querySelector('[data-err]')!.textContent = 'Nejdřív zapíchni špendlík do mapy.'; pohled('mapa'); return; }
+    if (k.typ === 'misto' && !tip) { app.querySelector('[data-err]')!.textContent = 'Nejdřív zapíchni špendlík do mapy.'; zvuk('klik'); pohled('mapa'); return; }
     const rok = +app.querySelector<HTMLInputElement>('[data-slider]')!.value, rozdil = Math.abs(rok - k.rok);
     const v: VysledekKola = { id: k.id, rok, rozdil, pRok: bodyRok(rozdil), pMisto: 0, d: null, srazka: 0, celkem: 0 };
     if (k.misto && tip) { v.d = Math.round(km(tip, [k.misto.lon, k.misto.lat]) * 10) / 10; v.pMisto = bodyMisto(v.d); v.tip = [+tip[0].toFixed(4), +tip[1].toFixed(4)]; }
@@ -259,6 +284,8 @@ export function spust(koren: HTMLElement) {
     vysledky.push(v); stav = 'vysledek';
     if (!trenink) pis(K_ROZEHRANA, { den: sada.od, i: i + 1, kola: vysledky } satisfies Rozehrana);
     ukazVysledek(k, v);
+    // Závěrka, a hned nato jak tip dopadl
+    zvuk('zaverka'); setTimeout(() => zvuk(v.celkem >= 8000 ? 'ano' : v.celkem >= 4000 ? 'skoro' : 'ne'), 420);
   }
 
   /* ---------- výsledek kola ---------- */
@@ -365,6 +392,7 @@ export function spust(koren: HTMLElement) {
       v = r[sada.od];
     }
     ukazKonec(trenink ? { b: soucet, kola: vysledky, z: 0 } : v!);
+    zvuk(soucet >= MAX * 0.85 ? 'perfekt' : 'konec');
   }
   function ukazKonec(v: VysledekSady) {
     stav = 'konec'; zavriCelou();
@@ -379,7 +407,7 @@ export function spust(koren: HTMLElement) {
       <span class="drobne">z ${cislo(MAX)} bodů${trenink ? '' : ` · do celkového skóre +${cislo(v.z)}`}</span>
       </div></div>
       <div class="kk-radky">${v.kola.map((x, j) => { const k = kola[j]; return `<div><span class="sq" style="background:${barva(x.celkem)}"></span><span>${esc(k.nazev)}, ${k.rok}<small>${x.d != null ? (x.d < 1 ? 'pod 1 km' : cislo(Math.round(x.d)) + ' km vedle') + ' · ' : ''}tip roku ${x.rok}</small></span><b>${cislo(x.celkem)}</b></div>`; }).join('')}</div>
-      <div class="kk-album">${kola.map((k) => album.has(k.id) ? `<div class="ma" style="background-image:url('${foto(k, true)}')"><span>${esc(k.nazev)}<i>${k.rok}</i></span></div>` : '<div>?</div>').join('')}</div>
+      <div class="kk-album">${kola.map((k) => album.has(k.id) ? `<div class="ma" style="background-image:url('${foto(k, true)}')"><span><em>${esc(k.nazev)}</em><i>${k.rok}</i></span></div>` : '<div>?</div>').join('')}</div>
       <div class="kk-start"><button class="tlacitko tlacitko--oranzovy kk-btn" data-a="sdilet">Sdílet výsledek</button><a class="tlacitko kk-btn kk-btn--sec" href="/hry/#zebricek">Žebříček hráčů</a></div>
       <button class="kk-odkaz" data-a="uvod">Zpět na začátek</button>
       <span class="drobne" data-odpocet></span>
@@ -389,11 +417,7 @@ export function spust(koren: HTMLElement) {
     const od = app.querySelector<HTMLElement>('[data-odpocet]')!;
     const dalsi = SADY.find((s) => s.od > dnes());
     od.textContent = `${dalsiText(dalsi?.od)} Nové sady vycházejí v pondělí a ve čtvrtek.`;
-    app.querySelector('[data-a="sdilet"]')!.addEventListener('click', async (e) => {
-      const b = e.currentTarget as HTMLButtonElement;
-      try { if (navigator.share) { await navigator.share({ text }); return; } await navigator.clipboard.writeText(text); b.textContent = 'Zkopírováno'; }
-      catch { /* sdílení zavřené nebo zakázané */ }
-    });
+    app.querySelector('[data-a="sdilet"]')!.addEventListener('click', (e) => { zvuk('klik'); void sdilejText(text, e.currentTarget as HTMLElement); });
   }
 
   /* ---------- ovládání ---------- */
@@ -402,15 +426,15 @@ export function spust(koren: HTMLElement) {
     if (!a) return;
     if (a === 'hrat') start(false);
     else if (a === 'trenink') start(true);
-    else if (a === 'konec') { const v = vysledekSady(sada.od); if (v) ukazKonec(v); }
-    else if (a === 'uvod' || a === 'zavrit') uvod();
-    else if (a === 'minus') nastavRok(+app.querySelector<HTMLInputElement>('[data-slider]')!.value - 1);
-    else if (a === 'plus') nastavRok(+app.querySelector<HTMLInputElement>('[data-slider]')!.value + 1);
+    else if (a === 'konec') { const v = vysledekSady(sada.od); if (v) { zvuk('klik'); trenink = false; ukazKonec(v); } }
+    else if (a === 'uvod' || a === 'zpet') { zvuk('klik'); uvod(); }
+    else if (a === 'cela') { celaPref = !jeFullscreen(); pis(K_CELA, celaPref); if (celaPref) void zapniFullscreen(); else void vypniFullscreen(); }
+    else if (a === 'minus' || a === 'plus') { const s = app.querySelector<HTMLInputElement>('[data-slider]')!; nastavRok(+s.value + (a === 'plus' ? 1 : -1)); zvuk('rok', +s.value); }
     else if (a === 'kraj') napovedaKraj();
     else if (a === 'dekada') napovedaDekada();
     else if (a === 'potvrdit') potvrd();
-    else if (a === 'pohled') pohled(((e.target as HTMLElement).closest<HTMLElement>('[data-p]')!.dataset.p as 'foto' | 'mapa'));
-    else if (a === 'dalsi') { if (i === KOL - 1) konec(); else { i++; noveKolo(); } }
+    else if (a === 'pohled') { zvuk('list'); pohled(((e.target as HTMLElement).closest<HTMLElement>('[data-p]')!.dataset.p as 'foto' | 'mapa')); }
+    else if (a === 'dalsi') { if (i === KOL - 1) konec(); else { i++; zvuk('projektor'); noveKolo(); } }
   });
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && stav === 'tip' && !(e.target as HTMLElement).closest('button, a')) potvrd();

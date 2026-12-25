@@ -4,6 +4,7 @@
 // Logika je v src/lib/spojky.ts, hádanky v src/data/spojky.ts (kontrola: node skripty/spojky-kontrola.mjs), vzhled v src/styles/spojky.css.
 // Jen česky (slovní hříčky nejdou přeložit), anglická verze webu odkazuje sem.
 import Base from '../../layouts/Base.astro';
+import HryHlava from '../../components/hry/HryHlava.astro';
 import '../../styles/hry.css';
 import '../../styles/spojky.css';
 ---
@@ -13,9 +14,9 @@ import '../../styles/spojky.css';
   popis="16 slov, 4 skupiny po čtyřech. Najdi, co je spojuje: slovní hříčky, Česko, svět a čísla. Každý den nová hádanka, pozor na slova, která se hodí do víc skupin."
   obrazek="/og/spojky.png"
 >
-  <section class="obal sekce--mala sp" data-sp>
+  <section class="obal sekce--mala sp" data-sp data-hudba="spojky">
     <div class="sp__hlava">
-      <a class="sp__zpet" href="/hry/"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6l6 6" /></svg>Všechny hry</a>
+      <HryHlava sirka="560px" />
       <h1 class="sr-only">Spojky</h1>
       <p class="sr-only">Denní slovní hádanka: 16 slov rozděl do čtyř skupin po čtyřech podle toho, co je spojuje. Máš čtyři chyby.</p>
     </div>

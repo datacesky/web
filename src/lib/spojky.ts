@@ -18,9 +18,9 @@ import { IKONY_SPOJEK } from '../data/spojky-ikony';
 import { nactiProfil, zapis, uroven, cislo, sklonuj, zapniFullscreen, vypniFullscreen, jeFullscreen, oznamZmenu } from './hry';
 import { spustUcet } from './ucet';
 import { dnes, doPulnoci, odpocet } from './vyzva';
-import { zvuk, jeTicho, nastavTicho } from './zvuky';
+import { zvuk, hudba } from './zvuky';
 import { zaznam } from './mereni';
-import { dlazdiceJa, maskotNaKonci, dalsiHry } from './hra-spolecne';
+import { dlazdiceJa, maskotNaKonci, dalsiHry, tlZpet, tlVsechnyHry, tlZvuk, tlCela, srovnejCelou, sdilejText } from './hra-spolecne';
 
 export const CHYB = 4;
 export const BODY_SKUPINA = [100, 150, 200, 250];
@@ -65,11 +65,7 @@ function vychoziPoradi(c: number, H: HadankaSpojek) {
 
 /* ---------- ikony ---------- */
 const IKONY: Record<string, string> = {
-  zpet: '<path d="M15 6l-6 6l6 6"/>',
-  vol: '<path d="M15 8a5 5 0 0 1 0 8"/><path d="M17.7 5a9 9 0 0 1 0 14"/><path d="M6 15h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l3.5 -4.5a.8 .8 0 0 1 1.5 .5v14a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5"/>',
-  voloff: '<path d="M15 8a5 5 0 0 1 1.912 4.934m-1.377 2.602a5 5 0 0 1 -.535 .464"/><path d="M17.7 5a9 9 0 0 1 2.362 11.086m-1.676 2.299a9 9 0 0 1 -.686 .615"/><path d="M9.069 5.054l.431 -.554a.8 .8 0 0 1 1.5 .5v2m0 4v8a.8 .8 0 0 1 -1.5 .5l-3.5 -4.5h-2a1 1 0 0 1 -1 -1v-4a1 1 0 0 1 1 -1h2l1.294 -1.664"/><path d="M3 3l18 18"/>',
-  celaZap: '<path d="M4 9V4h5 M20 9V4h-5 M4 15v5h5 M20 15v5h-5"/>',
-  celaVyp: '<path d="M9 4v5H4 M15 4v5h5 M9 20v-5H4 M15 20v-5h5"/>',
+  sdilet: '<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1 -1v-7M16 6l-4 -4l-4 4M12 2v13"/>',
   zavrit: '<path d="M6 6l12 12 M18 6L6 18"/>',
   michat: '<path d="M18 4l3 3l-3 3"/><path d="M18 20l3 -3l-3 -3"/><path d="M3 7h3a5 5 0 0 1 5 5a5 5 0 0 0 5 5h5"/><path d="M21 7h-5a4.98 4.98 0 0 0 -3 1m-4 8a4.98 4.98 0 0 1 -3 1h-3"/>',
   zarovka: '<path d="M3 12h1m8 -9v1m8 8h1m-15.4 -6.4l.7 .7m12.1 -.7l-.7 .7"/><path d="M9 16a5 5 0 1 1 6 0a3.5 3.5 0 0 0 -1 3a2 2 0 0 1 -4 0a3.5 3.5 0 0 0 -1 -3"/><path d="M9.7 17l4.6 0"/>',
@@ -176,7 +172,7 @@ export function spust(koren: HTMLElement) {
     cela = on; koren.classList.toggle('cela', on); document.documentElement.classList.toggle('hry-cela', on);
     if (on && api) zapniFullscreen();
     if (!on) vypniFullscreen();
-    koren.querySelectorAll<HTMLElement>('[data-a="cela"]').forEach((b) => { b.setAttribute('aria-pressed', String(on)); b.innerHTML = ik(on ? 'celaVyp' : 'celaZap', 19); b.setAttribute('aria-label', on ? 'Ukončit celou obrazovku' : 'Hra na celou obrazovku'); });
+    srovnejCelou(koren, on);
   }
   const zmenaFs = () => { if (jeFullscreen()) apiCela = true; else if (apiCela) { apiCela = false; if (cela) nastavCelou(false, false); } };
   document.addEventListener('fullscreenchange', zmenaFs);
@@ -185,6 +181,7 @@ export function spust(koren: HTMLElement) {
   function prejdi(f: Faze) {
     G.faze = f;
     koren.classList.toggle('hraje', f !== 'start');
+    if (f === 'start') hudba(null); else if (f === 'hra') hudba('spojky'); // u výsledku dohrává, sama se tam nespustí
     zavriVrstvu();
     ({ start: kresliStart, hra: kresliHru, konec: kresliKonec })[f]();
     if (!cela) requestAnimationFrame(() => {
@@ -194,9 +191,6 @@ export function spust(koren: HTMLElement) {
   }
 
   /* ---------- společné kousky ---------- */
-  const tlZpet = (popis: string) => `<button class="sp-kulate" data-a="zpet" aria-label="${popis}" title="${popis}">${ik('zpet', 21)}</button>`;
-  const tlZvuk = () => `<button class="sp-kulate" data-a="zvuk" aria-pressed="${!jeTicho()}" aria-label="${jeTicho() ? 'Zapnout zvuk' : 'Vypnout zvuk'}">${ik(jeTicho() ? 'voloff' : 'vol', 19)}</button>`;
-  const tlCela = () => `<button class="sp-kulate sp-kulate--cela" data-a="cela" aria-pressed="${cela}" aria-label="${cela ? 'Ukončit celou obrazovku' : 'Hra na celou obrazovku'}">${ik(cela ? 'celaVyp' : 'celaZap', 19)}</button>`;
   const stitek = () => `<span class="sp-cislo">#${G.c}${G.archiv ? ` <small>${hezkeDatum(datumHadanky(G.c))}</small>` : ''}</span>`;
   const pruhSkupiny = (g: number, prehled = false, trida = '') => {
     const S = G.H.skupiny[g];
@@ -256,7 +250,7 @@ export function spust(koren: HTMLElement) {
   const chybyHtml = () => `<span class="sp-chyby" aria-label="Zbývá ${CHYB - G.ch} ${sklonuj(CHYB - G.ch, 'pokus', 'pokusy', 'pokusů')}">Chyby<span>${Array.from({ length: CHYB }, (_, i) => `<i class="${i < G.ch ? 'pryc' : ''}"></i>`).join('')}</span></span>`;
   const tlNapoveda = () => { const zbyva = TIPY.filter((t) => !maTip(t.t)).length; return `<button class="sp-napoveda" data-a="napoveda" ${lzeTipovat() && zbyva ? '' : 'disabled'}>${ik('zarovka', 17)}Nápověda<small>${zbyva}/${TIPY.length}</small></button>`; };
   function kresliHru() {
-    app.innerHTML = `<div class="sp-obr sp-obr--hra"><div class="sp-lista">${tlZpet('Zpět do menu hry')}${stitek()}<div class="sp-lista__vpravo"><div class="sp-pill" data-pill><span data-skore>${cislo(G.zobrazeno)}</span> b.</div>${tlZvuk()}${tlCela()}</div></div>
+    app.innerHTML = `<div class="sp-obr sp-obr--hra"><div class="sp-lista">${tlZpet('Zpět na začátek hry')}${tlVsechnyHry()}${stitek()}<div class="sp-lista__vpravo"><div class="sp-pill" data-pill><span data-skore>${cislo(G.zobrazeno)}</span> b.</div>${tlZvuk()}${tlCela(cela)}</div></div>
       <div class="sp-stred">
         <div class="sp-plocha-obal"><div class="sp-plocha" data-plocha role="group" aria-label="Slova">${plocha()}</div><div class="sp-hlaska" data-hlaska aria-live="assertive"></div></div>
         <div class="sp-info" data-info>${chybyHtml()}${tlNapoveda()}</div>
@@ -327,7 +321,7 @@ export function spust(koren: HTMLElement) {
     if (i >= 0) G.vyber.splice(i, 1);
     else if (G.vyber.length < 4) G.vyber.push(w);
     else return;
-    zvuk('klik');
+    if (i >= 0) zvuk('dilekZpet'); else zvuk('dilek', G.vyber.length); // každé další slovo zní o tón výš
     const el = app.querySelector<HTMLElement>(`[data-w="${CSS.escape(w)}"]`);
     if (el) { el.classList.toggle('sel', G.vyber.includes(w)); el.setAttribute('aria-pressed', String(G.vyber.includes(w))); if (!RM && G.vyber.includes(w)) el.animate([{ transform: 'scale(.9)' }, { transform: 'scale(1.04)' }, { transform: 'none' }], { duration: 220, easing: 'ease-out' }); }
     obnovOvladani();
@@ -338,6 +332,7 @@ export function spust(koren: HTMLElement) {
   const otoc = (els: HTMLElement[], g: number) => Promise.all(els.map((el, i) => new Promise<void>((hotovo) => {
     if (RM) { hotovo(); return; }
     setTimeout(() => {
+      zvuk('otoceni');
       el.animate([{ transform: 'perspective(500px) rotateX(0)' }, { transform: 'perspective(500px) rotateX(90deg)' }], { duration: 140, easing: 'ease-in' }).onfinish = () => {
         el.classList.remove('sel'); el.classList.add('odhaleno'); el.style.setProperty('--fb', BARVY[g]); if (g === 0) el.style.color = '#1B2A4A';
         el.animate([{ transform: 'perspective(500px) rotateX(-90deg)' }, { transform: 'none' }], { duration: 180, easing: 'ease-out' }).onfinish = () => hotovo();
@@ -364,7 +359,7 @@ export function spust(koren: HTMLElement) {
       await najdi(kody[0]);
     } else {
       G.ch++; G.zkus.push(klic);
-      zvuk('ne');
+      zvuk(nej === 3 ? 'skoro' : 'ne');
       if (!RM) els.forEach((el) => el.animate([{ transform: 'none' }, { transform: 'translateX(-7px)' }, { transform: 'translateX(7px)' }, { transform: 'translateX(-5px)' }, { transform: 'translateX(4px)' }, { transform: 'none' }], { duration: 360, easing: 'ease-in-out' }));
       if (nej === 3) hlaska('O jedno vedle!');
       else if (G.ch < CHYB) hlaska(G.ch === CHYB - 1 ? 'Poslední pokus' : 'Vedle');
@@ -382,7 +377,7 @@ export function spust(koren: HTMLElement) {
     const S = G.H.skupiny[g];
     G.poradi = G.poradi.filter((w) => !S.slova.includes(w));
     G.vyber = [];
-    zvuk('ano', G.nal.length);
+    zvuk('skupina', G.nal.length);
     obnovPlochu();
     const pruh = app.querySelector<HTMLElement>(`[data-skup="${g}"]`);
     if (pruh && !RM) pruh.animate([{ transform: 'scale(.92)', opacity: 0 }, { transform: 'scale(1.03)', opacity: 1, offset: 0.6 }, { transform: 'none', opacity: 1 }], { duration: 420, easing: 'cubic-bezier(.2,.8,.2,1)' });
@@ -443,7 +438,7 @@ export function spust(koren: HTMLElement) {
     const el = document.createElement('div');
     el.className = 'sp-tipmenu-obal';
     el.innerHTML = `<div class="sp-tipmenu" role="dialog" aria-modal="true" aria-label="Nápověda">
-      <div class="sp-tipmenu__hlava"><div><h3>Nápověda</h3><p>Každou můžeš použít jednou, body se odečtou.</p></div><button class="sp-kulate" data-a="zavrit-tipy" aria-label="Zavřít">${ik('zavrit', 19)}</button></div>
+      <div class="sp-tipmenu__hlava"><div><h3>Nápověda</h3><p>Každou můžeš použít jednou, body se odečtou.</p></div><button class="hry-tl" data-a="zavrit-tipy" aria-label="Zavřít">${ik('zavrit', 19)}</button></div>
       <div class="sp-tipmenu__mrizka">${TIPY.map((t) => {
         const pouzito = maTip(t.t), nelze = pouzito || (t.t === 'past' && bezPasti);
         return `<button class="sp-tip ${pouzito ? 'pouzito' : ''}" data-a="tip" data-t="${t.t}" ${nelze ? 'disabled' : ''}><span class="sp-tip__ik">${ik(pouzito ? 'fajfka' : t.t, 22)}</span><b>${t.nazev}</b><small>${pouzito ? 'použito' : t.t === 'past' && bezPasti ? 'dnes tu žádné nejsou' : t.popis}</small><em>−${t.cena} b.</em></button>`;
@@ -466,7 +461,7 @@ export function spust(koren: HTMLElement) {
       if (!G.poradi.some((w) => chytaky().has(w))) return;
       G.n.push({ t });
     }
-    zvuk('list');
+    zvuk('napoveda');
     zavriVrstvu();
     ulozRozehranou();
     obnovPlochu(false);
@@ -487,7 +482,7 @@ export function spust(koren: HTMLElement) {
     const rozpis = [`skupiny ${cislo(bodySkupin())}`, bodyZivoty() ? `+ chyby navíc ${cislo(bodyZivoty())}` : '', bodyTipy() ? `− nápovědy ${cislo(bodyTipy())}` : ''].filter(Boolean).join(' ');
     const poradiSkupin = [...G.nal, ...[0, 1, 2, 3].filter((x) => !G.nal.includes(x))];
     const z = v ? v.z : Math.round(b / DO_SKORE);
-    app.innerHTML = `<div class="sp-obr sp-obr--konec"><div class="sp-lista">${tlZpet('Zpět do menu hry')}${stitek()}<div class="sp-lista__vpravo">${tlZvuk()}${tlCela()}</div></div>
+    app.innerHTML = `<div class="sp-obr sp-obr--konec"><div class="sp-lista">${tlZpet('Zpět na začátek hry')}${tlVsechnyHry()}${stitek()}<div class="sp-lista__vpravo">${tlZvuk()}${tlCela(cela)}</div></div>
       <div class="sp-stred">
       <div class="sp-karta sp-souhrn">${KARTA_VRST}<div class="sp-souhrn__obsah">
         <div class="sp-souhrn__hlava"><span class="hry-konec-maskot" data-konec-maskot></span><div class="sp-souhrn__nadpis"><h2>${titul}</h2><p>${popis}</p></div><div class="sp-skore"><span data-konec-skore>${RM ? cislo(b) : 0}</span><small>b.</small></div></div>
@@ -496,13 +491,20 @@ export function spust(koren: HTMLElement) {
         <div class="sp-souhrn__uroven"><span><b>+${cislo(z)}</b> do skóre všech her${G.archiv ? ' · archiv má do žebříčku denní limit' : ''} · úroveň ${u.cislo}</span><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></div>
       </div></div>
       <div class="sp-recap"><p class="sp-recap__nadpis">Řešení</p>${poradiSkupin.map((g) => pruhSkupiny(g, true, G.nal.includes(g) ? '' : 'nenalezena')).join('')}</div>
+      ${G.archiv ? `<div class="sp-dvojice"><button class="sp-btn sp-btn--hlavni" data-a="dnesni">Dnešní hádanka</button><button class="sp-btn sp-btn--obrys" data-a="sdilet">${ik('sdilet', 18)}Sdílet</button></div>` : `<button class="sp-btn sp-btn--hlavni" data-a="sdilet">${ik('sdilet', 18)}Sdílet výsledek</button>`}
       <div class="sp-dvojice"><button class="sp-btn sp-btn--obrys" data-a="archiv">${ik('archiv', 19)}Archiv</button><button class="sp-btn sp-btn--obrys" data-a="statistiky">${ik('graf', 19)}Statistiky</button></div>
-      ${G.archiv ? '<button class="sp-btn sp-btn--hlavni" data-a="dnesni">Dnešní hádanka</button>' : ''}
       <div class="sp-dole"><span>${ser ? `${ser} ${sklonuj(ser, 'den', 'dny', 'dní')} v řadě · ` : ''}nová hádanka za <b data-odpocet>${odpocet(doPulnoci())}</b></span></div>
       ${dalsiHry('spojky')}
       </div></div>`;
     if (!RM) pocitej($('[data-konec-skore]'), 0, b, 1100);
     maskotNaKonci(app.querySelector<HTMLElement>('[data-konec-maskot]'), !ok ? 0.1 : G.ch <= 1 ? 1 : 0.5);
+  }
+  /** Výsledek jako čtverečky pokusů v barvách skupin, bez slov a témat, ať to ostatním nic neprozradí */
+  function sdilej(b: HTMLElement) {
+    const v = vysledekSpojek(G.c); if (!v) return;
+    const CTVEREC = ['🟨', '🟩', '🟦', '🟥'];
+    const jak = v.ok ? (v.ch ? `${v.ch} ${sklonuj(v.ch, 'chyba', 'chyby', 'chyb')}` : 'bez chyby') : `${G.nal.length} ze 4 skupin`;
+    void sdilejText(`Spojky #${G.c}: ${jak}, ${cislo(v.b)} b.\n${v.p.map((k) => k.split('').map((g) => CTVEREC[+g]).join('')).join('\n')}\ndatacesky.cz/hry/spojky/`, b);
   }
   setInterval(() => { const el = $('[data-odpocet]'); if (el) el.textContent = odpocet(doPulnoci()); }, 1000);
 
@@ -511,7 +513,7 @@ export function spust(koren: HTMLElement) {
     zavriVrstvu();
     const el = document.createElement('div');
     el.className = 'sp-vrstva'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', nazev);
-    el.innerHTML = `<div class="sp-vrstva__hlava"><div><h3>${nazev}</h3><p>${popis}</p></div><button class="sp-kulate" data-a="zavrit" aria-label="Zavřít">${ik('zavrit', 19)}</button></div><div class="sp-vrstva__telo">${obsah}</div>`;
+    el.innerHTML = `<div class="sp-vrstva__hlava"><div><h3>${nazev}</h3><p>${popis}</p></div><button class="hry-tl" data-a="zavrit" aria-label="Zavřít">${ik('zavrit', 19)}</button></div><div class="sp-vrstva__telo">${obsah}</div>`;
     app.appendChild(el);
     requestAnimationFrame(() => el.classList.add('je-videt'));
     (el.querySelector('[data-a="zavrit"]') as HTMLElement).focus({ preventScroll: true });
@@ -564,12 +566,12 @@ export function spust(koren: HTMLElement) {
     else if (a === 'vysledek') { if (celaPref && !cela) nastavCelou(true); zvuk('klik'); prejdi('konec'); }
     else if (a === 'odeslat') odeslat();
     else if (a === 'zrusit') { if (G.zamek) return; G.vyber = []; zvuk('klik'); app.querySelectorAll('.sp-dl.sel').forEach((x) => { x.classList.remove('sel'); x.setAttribute('aria-pressed', 'false'); }); obnovOvladani(); }
-    else if (a === 'michat') { if (G.zamek || hotovo()) return; G.poradi = zamichej(G.poradi, Math.random); zvuk('list'); obnovPlochu(); ulozRozehranou(); }
+    else if (a === 'michat') { if (G.zamek || hotovo()) return; G.poradi = zamichej(G.poradi, Math.random); zvuk('michat'); obnovPlochu(); ulozRozehranou(); }
     else if (a === 'napoveda') { zvuk('klik'); nabidkaTipu(); }
     else if (a === 'tip') pouzijTip(b.dataset.t as DruhTipu);
     else if (a === 'zavrit-tipy') { zvuk('klik'); zavriVrstvu(); }
     else if (a === 'zpet') zpet();
-    else if (a === 'zvuk') { nastavTicho(!jeTicho()); koren.querySelectorAll<HTMLElement>('[data-a="zvuk"]').forEach((x) => { x.outerHTML = tlZvuk(); }); zvuk('klik'); }
+    else if (a === 'sdilet') { zvuk('klik'); sdilej(b); }
     else if (a === 'cela') { celaPref = !cela; uloz(K_CELA, celaPref); nastavCelou(!cela); }
     else if (a === 'archiv') { zvuk('klik'); archiv(); }
     else if (a === 'statistiky') { zvuk('klik'); statistiky(); }
