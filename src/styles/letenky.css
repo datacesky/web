@@ -112,7 +112,9 @@ html.hry-cela, html.hry-cela body { overflow: hidden; }
 .lt .lt-tlacitko { flex: 1; min-width: 0; }
 .lt .lt-tlacitko--hlavni { border-color: transparent; background: var(--orange); color: var(--na-oranzove); }
 .lt .lt-tlacitko--hlavni.zlate, .lt .lt-zlata[aria-pressed='true'] { border-color: transparent; background: var(--lt-zlata); color: var(--lt-na-zlate); }
-@media (hover: hover) and (pointer: fine) { .lt .lt-tlacitko--hlavni:not(.zlate):hover { background: var(--orange-hover); } .lt :is(.lt-tlacitko:not(.lt-tlacitko--hlavni), .lt-male:not([aria-pressed='true'])):hover { background: var(--hover); } }
+/* ve výsledku je oranžová další hra, sdílení je vedlejší */
+.lt [data-faze='konec'] .lt-tlacitko--hlavni, .lt[data-faze='konec'] .lt-tlacitko--hlavni { background: var(--navy); color: var(--cream); }
+@media (hover: hover) and (pointer: fine) { .lt .lt-tlacitko--hlavni:not(.zlate):hover { background: var(--orange-hover); } .lt[data-faze='konec'] .lt-tlacitko--hlavni:hover { background: var(--navy-2); } .lt :is(.lt-tlacitko:not(.lt-tlacitko--hlavni), .lt-male:not([aria-pressed='true'])):hover { background: var(--hover); } }
 .lt .lt-male { flex: none; display: grid; place-items: center; width: 56px; padding: 0; }
 .lt .lt-zlata { font-weight: 800; }
 .lt-tlacitko:active, .lt-male:active { transform: scale(0.98); }
@@ -178,7 +180,6 @@ html.hry-cela, html.hry-cela body { overflow: hidden; }
 .lt-uroven img { grid-row: 1 / 3; width: 44px; height: 44px; border-radius: var(--r-3); background: color-mix(in srgb, var(--na-panelu) 14%, transparent); object-fit: cover; }
 .lt-uroven .hry-pruh { grid-column: 2 / 4; }
 .lt-pristi { margin: 4px 0 0; text-align: center; font-size: var(--t-6); color: var(--muted); }
-.lt .hry-dalsi__nadpis { display: none; }
 .lt[data-faze='konec'] .lt-dole { position: sticky; bottom: 0; z-index: 7; min-height: 0; margin: 6px calc(var(--kraj) * -1) calc(-16px - env(safe-area-inset-bottom)); padding: 20px var(--kraj) calc(14px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--cream) 20px); }
 
 /* Okno se všemi možnostmi */

@@ -5,6 +5,7 @@
 // Glóbus kreslí src/lib/globus.ts, řídí ho src/lib/cesta.ts.
 // Supermarkety na úvod nepatří (Adam, 24. 12. 2026), mají vlastní položku v menu a ve spodní liště.
 // Bez JavaScriptu zůstane statický glóbus (HeroGlobus) a všechny texty a odkazy.
+// Dnešní hry jsou malá verze koláží z rozcestníku (components/hry/Trasa.astro), stejné pořadí a stav.
 // Drž se tří bloků v úvodu (glóbus, zajímavost, hry s hlasováním) a jednoho odkazu na konci sekce.
 import HeroGlobus from './HeroGlobus.astro';
 import Zajimavosti from './Zajimavosti.astro';
@@ -14,7 +15,8 @@ import { shrnutiZebricku } from '../../lib/zebricky';
 import { ZEME, vrstvaPodleId, pocet, poradiZeme, ze } from '../../lib/svet';
 import { mesiceNovinek } from '../../lib/novinky';
 import { nezalomit } from '../../lib/format';
-import { NAZEV as LETEM, CESTA as CESTA_LETENEK } from '../../lib/letenky-stav';
+import Trasa from '../hry/Trasa.astro';
+import { TRASA } from '../../lib/trasa';
 import { t, jeEn, odkaz, radova } from '../../lib/jazyk';
 
 // Anglická verze je bez souhrnu měsíce, Novinky jsou jen česky
@@ -61,21 +63,19 @@ const LUPA = 'M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6';
       <Zajimavosti />
       <div class="dnes" data-dnes>
         <div class="dnes__hlava">
-          <h2 class="dnes__titul">{t('Dnešní hry', "Today's games")}</h2>
-          <a href={odkaz('/hry/')}><img src="/maskot/portret-1.webp" alt="" width="28" height="28" data-dnes-maskot />{t('Všechny hry', 'All games')}</a>
+          <h2 class="dnes__titul" data-dnes-titul>{t('Pět rychlých her na dnešek', 'Five quick games for today')}</h2>
+          <a href={odkaz('/hry/')}>{t('Všechny hry', 'All games')}</a>
         </div>
-        <div class="dnes__rada">
-          <a href={CESTA_LETENEK} style="--hc:#86BBD8" data-dnes-hra="letenky"><i><img src="/hry/ikony/letenky.webp" alt="" width="64" height="64" loading="lazy" /></i><span><b>{LETEM}</b><small data-dnes-stav></small></span></a>
-          <a href="/hry/spojky/" style="--hc:#E0664F" data-dnes-hra="spojky"><i><img src="/hry/ikony/spojky.webp" alt="" width="64" height="64" loading="lazy" /></i><span><b>Spojky</b><small data-dnes-stav></small></span></a>
-          <a href="/hry/petiboj/" style="--hc:#1B2A4A" data-dnes-hra="petiboj"><i><img src="/hry/ikony/top5.webp" alt="" width="64" height="64" loading="lazy" /></i><span><b>Pětiboj</b><small data-dnes-stav></small></span></a>
-          <a href={odkaz('/hry/vlajky-sveta/#vyzva')} style="--hc:#1E8F84" data-dnes-hra="vyzva"><i><img src="/hry/ikony/vlajky.webp" alt="" width="64" height="64" loading="lazy" /></i><span><b>{t('Výzva', 'Challenge')}</b><small data-dnes-stav></small></span></a>
-        </div>
+        <Trasa mala />
+        <div class="dnes__akce">
+        <a class="tlacitko tlacitko--oranzovy" href={odkaz(TRASA[0].href)} data-trasa-hrat data-po-trase={odkaz('/hry/#bez-omezeni')}><span data-trasa-hrat-text>{t('Zahraj si', 'Play now')}</span></a>
         {hlasovaniZapnute && (
           <a class="dnes__hlas" href={odkaz('/hlasovani/')}>
             <span>{t('Vyber zemi pro Česko vs. svět', 'Pick the next country')}</span>
             <b>{t('Hlasovat', 'Vote')}</b>
           </a>
         )}
+        </div>
       </div>
     </div>
 
@@ -132,22 +132,20 @@ const LUPA = 'M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6';
   import { naseptavac } from '../../lib/naseptavac';
   import { t } from '../../lib/jazyk';
 
-  import { dnesniHry } from '../../lib/denni-hry';
-  import { obrazekMaskota, MAX_UROVEN } from '../../lib/maskot-data';
-  import { nactiProfil, uroven } from '../../lib/hry';
+  import { kresliTrasu } from '../../lib/trasa-na-strance';
+  import { serie } from '../../lib/trasa';
+  import { sklonuj } from '../../lib/hry';
 
-  // Dnešní hry: číslo dnešní hry, nebo fajfka, když už je dohraná; u odkazu na všechny hry tvůj maskot
-  const dnesBox = document.querySelector<HTMLElement>('[data-dnes]');
-  if (dnesBox) {
-    const s = dnesniHry();
-    const stav = { letenky: s.letenky, spojky: s.spojky, petiboj: s.petiboj, vyzva: s.vyzva } as Record<string, { cislo: number; hotovo: boolean }>;
-    dnesBox.querySelectorAll<HTMLElement>('[data-dnes-hra]').forEach((a) => {
-      const x = stav[a.dataset.dnesHra!];
-      a.classList.toggle('hotovo', x.hotovo);
-      a.querySelector<HTMLElement>('[data-dnes-stav]')!.textContent = x.hotovo ? t('✓ hotovo', '✓ done') : `#${x.cislo}`;
-    });
-    try { dnesBox.querySelector<HTMLImageElement>('[data-dnes-maskot]')!.src = obrazekMaskota(Math.min(MAX_UROVEN, uroven(nactiProfil().skore).cislo), 'portret'); } catch {}
-  }
+  // Dnešní hry: co je hotové a kam vede tlačítko. Vracejícímu se hráči nadpis řekne, jak je na tom.
+  const kresliDnes = () => {
+    const s = kresliTrasu(), titul = document.querySelector<HTMLElement>('[data-dnes-titul]');
+    if (!s || !titul) return;
+    const ser = serie(), n = s.zastavky.length;
+    if (s.hotovo) titul.textContent = s.hotovo === n ? t('Dnešní hry máš hotové', "Today's games are done") : t(`Dnes hotovo ${s.hotovo} z ${n} her`, `${s.hotovo} of ${n} games done today`);
+    else if (ser > 1) titul.textContent = t(`Hraješ ${ser} ${sklonuj(ser, 'den', 'dny', 'dní')} v řadě`, `${ser} days in a row`);
+  };
+  kresliDnes();
+  addEventListener('pageshow', (e) => { if ((e as PageTransitionEvent).persisted) kresliDnes(); });
 
   const koren = document.querySelector<HTMLElement>('[data-cesta]');
   if (koren) {
@@ -247,25 +245,21 @@ const LUPA = 'M10 4a6 6 0 1 0 0 12a6 6 0 1 0 0-12 M20 20l-5.6-5.6';
   @media (min-width: 900px) and (max-height: 820px) { .uvod__titul { font-size: var(--t-2); } .cesta__uvod { gap: var(--m-5); padding-block: var(--m-4); } }
 
   .dnes { display: grid; gap: var(--m-2); width: min(100%, 440px); }
+  .dnes a:active { transform: scale(0.98); }
   .dnes__titul { font-family: var(--f-text); font-size: var(--t-6); font-weight: 700; line-height: 1.3; }
   .dnes__hlava { display: flex; align-items: center; justify-content: space-between; }
   .dnes__hlava a { display: inline-flex; align-items: center; gap: var(--m-2); min-height: 32px; font-size: var(--t-6); font-weight: 600; color: var(--navy); }
-  .dnes__hlava img { width: 28px; height: 28px; border-radius: var(--r-3); background: var(--plocha-2); }
-  /* čtyři denní hry 2 × 2, pod nimi hlasování */
-  .dnes__rada { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
-  .dnes__rada a { display: flex; align-items: center; gap: var(--m-2); min-width: 0; min-height: 48px; padding: 5px var(--m-2); border-radius: var(--r-2); background: var(--paper); color: var(--navy); text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
-  .dnes__rada a:hover { color: var(--navy); }
-  .dnes a:active { transform: scale(0.98); }
-  .dnes__rada i { flex: none; position: relative; width: 36px; height: 36px; border-radius: var(--r-1); display: grid; place-items: center; background: var(--hc); overflow: hidden; }
-  .dnes__rada i img { width: 122%; height: 122%; max-width: none; object-fit: contain; translate: 0 3%; }
-  .dnes__rada span { min-width: 0; display: grid; line-height: 1.2; }
-  .dnes__rada b { font-size: var(--t-6); font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .dnes__rada small { font-size: var(--t-7); font-weight: 700; color: var(--orange-text); white-space: nowrap; }
-  .dnes__rada a.hotovo small { color: var(--teal-text); }
-  .dnes__rada a.hotovo i { opacity: 0.55; }
-  .dnes__hlas { display: flex; align-items: center; justify-content: space-between; gap: var(--m-3); min-height: 52px; padding: 6px 6px 6px var(--m-4); border-radius: var(--r-3); background: var(--panel); color: var(--na-panelu); font-size: var(--t-5); font-weight: 700; line-height: 1.25; text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
-  .dnes__hlas:hover { color: var(--na-panelu); }
-  .dnes__hlas b { flex: none; display: grid; place-items: center; min-height: 40px; padding: 0 var(--m-4); border-radius: var(--r-3); background: var(--orange); color: var(--na-oranzove); font-size: var(--t-6); font-weight: 700; }
+  /* hlasování je vedlejší akce, oranžové je jen tlačítko Hrát. Na počítači stojí vedle něj, ať se úvod vejde na obrazovku. */
+  .dnes__akce { display: grid; gap: var(--m-2); }
+  .dnes__akce .tlacitko { width: 100%; }
+  @media (min-width: 900px) {
+    .dnes :global(.trasa) { width: 400px; }
+    .dnes__akce { grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: var(--m-5); }
+    .dnes__akce .dnes__hlas { display: grid; justify-content: start; gap: 0; }
+    .dnes__akce .dnes__hlas span { font-size: var(--t-7); color: var(--text-2); }
+  }
+  .dnes__hlas { display: flex; align-items: center; justify-content: space-between; gap: var(--m-3); min-height: 44px; font-size: var(--t-6); font-weight: 600; line-height: 1.25; color: var(--navy); text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
+  .dnes__hlas b { flex: none; font-weight: 700; text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 4px; }
 
   /* ---------- kapitoly ---------- */
   .krok { min-height: 88svh; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: var(--m-5); padding-block: var(--m-8); scroll-margin-top: var(--hv); }

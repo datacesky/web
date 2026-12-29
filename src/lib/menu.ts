@@ -2,6 +2,7 @@
 // (BocniPanel.astro) ukazují stejné sekce a podstránky. Nová podstránka = nový řádek tady.
 import { existsSync } from 'node:fs';
 import { HRY } from '../data/hry';
+import { TRASA } from './trasa';
 import { KLICOVE_ROKY } from '../data/historie-cas';
 import { hlasovaniZapnute } from '../data/hlasovani';
 import { t, odkaz, jeEn, bezJazyka } from './jazyk';
@@ -71,7 +72,9 @@ const KRATKE_HRY: Record<string, [string, string]> = {
 };
 const JEN_CESKE_HRY = ['/hry/letem-svetem/', '/hry/petiboj/', '/hry/kde-a-kdy/', '/hry/spojky/'];
 
-export const hryMenu = (): (OdkazMenu & { id: string; barva: string })[] => HRY
+// Pořadí je stejné jako na stránce Hry (TRASA)
+const poradiHry = (id: string) => TRASA.findIndex((z) => z.id === id);
+export const hryMenu = (): (OdkazMenu & { id: string; barva: string })[] => [...HRY].sort((a, b) => poradiHry(a.id) - poradiHry(b.id))
   .filter((h) => !jeEn() || !JEN_CESKE_HRY.includes(h.href))
   .map((h) => ({ id: h.id, href: odkaz(h.href), nazev: h.nazev.replace(/,.*$| \(.*\)$/, ''), popis: KRATKE_HRY[h.id] ? t(...KRATKE_HRY[h.id]) : undefined, obr: h.obr, barva: h.barva }));
 

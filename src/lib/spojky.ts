@@ -20,7 +20,7 @@ import { spustUcet } from './ucet';
 import { dnes, doPulnoci, odpocet } from './vyzva';
 import { zvuk, hudba } from './zvuky';
 import { zaznam } from './mereni';
-import { dlazdiceJa, maskotNaKonci, dalsiHry, tlZpet, tlVsechnyHry, tlZvuk, tlCela, srovnejCelou, sdilejText } from './hra-spolecne';
+import { dlazdiceJa, maskotNaKonci, dalsiHry, tlDalsiHra, tlZpet, tlVsechnyHry, tlZvuk, tlCela, srovnejCelou, sdilejText } from './hra-spolecne';
 
 export const CHYB = 4;
 export const BODY_SKUPINA = [100, 150, 200, 250];
@@ -490,8 +490,9 @@ export function spust(koren: HTMLElement) {
         <div class="sp-souhrn__pokusy" aria-label="Tvoje pokusy">${ctverce(G.p)}</div>
         <div class="sp-souhrn__uroven"><span><b>+${cislo(z)}</b> do skóre všech her${G.archiv ? ' · archiv má do žebříčku denní limit' : ''} · úroveň ${u.cislo}</span><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></div>
       </div></div>
+      ${G.archiv ? '' : tlDalsiHra('spojky')}
       <div class="sp-recap"><p class="sp-recap__nadpis">Řešení</p>${poradiSkupin.map((g) => pruhSkupiny(g, true, G.nal.includes(g) ? '' : 'nenalezena')).join('')}</div>
-      ${G.archiv ? `<div class="sp-dvojice"><button class="sp-btn sp-btn--hlavni" data-a="dnesni">Dnešní hádanka</button><button class="sp-btn sp-btn--obrys" data-a="sdilet">${ik('sdilet', 18)}Sdílet</button></div>` : `<button class="sp-btn sp-btn--hlavni" data-a="sdilet">${ik('sdilet', 18)}Sdílet výsledek</button>`}
+      ${G.archiv ? `<div class="sp-dvojice"><button class="sp-btn sp-btn--hlavni" data-a="dnesni">Dnešní hádanka</button><button class="sp-btn sp-btn--obrys" data-a="sdilet">${ik('sdilet', 18)}Sdílet</button></div>` : `<button class="sp-btn" data-a="sdilet">${ik('sdilet', 18)}Sdílet výsledek</button>`}
       <div class="sp-dvojice"><button class="sp-btn sp-btn--obrys" data-a="archiv">${ik('archiv', 19)}Archiv</button><button class="sp-btn sp-btn--obrys" data-a="statistiky">${ik('graf', 19)}Statistiky</button></div>
       <div class="sp-dole"><span>${ser ? `${ser} ${sklonuj(ser, 'den', 'dny', 'dní')} v řadě · ` : ''}nová hádanka za <b data-odpocet>${odpocet(doPulnoci())}</b></span></div>
       ${dalsiHry('spojky')}
@@ -588,8 +589,8 @@ export function spust(koren: HTMLElement) {
 
   // Start: dnešní hádanka hotová → výsledek, jinak menu (s tlačítkem Pokračovat, když je rozehraná)
   const prvni = nacist(DNES);
-  if (prvni === 'konec' && celaPref) nastavCelou(true, false);
-  prejdi(prvni);
+  if (location.hash === '#archiv') { prejdi(prvni); archiv(); } // odkaz z rozcestníku her rovnou na starší hádanky
+  else { if (prvni === 'konec' && celaPref) nastavCelou(true, false); prejdi(prvni); }
   spustUcet();
   addEventListener('dc-skore-nacteno', () => {
     if (G.faze !== 'start' || G.archiv) return;

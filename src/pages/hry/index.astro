@@ -1,31 +1,29 @@
 ---
-// Rozcestník her. Nahoře maskot s úrovní hráče a všech pět her najednou: Letem světem jako velká dlaždice
-// a vedle ní ostatní čtyři 2 × 2 (vejde se na jednu obrazovku i na mobilu), pod tím profil (odznaky, proměny lva, sbírky) a žebříček hráčů jako tabulka.
-// Seznam her je v src/data/hry.ts, skóre se počítá ve skriptu z prohlížeče (src/lib/hry.ts),
-// odznaky v src/lib/odznaky.ts, maskot v src/lib/maskot.ts (obrázky public/maskot/).
+// Rozcestník her. První obrazovka má jedinou hlavní akci (Hrát) a pět denních her jako koláže
+// (components/hry/Trasa.astro, pořadí a stav src/lib/trasa.ts). Hra na řadě je větší než ostatní.
+// Pak týden se sérií a uložením k účtu, režimy bez denního omezení, žebříček hráčů. Profil (úroveň, odznaky, proměny, sbírky)
+// je v okně, které otevírá ikona vpravo nahoře. Skóre se počítá z prohlížeče (src/lib/hry.ts), odznaky v src/lib/odznaky.ts.
 import Base from '../../layouts/Base.astro';
-import { HRY } from '../../data/hry';
+import Trasa from '../../components/hry/Trasa.astro';
+import { TRASA } from '../../lib/trasa';
 import '../../styles/hry.css';
-import { t, odkaz } from '../../lib/jazyk';
+import { t, jeEn, odkaz } from '../../lib/jazyk';
 import { web } from '../../data/web';
 import { ODZNAKY, ikonaOdznaku } from '../../lib/odznaky';
 import { MAX_UROVEN, UROVNE, obrazekMaskota, JMENO } from '../../lib/maskot-data';
 
 const sUctem = !!(web.ucet.url && web.ucet.klic);
 
-// Pořadí v mřížce a vzhled dlaždic: denní hry první
-const PORADI = ['letenky', 'spojky', 'top5', 'kdeakdy', 'vlajky'];
-// barva = celá karta, text = písmo na ní (kontrast aspoň 4,5 : 1; na oranžové je na celém webu tmavě modré)
-const DLAZDICE: Record<string, { barva: string; text: string; kratce: [string, string] }> = {
-  letenky: { barva: '#86BBD8', text: '#1B2A4A', kratce: ['Pět letů denně kolem světa. Doletíš až na Měsíc?', 'Five flights a day around the world. Will you reach the Moon?'] },
-  spojky: { barva: '#BD4A35', text: '#FFFFFF', kratce: ['16 slov, 4 skupiny. Najdi, co je spojuje.', '16 words, 4 groups. Find the links.'] },
-  top5: { barva: '#1B2A4A', text: '#FFFFFF', kratce: ['5 otázek denně: data, mapy a značky.', '5 questions a day: data, maps and brands.'] },
-  kdeakdy: { barva: '#F08829', text: '#1B2A4A', kratce: ['Stará fotka z Česka. Trefíš místo a rok?', 'An old photo from Czechia. Guess the place and year.'] },
-  vlajky: { barva: '#177A70', text: '#FFFFFF', kratce: ['197 států: bleskovka, slepá mapa i deskovka.', '197 countries: blitz, blind map and board game.'] },
-};
-const hry = PORADI.map((id) => HRY.find((h) => h.id === id)!).filter(Boolean);
-
-const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14 M13 18l6-6 M13 6l6 6" /></svg>';
+// Režimy, které jdou hrát pořád dokola. Odkaz s # otevře ve hře rovnou daný režim.
+const VOLNE: { ikona: string; href: string; nazev: [string, string]; popis: [string, string] }[] = [
+  { ikona: 'bleskovka', href: '/hry/vlajky-sveta/#bleskovka', nazev: ['Bleskovka', 'Blitz'], popis: ['Kolik států poznáš za 60 sekund', 'How many countries in 60 seconds'] },
+  { ikona: 'slepa-mapa', href: '/hry/vlajky-sveta/#slepa-mapa', nazev: ['Slepá mapa světa', 'Blind map of the world'], popis: ['Všech 197 států po kontinentech', 'All 197 countries by continent'] },
+  { ikona: 'deskova-hra', href: '/hry/vlajky-sveta/#deskova-hra', nazev: ['Desková hra', 'Board game'], popis: ['S kostkou, pro 1 až 6 hráčů', 'With dice, for 1 to 6 players'] },
+  { ikona: 'trenink', href: '/hry/petiboj/#trenink', nazev: ['Trénink Pětiboje', 'Pětiboj practice'], popis: ['Další otázky bez čekání na zítřek', 'More questions, in Czech'] },
+  { ikona: 'archiv', href: '/hry/spojky/#archiv', nazev: ['Archiv Spojek', 'Spojky archive'], popis: ['Hádanky z předchozích dnů', 'Earlier puzzles, in Czech'] },
+];
+const j = jeEn() ? 1 : 0;
+const DNY = t(['Po', 'Út', 'St', 'Čt', 'Pá', 'So', 'Ne'], ['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su']);
 ---
 
 <Base
@@ -35,51 +33,39 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   obrazek="/og/hra.png"
 >
   <section class="obal hr" data-hr>
-    <aside class="hr-postava" data-postava>
-      <div class="hr-postava__scena">
-        <span class="hr-postava__podlaha" aria-hidden="true"></span>
-        <span class="hr-postava__maskot" data-maskot><img class="maskot__obr" src={obrazekMaskota(1)} alt="" width="480" height="640" /></span>
-      </div>
-      <div class="hr-postava__info" data-postava-info>
-        <span class="hr-postava__jmeno">{t(`Lev ${JMENO}`, `${JMENO} the lion`)}</span>
-        <strong class="hr-postava__titul">{t('Úroveň', 'Level')} <span data-u-cislo>1</span></strong>
-        <span class="hr-pruh" aria-hidden="true"><i data-u-pruh style="width:0%"></i></span>
-        <small class="hr-postava__body" data-u-body>{t('0 bodů · další úroveň za 20', '0 points · next level in 20')}</small>
-        <span class="hr-postava__dalsi" data-u-dalsi>
-          <img src={obrazekMaskota(2, 'portret')} alt="" width="40" height="40" data-u-dalsi-obr />
-          <span><small>{t('Další podoba', 'Next look')}</small><b data-u-dalsi-kdy>{t('na úrovni 2', 'at level 2')}</b></span>
-        </span>
-      </div>
-      <a class="hr-postava__odkaz" href="#profil">{t('Odznaky a proměny', 'Badges and growth')} <span data-u-odznaky></span></a>
-    </aside>
-
-    <div class="hr-hry">
-      <div class="hr-hlava">
-        <h1>{t('Hry', 'Games')}</h1>
-        <button type="button" class="hr-ikona-profil" data-profil-otevri aria-haspopup="dialog" aria-label={t('Tvůj profil', 'Your profile')}>
-          <img src={obrazekMaskota(1, 'portret')} alt="" width="56" height="56" data-hlavicka-obr />
-          <b data-hlavicka-uroven>1</b>
-        </button>
-      </div>
-      <div class="hr-mrizka">
-        {hry.map((h) => {
-          const d = DLAZDICE[h.id];
-          return (
-            <a class="hr-dl" href={odkaz(h.href)} style={`--hc:${d.barva};--ht:${d.text}`} data-dl={h.id}>
-              <span class="hr-dl__obr" aria-hidden="true">
-                <img class="hr-dl__ikona" src={`/hry/ikony/${h.id}.webp`} alt="" width="512" height="512" loading="eager" decoding="async" />
-              </span>
-              <span class="hr-dl__text">
-                <b>{h.nazev.replace(/,.*$/, '').replace(/ \(in Czech\)$/, '')}</b>
-                <span class="hr-dl__popis">{t(d.kratce[0], d.kratce[1])}</span>
-                <span class="hr-dl__meta"><span data-dl-stav></span><span data-dl-moje></span></span>
-              </span>
-              <span class="hr-dl__hrat">{t('Hrát', 'Play')} <Fragment set:html={sipka} /></span>
-            </a>
-          );
-        })}
+    <div class="hr-uvod">
+      <h1 data-titul>{t('Zahraj si rychlou hru', 'Play a quick game')}</h1>
+      <p class="hr-perex" data-perex>{t('Každý den nové úkoly, pro všechny stejné. Zdarma a bez registrace.', 'New tasks every day, the same for everyone. Free, no sign-up.')}</p>
+    </div>
+    <button type="button" class="hr-ikona-profil" data-profil-otevri aria-haspopup="dialog" aria-label={t('Tvůj profil', 'Your profile')}>
+      <img src={obrazekMaskota(1, 'portret')} alt="" width="56" height="56" data-hlavicka-obr />
+      <b data-hlavicka-uroven>1</b>
+    </button>
+    <a class="tlacitko tlacitko--oranzovy hr-hrat" href={odkaz(TRASA[0].href)} data-trasa-hrat data-po-trase="#bez-omezeni">
+      <span data-trasa-hrat-text>{t('Zahraj si', 'Play now')}</span>
+    </a>
+    <div class="hr-trasa"><Trasa /></div>
+    <div class="hr-tyden" data-tyden>
+      <ol class="hr-dny" role="list" aria-label={t('Tento týden', 'This week')}>
+        {DNY.map((d) => <li data-den><i aria-hidden="true"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5l4.5 4.5L18.5 7.5" /></svg></i><span>{d}</span></li>)}
+      </ol>
+      <div class="hr-serie">
+        <p><b data-serie-titul>{t('Rozsviť celý týden', 'Light up the whole week')}</b><span data-serie-text>{t('Stačí jedna dohraná hra denně.', 'One finished game a day is enough.')}</span></p>
+        {sUctem && <button type="button" class="tlacitko tlacitko--male" data-serie-ucet hidden>{t('Přihlásit se', 'Sign in')}</button>}
       </div>
     </div>
+  </section>
+
+  <section class="obal hr-sekce" id="bez-omezeni">
+    <h2>{t('Hraj, jak dlouho chceš', 'Play as long as you like')}</h2>
+    <ul class="hr-volne" role="list">
+      {VOLNE.map((v) => (
+        <li><a href={odkaz(v.href)}>
+          <img src={`/hry/kolaze/${v.ikona}-ikona.webp`} alt="" width="168" height="168" loading="lazy" />
+          <span><b>{v.nazev[j]}</b><small>{v.popis[j]}</small></span>
+        </a></li>
+      ))}
+    </ul>
   </section>
 
   <dialog class="hr-profil" data-profil aria-label={t('Tvůj profil', 'Your profile')}>
@@ -94,6 +80,18 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
         <h2>{t('Tvůj profil', 'Your profile')}</h2>
       </div>
       <div class="hr-ucet" data-ucet hidden></div>
+    </div>
+    <div class="hr-postava">
+      <button type="button" class="hr-postava__maskot" data-maskot aria-label={t(`Lev ${JMENO}`, `${JMENO} the lion`)}><img class="maskot__obr" src={obrazekMaskota(1)} alt="" width="480" height="640" /></button>
+      <div class="hr-postava__info">
+        <strong class="hr-postava__titul">{t('Úroveň', 'Level')} <span data-u-cislo>1</span></strong>
+        <span class="hr-pruh" aria-hidden="true"><i data-u-pruh style="width:0%"></i></span>
+        <small class="hr-postava__body" data-u-body>{t('0 bodů · další úroveň za 20', '0 points · next level in 20')}</small>
+        <span class="hr-postava__dalsi" data-u-dalsi>
+          <img src={obrazekMaskota(2, 'portret')} alt="" width="40" height="40" data-u-dalsi-obr />
+          <span><small>{t('Další podoba', 'Next look')}</small><b data-u-dalsi-kdy>{t('na úrovni 2', 'at level 2')}</b></span>
+        </span>
+      </div>
     </div>
     <div class="hr-cisla" data-cisla></div>
 
@@ -142,7 +140,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
         </div>
         <span class="drobne" data-zebricek-pocet></span>
       </div>
-      <p class="drobne">{t('Celkové body ze všech her. Jsou v něm přihlášení hráči, kteří si zvolili přezdívku.', 'Total points from all games. It lists signed-in players who chose a nickname.')}</p>
+      <p class="drobne">{t('Celkové body ze všech her.', 'Total points from all games.')}</p>
       <ol class="hr-podium" data-podium aria-label={t('První tři', 'Top three')}></ol>
       <div class="hr-tabulka-obal">
         <table class="hr-tabulka">
@@ -166,6 +164,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
       <p class="drobne"><span data-pata-text>{sUctem
         ? t('Skóre se ukládá v tomhle prohlížeči. Když se přihlásíš, uloží se i k účtu a budeš ho mít na všech zařízeních. Víc v', 'Your score is saved in this browser. If you sign in, it is also saved to your account and you have it on every device. More under')
         : t('Skóre se ukládá jen v tomhle prohlížeči, nikam se neposílá. Na jiném zařízení začínáš od nuly. Víc v', 'Your score is saved only in this browser and is not sent anywhere. On another device you start from zero. More under')}</span> <a href={odkaz('/metodika/#soukromi')}>{t('soukromí', 'privacy')}</a>.</p>
+      <p class="drobne">{t('Fotky v kolážích: Unsplash, mince', 'Collage photos: Unsplash, coin by')} <a href="https://commons.wikimedia.org/wiki/File:Czech_Crown_Coin_(15001932815).jpg">Mark Morgan</a>, <a href="https://creativecommons.org/licenses/by/2.0/">CC BY 2.0</a>{t(' (upraveno)', ' (edited)')}.</p>
       <button type="button" class="tlacitko tlacitko--male" data-smazat hidden>{t('Smazat skóre', 'Delete score')}</button>
     </div>
   </section>
@@ -174,22 +173,69 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   </Base>
 
 <style>
-  /* ---------- Horní část: maskot + mřížka her, vše na jednu obrazovku ---------- */
-  .hr {
-    --gap: clamp(0.75rem, 1.6vw, 1.1rem);
-    display: grid; grid-template-columns: minmax(250px, 300px) minmax(0, 1fr); gap: clamp(1rem, 2.2vw, 1.75rem);
-    padding-block: clamp(0.9rem, 2.2vh, 1.6rem) clamp(1rem, 3vh, 2rem);
-    min-height: calc(100svh - var(--hlavicka-vyska, 64px)); align-content: center;
+  /* ---------- První obrazovka: nadpis, Hrát, dnešní trasa, týden ---------- */
+  .hr { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: 'uvod profil' 'trasa trasa' 'tyden tyden'; column-gap: 16px; padding-block: 16px 0; }
+  .hr-uvod { grid-area: uvod; }
+  .hr-uvod h1 { font-size: var(--t-2); line-height: 1.08; text-wrap: balance; }
+  .hr-perex { margin: 8px 0 0; font-size: var(--t-6); line-height: 1.45; color: var(--text-2); max-width: 44ch; font-variant-numeric: tabular-nums; }
+  /* na telefonu je tlačítko Hrát hned pod hrou, která je na řadě (Trasa.astro), tohle je pro počítač */
+  .hr-hrat { grid-area: hrat; display: none; }
+  .hr-trasa { grid-area: trasa; margin-top: 8px; }
+
+  .hr-tyden { grid-area: tyden; display: grid; gap: 16px; margin-top: 32px; }
+  .hr-dny { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); max-width: 420px; }
+  .hr-dny li { display: grid; justify-items: center; gap: 4px; font-size: var(--t-7); font-weight: 600; color: var(--muted); }
+  .hr-dny i { display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--r-3); background: var(--hra-plocha); color: transparent; }
+  .hr-dny li.je-dnes { color: var(--navy); font-weight: 800; }
+  .hr-dny li.je-dnes i { outline: 2px solid var(--navy); outline-offset: 2px; }
+  .hr-dny li.je-hrano i { background: var(--teal); color: #fff; }
+  .hr-serie { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+  .hr-serie p { margin: 0; display: grid; gap: 2px; font-size: var(--t-6); line-height: 1.4; color: var(--text-2); }
+  .hr-serie b { font-size: var(--t-4); font-weight: 800; line-height: 1.25; color: var(--navy); }
+  .hr-serie button { flex: none; }
+  .hr-serie button[hidden] { display: none; }
+
+  @media (min-width: 761px) {
+    .hr { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-areas: 'uvod tyden profil' 'hrat tyden profil' 'trasa trasa trasa'; column-gap: 32px; align-items: start; padding-top: clamp(16px, 3.2vh, 32px); }
+    .hr-uvod h1 { text-wrap: initial; }
+    .hr-perex { font-size: var(--t-5); max-width: none; }
+    .hr-hrat { display: inline-grid; justify-self: start; margin-top: 16px; min-height: 56px; padding: 0 32px; font-size: var(--t-4); }
+    /* šířka podle výšky okna, ať se všech pět her vejde na jednu obrazovku */
+    .hr-trasa { justify-self: center; width: min(100%, (100svh - var(--hlavicka-vyska, 64px) - 290px) * 3.7); min-width: 720px; margin-top: 16px; }
+    .hr-tyden { width: 340px; margin-top: 4px; gap: 12px; }
+    .hr-serie b { font-size: var(--t-5); }
+    .hr-serie p { font-size: var(--t-7); }
   }
-  .hr-hry { display: flex; flex-direction: column; gap: 0.8rem; min-width: 0; }
-  .hr-hlava { display: flex; align-items: baseline; gap: 0.9rem; }
-  .hr-hlava h1 { font-size: var(--t-2); line-height: 1.05; }
+  @media (min-width: 761px) and (max-width: 1040px) {
+    .hr { grid-template-areas: 'uvod uvod profil' 'hrat tyden tyden' 'trasa trasa trasa'; row-gap: 8px; }
+    .hr-trasa { width: 100%; min-width: 0; }
+  }
+
+  /* Režimy bez denního omezení */
+  .hr-volne { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+  .hr-volne a { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; gap: 16px; color: var(--navy); text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
+  .hr-volne a:hover { color: var(--navy); }
+  .hr-volne a:active { transform: scale(0.98); }
+  .hr-volne img { width: 64px; height: 64px; transition: transform 0.3s var(--ease-out); }
+  .hr-volne span { display: grid; gap: 2px; line-height: 1.3; }
+  .hr-volne b { font-size: var(--t-5); font-weight: 800; }
+  .hr-volne small { font-size: var(--t-6); color: var(--text-2); }
+  @media (min-width: 761px) {
+    .hr-volne { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px; }
+    .hr-volne a { grid-template-columns: minmax(0, 1fr); align-content: start; gap: 12px; }
+    .hr-volne img { width: 84px; height: 84px; }
+  }
+  @media (min-width: 761px) and (max-width: 1040px) { .hr-volne { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  @media (hover: hover) and (pointer: fine) { .hr-volne a:hover img { transform: translateY(-4px); } }
+
   /* ikona profilu v hlavičce: portrét lva a číslo úrovně, po kliknutí se otevře profil */
   .hr-ikona-profil {
-    position: relative; flex: none; align-self: center; margin-left: auto; width: 56px; height: 56px; padding: 0; border: 0; border-radius: var(--r-3);
+    grid-area: profil; position: relative; flex: none; align-self: start; width: 56px; height: 56px; padding: 0; border: 0; border-radius: var(--r-3);
     background: var(--hra-plocha);
     cursor: pointer; transition: transform var(--stisk) var(--ease-out);
   }
+  /* kroužek kolem lva = postup do další úrovně */
+  .hr-ikona-profil::before { content: ''; position: absolute; inset: -6px; border-radius: var(--r-3); background: conic-gradient(var(--teal) calc(var(--p, 0) * 1turn), var(--line) 0); -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); mask: radial-gradient(farthest-side, transparent calc(100% - 4px), #000 calc(100% - 3px)); }
   .hr-ikona-profil img { display: block; width: 100%; height: 100%; border-radius: var(--r-3); object-fit: cover; }
   .hr-ikona-profil b { position: absolute; right: -5px; bottom: -3px; display: grid; place-items: center; min-width: 25px; height: 25px; padding: 0 6px; border-radius: var(--r-3); background: var(--orange); color: var(--na-oranzove); font-size: var(--t-7); font-weight: 800; line-height: 1; box-shadow: 0 0 0 2px var(--cream); font-variant-numeric: tabular-nums; }
   @media (hover: hover) and (pointer: fine) { .hr-ikona-profil:hover { transform: scale(1.06); } }
@@ -211,22 +257,10 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   .hr-profil__zavrit:active { transform: scale(0.93); }
   .hr-profil__zavrit:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
   .hr-profil .hr-sekce__hlava { padding-right: 4rem; }
-  /* Pět her najednou: první hra je velká dlaždice, ostatní čtyři vedle ní 2 × 2 */
-  .hr-mrizka { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--gap); }
-  .hr-dl:first-child { grid-row: 1 / 3; }
-
-  /* Maskot a úroveň */
-  .hr-postava {
-    position: relative; display: flex; flex-direction: column; gap: 0.6rem; padding: 1rem 1.1rem 1.1rem; border-radius: var(--r-2);
-    align-self: stretch;
-  }
-  .hr-postava__scena { position: relative; display: block; flex: 1; min-height: 240px; max-height: 390px; border-radius: var(--r-2); overflow: hidden; }
-  .hr-postava__podlaha { position: absolute; left: 12%; right: 12%; bottom: 7%; height: 16%; border-radius: var(--r-3); background: rgba(27, 42, 74, 0.1); filter: blur(8px); }
-  .hr-postava__maskot { position: absolute; inset: 0; }
-  .hr-postava__info { display: grid; gap: 0.2rem; text-align: center; justify-items: center; }
-  .hr-postava__jmeno { font-size: var(--t-7); font-weight: 700; color: var(--muted); }
-  .hr-postava__uroven { display: inline-flex; align-items: center; gap: 0.35rem; padding: 0.15rem 0.6rem 0.15rem 0.2rem; border-radius: var(--r-3); background: var(--oranzova-svetla); color: var(--orange-text); font-size: var(--t-7); font-weight: 700; }
-  .hr-postava__uroven b { display: grid; place-items: center; min-width: 22px; height: 22px; padding: 0 4px; border-radius: var(--r-3); background: var(--orange); color: var(--na-oranzove); font-size: var(--t-7); }
+  /* Maskot a úroveň nahoře v profilu */
+  .hr-postava { display: grid; grid-template-columns: 132px minmax(0, 300px); align-items: center; gap: 16px; }
+  .hr-postava__maskot { position: relative; display: block; width: 132px; height: 176px; padding: 0; border: 0; background: none; cursor: pointer; }
+  .hr-postava__info { display: grid; gap: 4px; justify-items: start; }
   .hr-postava__titul { font-family: var(--f-titulky); font-size: var(--t-3); font-weight: 900; line-height: 1.1; }
   .hr-pruh { width: 100%; height: 8px; margin: 0.3rem 0 0.1rem; border-radius: var(--r-3); background: var(--line); overflow: hidden; }
   .hr-pruh i { display: block; height: 100%; border-radius: var(--r-3); background: linear-gradient(90deg, var(--orange), #E8B04B); transition: width 0.8s var(--ease-out); }
@@ -236,80 +270,9 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   .hr-postava__dalsi small { display: block; font-size: var(--t-7); font-weight: 700; color: var(--muted); }
   .hr-postava__dalsi b { display: block; font-size: var(--t-6); font-weight: 700; line-height: 1.2; }
   .hr-postava__dalsi[hidden] { display: none; }
-  .hr-postava__odkaz { display: flex; align-items: center; justify-content: center; gap: 0.4rem; min-height: 42px; border-radius: var(--r-3); background: var(--navy); color: var(--cream); font-size: var(--t-6); font-weight: 700; text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
-  .hr-postava__odkaz:hover { color: var(--cream); }
-  .hr-postava__odkaz:active { transform: scale(0.98); }
-  .hr-postava__odkaz span:not(:empty) { padding: 0.05rem 0.45rem; border-radius: var(--r-3); background: var(--orange); color: var(--na-oranzove); font-size: var(--t-7); }
-
-  /* Dlaždice her: celá karta v barvě hry, ikona nahoře, text přímo na barvě (žádná bílá spodní část) */
-  .hr-dl {
-    position: relative; isolation: isolate; display: grid; grid-template-rows: minmax(0, 1fr) auto; min-height: 0; overflow: hidden; border-radius: var(--r-2);
-    background: var(--hc); color: var(--ht); text-decoration: none; transition: transform var(--stisk) var(--ease-out);
-    height: clamp(232px, calc((100svh - var(--hlavicka-vyska, 64px) - 9rem) / 2), 330px);
-  }
-  .hr-dl::before { content: ''; position: absolute; inset: 0; z-index: -1; background: url('/vrstevnice.svg') center / 220% auto no-repeat; opacity: 0.16; mix-blend-mode: screen; }
-  @media (hover: hover) and (pointer: fine) { .hr-dl:hover { transform: translateY(-4px); color: var(--ht); } }
-  .hr-dl:active { transform: scale(0.985); }
-  .hr-dl:focus-visible { outline: 3px solid var(--navy); outline-offset: 3px; }
-  .hr-dl__obr { position: relative; display: block; min-height: 0; }
-  .hr-dl__ikona { position: absolute; left: 50%; top: 50%; height: 112%; width: auto; max-width: none; translate: -50% -46%; transition: transform 0.3s var(--ease-out); pointer-events: none; }
-  @media (hover: hover) and (pointer: fine) { .hr-dl:hover .hr-dl__ikona { transform: translateY(-4px) scale(1.03); } }
-  .hr-dl__text { display: grid; gap: 4px; padding: 8px 16px 16px; padding-right: 116px; min-width: 0; }
-  .hr-dl__text > b { font-family: var(--f-titulky); font-size: var(--t-3); font-weight: 900; line-height: 1.15; }
-  .hr-dl__popis { font-size: var(--t-6); font-weight: 500; line-height: 1.4; }
-  .hr-dl__meta { font-size: var(--t-7); font-weight: 700; line-height: 1.4; font-variant-numeric: tabular-nums; }
-  .hr-dl__hrat { position: absolute; right: 16px; bottom: 16px; display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 16px; border-radius: var(--r-3); background: #F2EDE3; color: #1B2A4A; font-weight: 700; font-size: var(--t-6); }
-
-  .hr-dl:first-child { height: auto; }
-  .hr-dl:first-child .hr-dl__ikona { height: auto; width: min(118%, 420px); }
-  /* Menší dlaždice: místo tlačítka jen kulatá šipka, ať má text místo */
-  .hr-dl:not(:first-child) .hr-dl__text { padding-right: 64px; }
-  .hr-dl:not(:first-child) .hr-dl__hrat { width: 40px; padding: 0; justify-content: center; font-size: 0; gap: 0; }
-  @media (min-width: 861px) and (max-width: 1120px) {
-    .hr-mrizka { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .hr-dl:first-child { grid-row: auto; grid-column: 1 / 3; height: 210px; grid-template-rows: 1fr; grid-template-columns: 1fr 1.2fr; align-items: end; }
-    .hr-dl:first-child .hr-dl__ikona { height: 120%; width: auto; }
-    .hr-dl:first-child .hr-dl__obr { height: 100%; }
-  }
-
-  /* Tablet a mobil: maskot jako kompaktní lišta nad mřížkou */
-  @media (max-width: 860px) {
-    .hr { grid-template-columns: minmax(0, 1fr); align-content: start; min-height: 0; gap: 0.8rem; padding-top: 0.6rem; }
-    .hr-hry { order: 2; gap: 0.6rem; }
-    .hr-hlava { align-items: center; gap: 0.6rem; }
-    .hr-hlava h1 { font-size: var(--t-3); }
-    .hr-ikona-profil { width: 46px; height: 46px; }
-    .hr-postava { display: grid; grid-template-columns: 92px minmax(0, 1fr); grid-template-rows: auto auto; column-gap: 0.85rem; row-gap: 0.5rem; padding: 0.5rem 0.9rem 0.75rem 0.5rem; border-radius: var(--r-2); align-items: center; }
-    .hr-postava__scena { grid-row: 1 / 3; min-height: 0; height: 128px; max-height: none; border-radius: var(--r-2); overflow: visible; }
-    .hr-postava__info { text-align: left; justify-items: start; gap: 0.1rem; }
-    .hr-postava__titul { font-size: var(--t-3); }
-    .hr-postava__dalsi { display: none; }
-    .hr-postava__odkaz { min-height: 34px; font-size: var(--t-7); justify-self: start; padding: 0 0.9rem; background: var(--hra-plocha); color: var(--navy); }
-    .hr-postava__odkaz:hover { color: var(--navy); }
-    .hr-mrizka { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.55rem; }
-    .hr-dl { height: auto; grid-template-rows: 78px auto; align-content: start; }
-    .hr-dl:first-child { grid-row: auto; grid-column: 1 / 3; grid-template-rows: 104px; grid-template-columns: 112px minmax(0, 1fr); align-items: center; align-content: center; }
-    .hr-dl:first-child .hr-dl__obr { height: 100%; }
-    .hr-dl:first-child .hr-dl__text { padding: 8px 12px 8px 6px; align-content: center; }
-    .hr-dl__ikona, .hr-dl:first-child .hr-dl__ikona { width: auto; height: 118%; }
-    .hr-dl__text, .hr-dl:not(:first-child) .hr-dl__text { gap: 1px; padding: 2px 12px 9px; align-content: start; }
-    .hr-dl__text > b { font-size: var(--t-4); }
-    .hr-dl__popis { font-size: var(--t-7); line-height: 1.3; }
-    .hr-dl__meta [data-dl-moje] { display: none; }
-    .hr-dl__hrat { display: none; }
-  }
-
-  /* Nižší telefon: maskot je menší a čtyři malé dlaždice jsou bez popisu, ať je všech pět her vidět najednou */
-  @media (max-width: 860px) and (max-height: 760px) {
-    .hr { padding-top: 0; gap: 0.4rem; }
-    .hr-postava { grid-template-columns: 78px minmax(0, 1fr); row-gap: 0.3rem; padding-bottom: 0.3rem; }
-    .hr-postava__scena { height: 104px; }
-    .hr-dl:not(:first-child) .hr-dl__popis { display: none; }
-    .hr-dl:first-child { grid-template-rows: 96px; }
-  }
-
   /* ---------- Profil, žebříček ---------- */
-  .hr-sekce { display: grid; gap: 1rem; padding-block: clamp(1.6rem, 4vh, 2.6rem) 0; }
+  .hr-sekce { display: grid; gap: 1rem; padding-block: 48px 0; scroll-margin-top: var(--hlavicka-vyska, 64px); }
+  .hr-profil .hr-sekce { padding-top: 24px; }
   .hr-sekce--pata { padding-bottom: 2rem; }
   .hr-sekce__hlava { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.8rem 1.5rem; }
   .hr-sekce h2 { font-size: var(--t-3); line-height: 1.1; }
@@ -439,32 +402,34 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
 
 <script>
   import { nactiProfil, uroven, sinSlavy, smazProfil, cislo, sklonuj } from '../../lib/hry';
-  import { dnes, cisloVyzvy, vysledekDne, rozehrana, statistiky } from '../../lib/vyzva';
+  import { doPulnoci, odpocet } from '../../lib/vyzva';
   import { t, odkaz } from '../../lib/jazyk';
-  import { vysledekTop5, cisloHry, pocetRazitek } from '../../lib/top5';
-  import { sadaDne, vysledekSady } from '../../lib/kdeakdy-stav';
-  import { dnesniCislo, vysledekSpojek, serieSpojek } from '../../lib/spojky-stav';
-  import { cisloLetenek, vysledekLetenek, rozehraneLetenky, serieLetenek, NAZEV as LETEM, CESTA as LETEM_CESTA } from '../../lib/letenky-stav';
+  import { NAZEV as LETEM, CESTA as LETEM_CESTA } from '../../lib/letenky-stav';
+  import { serie, tyden } from '../../lib/trasa';
+  import { kresliTrasu } from '../../lib/trasa-na-strance';
+  import { cisloSpojek } from '../../lib/denni-hry';
+  import { dnes } from '../../lib/vyzva';
   import { spustUcet, stavUctu, naZmenuUctu, nactiZebricek, type RadekZebricku } from '../../lib/ucet';
   import { vlozUcet, otevriPrihlaseni, otevriZebricek } from '../../lib/ucet-panel';
   import { stavOdznaku, noveOdznaky, ikonaOdznaku } from '../../lib/odznaky';
-  import { obrazekMaskota, dalsiPromena, novaPodoba, podoba, PROMENY, MAX_UROVEN, JMENO } from '../../lib/maskot-data';
+  import { obrazekMaskota, dalsiPromena, novaPodoba, MAX_UROVEN, JMENO } from '../../lib/maskot-data';
   import { osadMaskota } from '../../lib/maskot-misto';
   import type { Maskot } from '../../lib/maskot';
 
   const esc = (s: unknown) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c] as string);
   const $ = <T extends HTMLElement = HTMLElement>(s: string, r: ParentNode = document) => r.querySelector<T>(s)!;
   const VSECH_STATU = 197;
+  const RAZITEK = 74; // Datový pas v Pětiboji: 60 států a 14 krajů. Číslo tady, ať rozcestník nestahuje celou hru.
   const bodu = (n: number) => `${cislo(n)} ${sklonuj(n, 'bod', 'body', 'bodů', 'point', 'points')}`;
   const uMaskota = (n: number) => Math.min(MAX_UROVEN, n);
 
-  /* ---------- Maskot ---------- */
-  let maskot: Maskot | null = null;
-  const prvni = nactiProfil();
-  osadMaskota($('[data-maskot]'), { uroven: uMaskota(uroven(prvni.skore).cislo), uvitani: true }).then((m) => {
-    maskot = m;
-    oslavy();
-  });
+  /* ---------- Maskot: živý je jen v profilu, načte se až s ním ---------- */
+  let maskot: Maskot | null = null, maskotSpusten = false;
+  function spustMaskota() {
+    if (maskotSpusten) return;
+    maskotSpusten = true;
+    osadMaskota($('[data-maskot]'), { uroven: uMaskota(uroven(nactiProfil().skore).cislo), uvitani: true }).then((m) => { maskot = m; });
+  }
 
   let toastCas: ReturnType<typeof setTimeout> | undefined;
   function toast(html: string, ms = 4200) {
@@ -497,8 +462,47 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     nove.forEach((o) => document.querySelector(`[data-odznak="${o.id}"]`)?.classList.add('nove'));
   }
 
-  /* ---------- Úroveň, dlaždice, profil ---------- */
+  /* ---------- Dnešní trasa, týden a série ---------- */
+  const vychozi = { titul: $('[data-titul]').textContent!, perex: $('[data-perex]').textContent! };
+  let hotovoVse = false;
+  function kresliDnesek() {
+    const s = kresliTrasu();
+    if (!s) return;
+    const p = nactiProfil(), n = s.zastavky.length;
+    hotovoVse = s.hotovo === n;
+    $('[data-titul]').textContent = hotovoVse ? t('Dnešní hry máš hotové', "Today's games are done") : vychozi.titul;
+    if (!hotovoVse) $('[data-perex]').textContent = s.hotovo
+      ? `${t(`Dnes máš hotovo ${s.hotovo} z ${n} her`, `${s.hotovo} of ${n} games done today`)}${s.body ? ` ${t('a', 'and')} ${bodu(s.body)}` : ''}.`
+      : vychozi.perex;
+    tik();
+
+    const dny = tyden(p), rada = document.querySelectorAll<HTMLElement>('[data-den]');
+    dny.forEach((d, i) => {
+      rada[i].classList.toggle('je-hrano', d.hrano);
+      rada[i].classList.toggle('je-dnes', d.dnes);
+      if (d.dnes) rada[i].setAttribute('aria-current', 'date'); else rada[i].removeAttribute('aria-current');
+    });
+    const ser = serie(p), dnesHrano = dny.some((d) => d.dnes && d.hrano), u = stavUctu(), b = document.querySelector<HTMLButtonElement>('[data-serie-ucet]');
+    const titul = $('[data-serie-titul]'), text = $('[data-serie-text]');
+    if (ser) titul.textContent = `${ser} ${sklonuj(ser, 'den', 'dny', 'dní', 'day', 'days')} ${t('v řadě', 'in a row')}`;
+    const neulozeno = u.zapnuto && !u.prihlasen && !u.nacita;
+    if (ser && !dnesHrano) text.textContent = t('Dohraj dnes jednu hru, ať série pokračuje.', 'Finish one game today to keep it going.');
+    else if (ser && neulozeno) text.textContent = t('Série je zatím jen v tomhle prohlížeči. Ulož si ji k účtu.', 'Your streak is only in this browser. Save it to an account.');
+    else if (ser) text.textContent = t('Zítra na tebe čekají nové hry.', 'New games are waiting tomorrow.');
+    if (b) {
+      b.hidden = !neulozeno;
+      b.textContent = ser ? t('Uložit sérii', 'Save streak') : t('Přihlásit se', 'Sign in');
+      b.classList.toggle('tlacitko--plny', !!ser);
+    }
+  }
+  // Po dohrané trase odpočet do půlnoci, kdy začínají nové hry
+  function tik() { if (hotovoVse) $('[data-perex]').textContent = `${t('Nové hry za', 'New games in')} ${odpocet(doPulnoci())}`; }
+  setInterval(tik, 1000);
+  document.querySelector('[data-serie-ucet]')?.addEventListener('click', () => otevriPrihlaseni());
+
+  /* ---------- Úroveň a profil ---------- */
   function vykresli() {
+    kresliDnesek();
     const p = nactiProfil(), u = uroven(p.skore);
     const prazdny = p.skore === 0 && p.her === 0;
     $('[data-u-cislo]').textContent = String(u.cislo);
@@ -506,6 +510,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     $<HTMLImageElement>('[data-hlavicka-obr]').src = obrazekMaskota(uMaskota(u.cislo), 'portret');
     $('[data-hlavicka-uroven]').textContent = String(u.cislo);
     $('[data-profil-otevri]').setAttribute('aria-label', `${t('Tvůj profil', 'Your profile')}: ${t('úroveň', 'level')} ${u.cislo}`);
+    $('[data-profil-otevri]').style.setProperty('--p', u.podil.toFixed(3));
     $('[data-u-pruh]').style.width = (u.podil * 100).toFixed(1) + '%';
     $('[data-u-body]').textContent = prazdny
       ? t('Zatím žádné body. Vyber si hru.', 'No points yet. Pick a game.')
@@ -519,53 +524,14 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     }
     maskot?.uroven(uMaskota(u.cislo));
 
-    // Stav dneška a moje čísla na dlaždicích
     const objev = (p.objev.vlajky ?? []).length;
-    const stav: Record<string, { s: string; hotovo?: boolean; moje: string[] }> = {};
-    {
-      const v = vysledekLetenek(dnes()), r = rozehraneLetenky(dnes()), ser = serieLetenek();
-      stav.letenky = { s: v ? t('Dohráno', 'Played') : r ? t('Rozehráno', 'In progress') : `${t('Dnes', 'Today')} #${cisloLetenek()}`, hotovo: !!v, moje: [] };
-      if (v) stav.letenky.moje.push(bodu(v.b));
-      if (ser > 1) stav.letenky.moje.push(`${ser} ${sklonuj(ser, 'den', 'dny', 'dní', 'day', 'days')} ${t('v řadě', 'in a row')}`);
-    }
-    {
-      const c = dnesniCislo(), v = vysledekSpojek(c), ser = serieSpojek();
-      stav.spojky = { s: v ? (v.ok ? t('Vyřešeno', 'Solved') : t('Dohráno', 'Played')) : `${t('Dnes', 'Today')} #${c}`, hotovo: !!v, moje: [] };
-      if (v) stav.spojky.moje.push(bodu(v.b));
-      if (ser > 1) stav.spojky.moje.push(`${ser} ${sklonuj(ser, 'den', 'dny', 'dní', 'day', 'days')} ${t('v řadě', 'in a row')}`);
-    }
-    {
-      const v = vysledekTop5(dnes()), raz = (p.objev.top5 ?? []).length;
-      stav.top5 = { s: v ? t('Dohráno', 'Played') : `${t('Dnes', 'Today')} #${cisloHry(dnes())}`, hotovo: !!v, moje: [] };
-      if (v) stav.top5.moje.push(bodu(v.b));
-      if (raz) stav.top5.moje.push(t(`${raz} z ${pocetRazitek()} razítek`, `${raz} of ${pocetRazitek()} stamps`));
-    }
-    {
-      const v = vysledekSady(sadaDne(dnes()).od), mista = (p.objev.kdeakdy ?? []).length;
-      stav.kdeakdy = { s: v ? t('Sada dohraná', 'Set played') : t('Nová sada', 'New set'), hotovo: !!v, moje: [] };
-      if (v) stav.kdeakdy.moje.push(bodu(v.b));
-      if (mista) stav.kdeakdy.moje.push(`${mista} ${sklonuj(mista, 'místo', 'místa', 'míst', 'place', 'places')} ${t('v albu', 'in the album')}`);
-    }
-    {
-      const d = dnes(), v = vysledekDne(d), r = rozehrana(d), c = p.hry.vlajky ?? {};
-      stav.vlajky = { s: v ? t(`Výzva #${cisloVyzvy(d)} splněna`, `Challenge #${cisloVyzvy(d)} done`) : r ? t('Výzva rozehraná', 'Challenge in progress') : `${t('Výzva', 'Challenge')} #${cisloVyzvy(d)}`, hotovo: !!v, moje: [] };
-      if (c.rekord) stav.vlajky.moje.push(t(`rekord bleskovky ${c.rekord}`, `blitz record ${c.rekord}`));
-      if (objev) stav.vlajky.moje.push(t(`${objev} z ${VSECH_STATU} států`, `${objev} of ${VSECH_STATU} countries`));
-      const st = statistiky();
-      if (!c.rekord && st.serie > 1) stav.vlajky.moje.push(`${st.serie} ${sklonuj(st.serie, 'den', 'dny', 'dní', 'day', 'days')} ${t('výzev v řadě', 'challenges in a row')}`);
-    }
-    document.querySelectorAll<HTMLElement>('[data-dl]').forEach((el) => {
-      const s = stav[el.dataset.dl!]; if (!s) return;
-      $('[data-dl-stav]', el).textContent = s.hotovo ? `✓ ${s.s}` : s.s;
-      $('[data-dl-moje]', el).textContent = s.moje.map((x) => ` · ${x}`).join('');
-    });
 
     // Čísla profilu
     const usp = p.odpovedi ? Math.round((p.spravne / p.odpovedi) * 100) + t(' %', '%') : '–';
     $('[data-cisla]').innerHTML = `
       <div><b>${cislo(p.skore)}</b><small>${sklonuj(p.skore, 'bod', 'body', 'bodů', 'point', 'points')} ${t('celkem', 'in total')}</small></div>
       <div><b>${p.her}</b><small>${sklonuj(p.her, 'odehraná hra', 'odehrané hry', 'odehraných her', 'game played', 'games played')}</small></div>
-      <div><b>${usp}</b><small>${t('správných odpovědí', 'correct answers')}</small></div>
+      <div><b>${usp}</b><small>${t('úspěšnost odpovědí', 'correct answers')}</small></div>
       <div><b>${p.den.serie}</b><small>${sklonuj(p.den.serie, 'den', 'dny', 'dní', 'day', 'days')} ${t('v řadě, nejvíc', 'in a row, best')} ${p.den.nejdelsi}</small></div>`;
 
     // Odznaky
@@ -580,8 +546,6 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
       else { sm.textContent = o.popisT; sm.removeAttribute('data-prog'); }
     });
     $('[data-zal-pocet="odznaky"]').textContent = `${ziskane}/${odz.length}`;
-    const pocetOdkaz = $('[data-u-odznaky]');
-    pocetOdkaz.textContent = ziskane ? String(ziskane) : '';
 
     // Proměny lva
     document.querySelectorAll<HTMLElement>('[data-vec]').forEach((el) => {
@@ -592,15 +556,15 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     $('[data-zal-pocet="vybava"]').textContent = `${uMaskota(u.cislo)}/${MAX_UROVEN}`;
 
     // Sbírky
-    const raz = (p.objev.top5 ?? []).length, mista = (p.objev.kdeakdy ?? []).length, zemi = (p.objev.letenky ?? []).length, sp = p.hry.spojky ?? {};
+    const raz = (p.objev.top5 ?? []).length, mista = (p.objev.kdeakdy ?? []).length, zemi = (p.objev.letenky ?? []).length, sp = p.hry.spojky ?? {}, vydano = cisloSpojek(dnes());
     const karta = (href: string, barva: string, nazev: string, hodnota: string, popis: string, obsah = '') => `<a class="hr-sb" href="${odkaz(href)}"><span class="hr-sb__hlava"><b>${nazev}</b><span class="hr-sb__cislo">${hodnota}</span></span>${obsah}<span class="hr-pruh" style="margin:0"><i style="width:${barva}"></i></span><span class="hr-sb__popis">${popis}</span></a>`;
     const podil = (a: number, b: number) => `${Math.min(100, (a / Math.max(1, b)) * 100).toFixed(1)}%`;
     $('[data-sbirky]').innerHTML = [
       karta('/hry/vlajky-sveta/', podil(objev, VSECH_STATU), t('Vlajky světa', 'World Flags'), `${objev}<small>/${VSECH_STATU}</small>`, t('Objevené státy. Každý správně uhodnutý stát se sem zapíše.', 'Countries discovered. Every country you get right is added here.'), `<span class="hr-sb__mozaika" data-mozaika></span>`),
       karta(LETEM_CESTA, podil(zemi, VSECH_STATU), LETEM, `${zemi}<small>/${VSECH_STATU}</small>`, t('Země, kde jsi správně přistál s Václavem.', 'Countries where you landed correctly with Václav.')),
-      karta('/hry/petiboj/', podil(raz, pocetRazitek()), t('Datový pas', 'Data passport'), `${raz}<small>/${pocetRazitek()}</small>`, t('Razítka států a krajů z Pětiboje.', 'Stamps of countries and regions from Pětiboj.')),
+      karta('/hry/petiboj/', podil(raz, RAZITEK), t('Datový pas', 'Data passport'), `${raz}<small>/${RAZITEK}</small>`, t('Razítka států a krajů z Pětiboje.', 'Stamps of countries and regions from Pětiboj.')),
       karta('/hry/kde-a-kdy/', podil(mista, 40), t('Album míst', 'Album of places'), `${mista}`, t('Fotky, u kterých ses trefil na pár desítek kilometrů.', 'Photos you placed within a few dozen kilometres.')),
-      karta('/hry/spojky/', podil(sp.vyhry ?? 0, sp.hry ?? 1), t('Vyřešené Spojky', 'Solved Spojky'), `${sp.vyhry ?? 0}<small>/${sp.hry ?? 0}</small>`, `${t('Nejdelší série dní ve všech hrách', 'Longest daily streak across all games')}: ${p.den.nejdelsi}`),
+      karta('/hry/spojky/', podil(sp.vyhry ?? 0, vydano), t('Vyřešené Spojky', 'Solved Spojky'), `${sp.vyhry ?? 0}<small>/${vydano}</small>`, t('Hádanky, které máš vyřešené, ze všech vydaných.', 'Puzzles solved out of all published.')),
     ].join('');
     mozaika(p.objev.vlajky ?? []);
 
@@ -635,6 +599,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     if (!okno || okno.open) return;
     okno.showModal();
     okno.scrollTop = 0;
+    spustMaskota();
     if (location.hash !== '#profil') history.replaceState(null, '', '#profil');
   };
   document.querySelectorAll<HTMLElement>('[data-profil-otevri], a[href="#profil"]').forEach((el) => el.addEventListener('click', (e) => { e.preventDefault(); otevriProfil(); }));
@@ -651,6 +616,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   /* ---------- Účet ---------- */
   function textyUctu() {
     const s = stavUctu();
+    kresliDnesek();
     if (!s.zapnuto) return;
     $('[data-sin-plati]').textContent = s.prihlasen ? t('Platí pro tvůj účet.', 'Applies to your account.') : t('Platí pro tohle zařízení.', 'Applies to this device.');
     $('[data-pata-text]').textContent = s.prihlasen
@@ -683,7 +649,7 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
     };
     const stupen = (r: RadekZebricku, i: number) => {
       const u = uroven(r.body);
-      return `<li class="p${i + 1}${r.ja ? ' ja' : ''}"><span class="hr-pod__obr"><img src="${obrazekMaskota(uMaskota(u.cislo), 'portret')}" alt="" width="96" height="96"></span><span class="hr-pod__jmeno">${esc(r.prezdivka)}</span><span class="hr-pod__body">${bodu(r.body)}</span><span class="hr-pod__stupen">${i + 1}</span></li>`;
+      return `<li class="p${i + 1}${r.ja ? ' ja' : ''}"><span class="hr-pod__obr"><img src="${obrazekMaskota(uMaskota(u.cislo), 'portret')}" alt="" width="96" height="96"></span><span class="hr-pod__jmeno">${esc(r.prezdivka)}</span><span class="hr-pod__body">${bodu(r.body)}<br>${t('úroveň', 'level')} ${u.cislo}</span><span class="hr-pod__stupen">${i + 1}</span></li>`;
     };
 
     function vykresliZebricek() {
@@ -703,8 +669,8 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
       dalsi.hidden = chyba || hlavni.length <= PRVNICH;
       dalsi.textContent = vse ? t('Ukázat jen prvních 10', 'Show only the top 10') : t(`Ukázat prvních ${hlavni.length}`, `Show the top ${hlavni.length}`);
 
-      if (!s.prihlasen) vyzva.innerHTML = s.nacita ? '' : `<p>${t('Přihlas se, zvol si přezdívku a hraj o místo v žebříčku.', 'Sign in, pick a nickname and play for a place on the leaderboard.')}</p><button type="button" class="tlacitko tlacitko--male tlacitko--oranzovy" data-zeb="prihlasit">${t('Přihlásit se', 'Sign in')}</button>`;
-      else if (!s.vZebricku) vyzva.innerHTML = `<p>${t('Chceš být v žebříčku? Ostatní uvidí jen tvou přezdívku, body a postavičku.', 'Want to be on the leaderboard? Others only see your nickname, points and figure.')}</p><button type="button" class="tlacitko tlacitko--male tlacitko--oranzovy" data-zeb="pridat">${t('Přidat se', 'Join')}</button>`;
+      if (!s.prihlasen) vyzva.innerHTML = s.nacita ? '' : `<p>${t('Přihlas se a zvol si přezdívku.', 'Sign in and pick a nickname.')}</p><button type="button" class="tlacitko tlacitko--male" data-zeb="prihlasit">${t('Přihlásit se', 'Sign in')}</button>`;
+      else if (!s.vZebricku) vyzva.innerHTML = `<p>${t('Chceš být v žebříčku? Ostatní uvidí jen tvou přezdívku, body a postavičku.', 'Want to be on the leaderboard? Others only see your nickname, points and figure.')}</p><button type="button" class="tlacitko tlacitko--male" data-zeb="pridat">${t('Přidat se', 'Join')}</button>`;
       else if (s.skryty) vyzva.innerHTML = `<p>${t('Správce tě ze žebříčku skryl. Jestli jde o omyl, napiš na data.cesky@gmail.com.', 'The admin has hidden you from the leaderboard. If this is a mistake, write to data.cesky@gmail.com.')}</p>`;
       else if (!ja) vyzva.innerHTML = `<p>${t(`Jsi v žebříčku jako ${esc(s.prezdivka)}. Ukážeš se v něm po první hře.`, `You're on the leaderboard as ${esc(s.prezdivka)}. You'll show up after your first game.`)}</p><button type="button" class="tlacitko tlacitko--male" data-zeb="pridat">${t('Změnit', 'Change')}</button>`;
       else vyzva.innerHTML = `<p>${t(`Jsi ${ja.poradi}. z ${cislo(celkem)} s ${bodu(ja.body)}.`, `You're #${ja.poradi} of ${cislo(celkem)} with ${bodu(ja.body)}.`)}</p><button type="button" class="tlacitko tlacitko--male" data-zeb="pridat">${t('Upravit', 'Edit')}</button>`;
@@ -735,7 +701,8 @@ const sipka = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true
   }
 
   // Při návratu tlačítkem Zpět z hry se stránka obnoví z mezipaměti, skóre se proto přepočítá
-  addEventListener('pageshow', (e) => { vykresli(); if ((e as PageTransitionEvent).persisted) oslavy(); });
+  addEventListener('pageshow', (e) => { if ((e as PageTransitionEvent).persisted) { vykresli(); oslavy(); } });
   vykresli();
+  oslavy();
   setInterval(vykresli, 60_000);
 </script>

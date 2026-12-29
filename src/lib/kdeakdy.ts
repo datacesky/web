@@ -8,7 +8,7 @@ import maplibregl from 'maplibre-gl';
 import 'maplibre-gl/dist/maplibre-gl.css';
 import { stylMapy, prebarvi, PODKLAD } from './mapa-styl';
 import { zapis, oznamZmenu, cislo, nactiProfil, zapniFullscreen, vypniFullscreen, jeFullscreen } from './hry';
-import { dlazdiceJa, maskotNaKonci, dalsiHry, tlZpet, tlVsechnyHry, tlZvuk, tlCela, srovnejCelou, sdilejText } from './hra-spolecne';
+import { dlazdiceJa, maskotNaKonci, dalsiHry, tlDalsiHra, tlZpet, tlVsechnyHry, tlZvuk, tlCela, srovnejCelou, sdilejText } from './hra-spolecne';
 import { zvuk, hudba, cvakniRok } from './zvuky';
 import { spustUcet } from './ucet';
 import { zaznam } from './mereni';
@@ -406,9 +406,10 @@ export function spust(koren: HTMLElement) {
       <div class="kk-skore">${cislo(v.b)}</div>
       <span class="drobne">z ${cislo(MAX)} bodů${trenink ? '' : ` · do celkového skóre +${cislo(v.z)}`}</span>
       </div></div>
+      ${tlDalsiHra('kdeakdy')}
       <div class="kk-radky">${v.kola.map((x, j) => { const k = kola[j]; return `<div><span class="sq" style="background:${barva(x.celkem)}"></span><span>${esc(k.nazev)}, ${k.rok}<small>${x.d != null ? (x.d < 1 ? 'pod 1 km' : cislo(Math.round(x.d)) + ' km vedle') + ' · ' : ''}tip roku ${x.rok}</small></span><b>${cislo(x.celkem)}</b></div>`; }).join('')}</div>
       <div class="kk-album">${kola.map((k) => album.has(k.id) ? `<div class="ma" style="background-image:url('${foto(k, true)}')"><span><em>${esc(k.nazev)}</em><i>${k.rok}</i></span></div>` : '<div>?</div>').join('')}</div>
-      <div class="kk-start"><button class="tlacitko tlacitko--oranzovy kk-btn" data-a="sdilet">Sdílet výsledek</button><a class="tlacitko kk-btn kk-btn--sec" href="/hry/#zebricek">Žebříček hráčů</a></div>
+      <div class="kk-start"><button class="tlacitko tlacitko--plny kk-btn" data-a="sdilet">Sdílet výsledek</button><a class="tlacitko kk-btn kk-btn--sec" href="/hry/#zebricek">Žebříček hráčů</a></div>
       <button class="kk-odkaz" data-a="uvod">Zpět na začátek</button>
       <span class="drobne" data-odpocet></span>
       ${dalsiHry('kdeakdy')}

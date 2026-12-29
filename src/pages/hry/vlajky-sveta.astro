@@ -607,6 +607,7 @@ import { t } from '../../lib/jazyk';
     .sm-konec h2 { font-size: var(--t-4); }
     .sm-konec__cislo b { font-size: var(--t-2); }
   }
+  .sm-konec .hry-hrat { margin: 12px 0 12px; }
   .sm-konec__tl { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.85rem; }
   .sm-konec__tl .tlacitko { flex: 1 1 auto; width: auto; }
   .sm-konec__tl .tlacitko--male { flex: 0 0 auto; }
@@ -615,7 +616,7 @@ import { t } from '../../lib/jazyk';
 <script>
   import { nactiProfil, zapis, vrat, uroven, sinSlavy, smazProfil, cislo, sklonuj, klicJmena, zapniFullscreen, vypniFullscreen, jeFullscreen, oznamZmenu, LIMITY, limitDnes, type Zaznam, type Profil } from '../../lib/hry';
   import { zaznam } from '../../lib/mereni';
-  import { maskotNaKonci, dalsiHry, dlazdiceJa, tlZpet, tlVsechnyHry, tlZvuk, tlCela, srovnejCelou, sdilejText } from '../../lib/hra-spolecne';
+  import { maskotNaKonci, dalsiHry, tlDalsiHra, dlazdiceJa, tlZpet, tlVsechnyHry, tlZvuk, tlCela, srovnejCelou, sdilejText } from '../../lib/hra-spolecne';
   import { zvuk, hudba } from '../../lib/zvuky';
   import { spustUcet, stavUctu } from '../../lib/ucet';
   import { vlozUcet } from '../../lib/ucet-panel';
@@ -1935,12 +1936,13 @@ import { t } from '../../lib/jazyk';
     sheet.setAttribute('role', 'dialog'); sheet.setAttribute('aria-label', t('Výsledek denní výzvy', 'Daily challenge result'));
     sheet.innerHTML = `<div class="sm-konec__hlava"><span class="hry-konec-maskot" data-konec-maskot style="width:72px;margin:-12px 0 -10px -8px"></span><div style="flex:1;min-width:0"><span class="nadhlavi">${t('Denní výzva', 'Daily challenge')} #${V.cislo} · ${hezkeDatum(V.datum).replace(' ', '\u00a0')}</span><h2>${hodnoceni(vys.b)}</h2></div>
         <div class="sm-konec__cislo"><b>${vys.b}/${MAX_BODU}</b><small>${t('bodů', 'points')} · ${minuty(vys.t)}</small></div></div>
+      ${tlDalsiHra('vlajky')}
       <div class="sm-ctverce" role="img" aria-label="${vys.v.map((x) => (EN ? ['', 'first try', 'second try', 'third try', 'not found'] : ['', 'napoprvé', 'napodruhé', 'napotřetí', 'nenalezeno'])[x]).join(', ')}">${vys.v.map((x) => `<i style="background:var(--sm-${x})"></i>`).join('')}</div>
       <div class="sm-vyzva-staty">${fronta.map((c, i) => `<button type="button" data-a="smukaz" data-c="${c}"><i style="background:var(--sm-${vys.v[i]})"></i>${esc(PODLE[c].n)}</button>`).join('')}</div>
       ${statyVyzvyHTML(st)}
       ${nove ? ziskHTML(M.predSkore, napoprve + 3) : ''}
       <div class="sm-konec__tl">
-        <button class="tlacitko tlacitko--oranzovy" data-a="smsdilet">${ik('sdilet', 18)} ${t('Sdílet', 'Share')}</button>
+        <button class="tlacitko tlacitko--plny" data-a="smsdilet">${ik('sdilet', 18)} ${t('Sdílet', 'Share')}</button>
         ${vys.v.every((x) => x === 1) ? '' : `<button class="tlacitko" data-a="smchyby">${ik('books', 18)} ${t('Procvičit', 'Practise')}</button>`}
         <button class="tlacitko sm-tl-menu" data-a="menu">Menu</button>
       </div>
@@ -1991,8 +1993,9 @@ import { t } from '../../lib/jazyk';
         if (!modal.hidden && $('[data-ucet-okno]', modal)) AKCE.statistiky(koren, new Event('x'));
         else if (modal.hidden && app.querySelector('.hra-menu')) menu();
       });
-      // Odkaz rovnou na slepou mapu: /hry/vlajky-sveta/#slepa-mapa
-      const podleOdkazu = () => { if (location.hash === '#slepa-mapa') AKCE.slepaUvod(koren, new Event('x')); else if (location.hash === '#vyzva') AKCE.vyzva(koren, new Event('x')); };
+      // Odkaz rovnou na režim: /hry/vlajky-sveta/#slepa-mapa, #vyzva, #bleskovka, #deskova-hra (vede na ně rozcestník her)
+      const REZIMY: Record<string, string> = { '#slepa-mapa': 'slepaUvod', '#vyzva': 'vyzva', '#bleskovka': 'bleskovkaUvod', '#deskova-hra': 'nastaveni' };
+      const podleOdkazu = () => { const a = REZIMY[location.hash]; if (a) AKCE[a](koren, new Event('x')); };
       podleOdkazu();
       addEventListener('hashchange', podleOdkazu);
     })

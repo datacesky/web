@@ -11,7 +11,7 @@ import { zaznam } from './mereni';
 import { dnes, doPulnoci, odpocet } from './vyzva';
 import { zvuk, hudba } from './zvuky';
 import { IC } from './top5-ilustrace';
-import { dlazdiceJa, maskotNaKonci, dalsiHry, tlZpet, tlVsechnyHry, tlZvuk, tlCela, srovnejCelou, sdilejText } from './hra-spolecne';
+import { dlazdiceJa, maskotNaKonci, dalsiHry, tlDalsiHra, tlZpet, tlVsechnyHry, tlZvuk, tlCela, srovnejCelou, sdilejText } from './hra-spolecne';
 import { TEMATA, HLAVNI_MESTA, MESTA_ZNACEK, ZNACKY_MESTA, ZNACKY_FIRMY, FAKTA, type Format, type Tema } from '../data/top5-otazky';
 import type { OtazkaBaliku } from '../data/top5-balik';
 import { ZACATEK, planDoDne, planTreninku, seminko, mulberry, zamichej, jeden, denCislo, zCisla, kod, type Balik, type Stav as StavVyberu } from './top5-vyber';
@@ -516,8 +516,9 @@ export function spust(koren: HTMLElement, data: any, balik: Balik | null = null)
         <div class="t5-souhrn__radek"><span class="t5-ctverce" aria-label="${spravne} z ${KOLA} správně">${ctverce()}</span>${ziskane.length ? `<span class="t5-souhrn__raz" title="Nová razítka do pasu">${ziskane.slice(0, 5).map((it, i) => razitko(it, false, i % 2 ? 7 : -7)).join('')}<small>+${ziskane.length} ${sklonuj(ziskane.length, 'razítko', 'razítka', 'razítek')}</small></span>` : ''}</div>
         ${G.trenink ? '' : `<div class="t5-souhrn__uroven"><span><b>+${cislo(z)}</b> do skóre všech her · úroveň ${u.cislo}</span><span class="hry-pruh"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span></div>`}
       </div></div>
+      ${tlDalsiHra('top5')}
       <div class="t5-recap"><p class="t5-recap__nadpis">Otázky · klepni a projdi si všechny možnosti</p>${radky}</div>
-      <div class="t5-tlacitka"><button class="t5-btn t5-btn--hlavni" data-a="sdilej">${ik('sdilet', 19)}Sdílet výsledek</button><button class="t5-btn t5-btn--obrys" data-a="trenink">${G.trenink ? 'Další trénink' : 'Trénink'}</button></div>
+      <div class="t5-tlacitka"><button class="t5-btn" data-a="sdilej">${ik('sdilet', 19)}Sdílet výsledek</button><button class="t5-btn t5-btn--obrys" data-a="trenink">${G.trenink ? 'Další trénink' : 'Trénink'}</button></div>
       <div class="t5-dole"><button class="t5-odkaz" data-a="pas">${ik('pas', 17)}Datový pas · ${(p.objev.top5 ?? []).length}/${pocetRazitek()}</button><span>${ser && !G.trenink ? `${ser} ${sklonuj(ser, 'den', 'dny', 'dní')} v řadě · ` : ''}nová hra za <b data-odpocet>${odpocet(doPulnoci())}</b></span></div>
       ${dalsiHry('top5')}
       </div></div>`;
@@ -604,9 +605,13 @@ export function spust(koren: HTMLElement, data: any, balik: Balik | null = null)
   });
 
   // Start: dnešní hra hotová → výsledek (na telefonu rovnou přes celou obrazovku), rozehraná → menu s tlačítkem Pokračovat, jinak menu
-  const prvni = nactiDnesni();
-  if (prvni !== 'start' && celaPref) nastavCelou(true, false);
-  prejdi(prvni);
+  // Odkaz z rozcestníku na trénink (#trenink) otevře menu tréninku, hodiny se spustí až po klepnutí na Hrát.
+  if (location.hash === '#trenink') { nova(true); prejdi('start'); }
+  else {
+    const prvni = nactiDnesni();
+    if (prvni !== 'start' && celaPref) nastavCelou(true, false);
+    prejdi(prvni);
+  }
   // Přihlášený hráč: výsledky se ukládají i k účtu (src/lib/ucet.ts). Když z jiného zařízení dorazí,
   // že je dnešní hra odehraná, menu se přepne na výsledek.
   spustUcet();

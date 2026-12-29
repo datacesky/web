@@ -1,0 +1,88 @@
+---
+// Dnešní hry: pět koláží (vystřižená fotka + kresba) přímo na pozadí stránky, bez karet. Obrázky dělá skripty/kolaze-her/kolaze.py.
+// Hra na řadě je velká, na telefonu má pod sebou tlačítko Hrát, dohraná má fajfku a body. Stav doplňuje src/lib/trasa-na-strance.ts.
+// mala = řádek pěti obrázků bez popisků na úvodní stránce.
+import { TRASA } from '../../lib/trasa';
+import { SADY } from '../../data/kdeakdy';
+import { t, jeEn, odkaz } from '../../lib/jazyk';
+const { mala = false } = Astro.props as { mala?: boolean };
+const j = jeEn() ? 1 : 0;
+const velikosti = mala ? '110px' : '(min-width: 761px) 340px, (min-width: 400px) 240px, 56vw';
+---
+
+<ol class:list={['trasa', mala && 'trasa--mala']} role="list" aria-label={t('Dnešní hry', "Today's games")} data-trasa data-sady={JSON.stringify(SADY.map((s) => s.od))}>
+  {TRASA.map((z, i) => (
+    <li class:list={['zast', i === 0 && 'je-dalsi']} data-zast={z.id}>
+      <a href={odkaz(z.href)} aria-label={mala ? z.nazev[j] : undefined}>
+        <span class="zast__obr" aria-hidden="true">
+          <img src={`/hry/kolaze/${z.id}-360.webp`} srcset={`/hry/kolaze/${z.id}-360.webp 360w, /hry/kolaze/${z.id}-720.webp 720w`} sizes={velikosti} alt="" width="720" height="720" />
+          {mala && <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 12.5l4.5 4.5L18.5 7.5" /></svg>}
+        </span>
+        {!mala && <span class="zast__popis"><b>{z.nazev[j]}</b><small data-zast-stav>{z.co[j]}</small></span>}
+      </a>
+    </li>
+  ))}
+  {!mala && <li class="trasa__hrat"><a class="tlacitko tlacitko--oranzovy" href={odkaz(TRASA[0].href)} data-trasa-hrat data-po-trase="#bez-omezeni"><span data-trasa-hrat-text>{t('Zahraj si', 'Play now')}</span></a></li>}
+</ol>
+
+<style>
+  /* telefon: hra na řadě přes celou šířku (název vlevo, koláž vpravo), pod ní Hrát a zbylé hry po dvou */
+  .trasa { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 16px; }
+  .zast { order: 2; min-width: 0; }
+  .zast a { display: grid; justify-items: center; gap: 8px; color: var(--navy); text-align: center; text-decoration: none; transition: transform var(--stisk) var(--ease-out); }
+  .zast a:hover { color: var(--navy); }
+  .zast a:active { transform: scale(0.97); }
+  .zast__obr { position: relative; display: block; width: min(100%, 148px); }
+  .zast__obr img { display: block; width: 100%; height: auto; transition: transform 0.3s var(--ease-out); }
+  @media (hover: hover) and (pointer: fine) { .zast a:hover img { transform: translateY(-4px); } }
+  .zast__popis { display: grid; gap: 2px; line-height: 1.25; }
+  .zast__popis b { font-family: var(--f-titulky); font-size: var(--t-5); font-weight: 800; }
+  .zast__popis small { font-size: var(--t-7); font-weight: 600; color: var(--text-2); }
+  .zast.je-hotovo small { color: var(--teal-text); font-weight: 700; }
+  .trasa__hrat { order: 1; grid-column: 1 / -1; margin-top: -8px; }
+  .trasa.je-vse .trasa__hrat { margin-top: 8px; }
+  .trasa__hrat .tlacitko { width: 100%; min-height: 56px; font-size: var(--t-4); }
+
+  @media (max-width: 760px) {
+    .trasa:not(.trasa--mala) .je-dalsi { order: 0; grid-column: 1 / -1; }
+    .trasa:not(.trasa--mala) .je-dalsi a { grid-template-columns: minmax(0, 1fr) minmax(0, 62%); align-items: center; justify-items: start; gap: 0; text-align: left; }
+    .trasa:not(.trasa--mala) .je-dalsi .zast__obr { order: 1; width: 100%; }
+    .trasa:not(.trasa--mala) .je-dalsi .zast__popis { gap: 6px; }
+    .trasa:not(.trasa--mala) .je-dalsi b { font-size: var(--t-3); font-weight: 900; line-height: 1.05; }
+    .trasa:not(.trasa--mala) .je-dalsi small { font-size: var(--t-6); font-weight: 500; }
+    /* vše dohráno: pět stejných obrázků, poslední uprostřed */
+    .trasa.je-vse .zast:nth-of-type(5) { grid-column: 1 / -1; }
+  }
+
+  /* počítač: pět koláží na společné lince, hra na řadě je větší */
+  @media (min-width: 761px) {
+    .trasa:not(.trasa--mala) { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; gap: clamp(12px, 2vw, 32px); }
+    .trasa:not(.trasa--mala):has(.je-dalsi) { display: flex; }
+    .trasa:not(.trasa--mala) .zast { order: 0; flex: 1 1 0; }
+    .trasa:not(.trasa--mala) .je-dalsi { flex-grow: 1.62; }
+    .trasa:not(.trasa--mala) .zast__obr { width: 100%; max-width: 220px; }
+    .trasa:not(.trasa--mala) .je-dalsi .zast__obr { max-width: none; }
+    .trasa:not(.trasa--mala) .zast a { gap: 12px; }
+    .zast__popis b { font-size: var(--t-4); }
+    .zast__popis small { font-size: var(--t-6); }
+    .je-dalsi .zast__popis b { font-size: var(--t-3); font-weight: 900; line-height: 1.1; }
+    .trasa__hrat { display: none; }
+  }
+
+  /* užší okno: popisky se můžou zalomit na dva řádky, názvy her ale zůstanou na jedné lince */
+  @media (min-width: 761px) and (max-width: 1240px) {
+    .trasa:not(.trasa--mala) .zast__popis { min-height: 66px; align-content: start; }
+    .trasa:not(.trasa--mala) .zast__popis b { white-space: nowrap; }
+    .trasa:not(.trasa--mala) .zast:not(.je-dalsi) .zast__popis b { font-size: var(--t-5); }
+  }
+
+  /* úvodní stránka: řádek pěti obrázků, dohraná hra má fajfku */
+  .trasa--mala { display: flex; align-items: end; gap: 8px; }
+  .trasa--mala .zast { order: 0; flex: 1 1 0; }
+  .trasa--mala .je-dalsi { flex-grow: 1.7; }
+  .trasa--mala .zast__obr { width: 100%; }
+  .trasa--mala svg { position: absolute; right: -2px; bottom: -2px; width: 20px; height: 20px; padding: 4px; border-radius: var(--r-3); background: var(--teal); color: #fff; outline: 2px solid var(--cream); scale: 0; }
+  .trasa--mala .je-hotovo svg { scale: 1; }
+
+  @media (prefers-reduced-motion: reduce) { .zast a:hover img { transform: none; } .zast__obr img { transition: none; } }
+</style>

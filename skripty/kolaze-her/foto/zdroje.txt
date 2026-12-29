@@ -1,0 +1,10 @@
+Fotky do koláží her (vyříznuté z pozadí, na webu upravené rastrem). Staženo 29. 12. 2026.
+zvonek.webp  Unsplash, https://unsplash.com/photos/95Bc9REy-w8
+globus.webp  Unsplash, https://unsplash.com/photos/9tmrYLRL7Ww
+strom.webp   Unsplash, https://unsplash.com/photos/Jrl_UQcZqOc
+kral.webp    Unsplash, https://unsplash.com/photos/9P7f7CVcu0E
+fotak.webp   Unsplash, https://unsplash.com/photos/my2SsHKGF-0
+prst.webp    Unsplash, https://unsplash.com/photos/aE4LRTRnQOU
+mince.webp   Mark Morgan, CC BY 2.0, https://commons.wikimedia.org/wiki/File:Czech_Crown_Coin_(15001932815).jpg
+Unsplash License: volné i pro komerční použití, bez povinnosti uvádět autora.
+jizni-amerika.json  obrys států z src/data/svet.json (Natural Earth)

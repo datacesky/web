@@ -2,16 +2,16 @@
 // - tlačítka do lišty: krok zpět, Všechny hry, Zvuk a hudba, celá obrazovka (pořadí vlevo zpět + hry, vpravo zvuk + obrazovka),
 // - okénko s vypínači zvuků a hudby, které patří ke každému tlačítku [data-hry-zvuk] na stránce,
 // - dlaždice „já“ (maskot a úroveň) do řady čísel na startu hry, maskot, který na konci hry reaguje na výsledek,
-// - nabídka dalších her pod výsledkem (nejdřív ty, které dnes ještě čekají) a sdílení výsledku.
+// - dnešní trasa pod výsledkem (tlačítko na další hru, všech pět her, uložení série k účtu) a sdílení výsledku.
 // Styly jsou v src/styles/hry.css (hry-tl, hry-zvuky, hry-ja, hry-konec-maskot, hry-dalsi).
-import { nactiProfil, uroven } from './hry';
+import { nactiProfil, uroven, sklonuj } from './hry';
 import { obrazekMaskota, MAX_UROVEN } from './maskot-data';
 import { osadMaskota } from './maskot-misto';
 import type { Maskot } from './maskot';
 import { jeEn, odkaz } from './jazyk';
-import { NAZEV, CESTA } from './letenky-stav';
-import { dnesniHry } from './denni-hry';
-import { sadaDne, vysledekSady } from './kdeakdy-stav';
+import { stavTrasy, serie } from './trasa';
+import { stavUctu, naZmenuUctu } from './ucet';
+import { SADY } from '../data/kdeakdy';
 import { jeTicho, jeHudba, nastavTicho, nastavHudbu, zvuk, type Skladba } from './zvuky';
 
 const uM = (n: number) => Math.min(MAX_UROVEN, n);
@@ -126,26 +126,39 @@ export function maskotNaKonci(el: HTMLElement | null, uspech: number) {
 }
 
 // Ikony her jsou 3D obrázky z public/hry/ikony/ (vyrábí je dílna /ladeni/ikony/ ze src/lib/ikony-her.ts)
-const HRY = [
-  { id: 'letenky', href: CESTA, nazev: [NAZEV, NAZEV], popis: ['Pět letů denně kolem světa', 'Five flights a day'], barva: '#86BBD8' },
-  { id: 'spojky', href: '/hry/spojky/', nazev: ['Spojky', 'Spojky'], popis: ['Denní slovní hádanka', 'Daily word puzzle'], barva: '#E0664F' },
-  { id: 'top5', href: '/hry/petiboj/', nazev: ['Pětiboj', 'Pětiboj'], popis: ['5 otázek každý den', '5 questions every day'], barva: '#1B2A4A' },
-  { id: 'kdeakdy', href: '/hry/kde-a-kdy/', nazev: ['Kde a kdy?', 'Kde a kdy?'], popis: ['Místo a rok staré fotky', 'Place and year of an old photo'], barva: '#D9771F' },
-  { id: 'vlajky', href: '/hry/vlajky-sveta/', nazev: ['Vlajky světa', 'World Flags'], popis: ['Bleskovka, slepá mapa, výzva', 'Blitz, blind map, challenge'], barva: '#1E8F84' },
-];
-
-/** Které hry už má hráč dnes dohrané (u Vlajek denní výzvu, u Kde a kdy? aktuální sadu) */
-function hotoveDnes(): Record<string, boolean> {
-  const d = dnesniHry();
-  return { letenky: d.letenky.hotovo, spojky: d.spojky.hotovo, top5: d.petiboj.hotovo, vlajky: d.vyzva.hotovo, kdeakdy: !!vysledekSady(sadaDne().od) };
+const FAJFKA = '<em><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l5 5L20 7"/></svg></em>';
+const trasaDnes = () => stavTrasy(SADY.map((x) => x.od));
+/** Hra, na kterou má hráč pokračovat. ted = hra, kterou právě dohrál. null = dnes má hotovo. */
+export function pristiHra(ted: string) {
+  const s = trasaDnes();
+  return s.dalsi && s.dalsi.id !== ted ? s.dalsi : s.zastavky.find((z) => !z.hotovo && z.id !== ted) ?? null;
 }
-const FAJFKA = '<em class="hry-dalsi__hotovo"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l5 5L20 7"/></svg></em>';
-/** Nabídka ostatních her pod výsledkem: nejdřív ty, které dnes ještě čekají, dohrané mají fajfku. A odkaz zpět na všechny hry. */
+/** Hlavní tlačítko výsledku: další hra dnešní trasy. Patří hned pod kartu s výsledkem, ať je vidět bez posouvání. */
+export function tlDalsiHra(ted: string) {
+  const d = pristiHra(ted), en = jeEn() ? 1 : 0;
+  return d
+    ? `<a class="hry-hrat" href="${odkaz(d.href)}"><span><small>${d.rozehrano ? tt('Pokračovat ve hře', 'Continue') : tt('Další hra', 'Next game')}</small><b>${d.nazev[en]}</b></span><u aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6l-6 6"/></svg></u></a>`
+    : `<a class="hry-hrat hry-hrat--hotovo" href="${odkaz('/hry/#bez-omezeni')}"><span><small>${tt('Dnes máš všech pět her', 'All five games done today')}</small><b>${tt('Hrát dál bez omezení', 'Keep playing')}</b></span></a>`;
+}
+/** Dnešní trasa dole pod výsledkem: pět her na jedné cestě (stejné pořadí jako na rozcestníku)
+ *  a po první dohrané hře nabídka uložit sérii k účtu. */
 export function dalsiHry(ted: string) {
-  const en = jeEn() ? 1 : 0, h = hotoveDnes(), hotovo = HRY.filter((x) => h[x.id]).length;
-  const nadpis = hotovo === HRY.length ? tt('Dnes máš hotových všech pět her', 'You have finished all five games today') : `${tt('Zahraj si ještě', 'Play another')} <small>${tt(`dnes hotovo ${hotovo} z ${HRY.length}`, `${hotovo} of ${HRY.length} done today`)}</small>`;
-  return `<nav class="hry-dalsi" aria-label="${tt('Další hry', 'More games')}"><div class="hry-dalsi__hlava"><span class="hry-dalsi__nadpis">${nadpis}</span><a href="${odkaz('/hry/')}">${tt('Všechny hry', 'All games')}</a></div><div class="hry-dalsi__rada">${HRY.filter((x) => x.id !== ted)
-    .sort((a, b) => Number(h[a.id]) - Number(h[b.id]))
-    .map((x) => `<a href="${odkaz(x.href)}" style="--hc:${x.barva}"${h[x.id] ? ` aria-label="${x.nazev[en]}, ${tt('dnes hotovo', 'done today')}"` : ''}><i><img src="/hry/ikony/${x.id}-144.webp" alt="" width="64" height="64" loading="lazy">${h[x.id] ? FAJFKA : ''}</i><span><b>${x.nazev[en]}</b><small>${x.popis[en]}</small></span></a>`)
-    .join('')}</div></nav>`;
+  const s = trasaDnes(), en = jeEn() ? 1 : 0, n = s.zastavky.length, d = pristiHra(ted);
+  const uzly = s.zastavky.map((z) => `<li class="${z.hotovo ? 'je-hotovo' : ''}${z.id === d?.id ? ' je-dalsi' : ''}"><a href="${odkaz(z.href)}"${z.hotovo ? ` aria-label="${z.nazev[en]}, ${tt('dnes hotovo', 'done today')}"` : ''}><i><img src="/hry/kolaze/${z.id}-360.webp" alt="" width="360" height="360" loading="lazy">${z.hotovo ? FAJFKA : ''}</i><b>${z.nazev[en]}</b></a></li>`).join('');
+  const nadpis = s.hotovo === n ? tt('Dnes máš všech pět her', 'All five games done today') : `${tt('Dnešní hry', "Today's games")} <small>${tt(`hotovo ${s.hotovo} z ${n}`, `${s.hotovo} of ${n} done`)}</small>`;
+  return `<nav class="hry-dalsi" aria-label="${tt('Další hry', 'More games')}"><div class="hry-dalsi__hlava"><span class="hry-dalsi__nadpis">${nadpis}</span><a href="${odkaz('/hry/')}">${tt('Všechny hry', 'All games')}</a></div><ol class="hry-dalsi__rada" role="list">${uzly}</ol>${ulozitSerii()}</nav>`;
+}
+
+/* ---------- uložení série k účtu ---------- */
+const chceUcet = () => { const u = stavUctu(); return u.zapnuto && !u.prihlasen && !u.nacita && serie() > 0; };
+/** Pruh „Uložit sérii“ pro nepřihlášeného hráče. Přihlášenému se sám schová. */
+function ulozitSerii() {
+  const d = serie();
+  return `<div class="hry-dalsi__ucet" data-ulozit-serii${chceUcet() ? '' : ' hidden'}><p><b>${d} ${sklonuj(d, 'den', 'dny', 'dní', 'day', 'days')} ${tt('v řadě', 'in a row')}</b> ${tt('Zatím jen v tomhle prohlížeči.', 'Only in this browser so far.')}</p><button type="button" class="tlacitko tlacitko--male">${tt('Uložit sérii', 'Save streak')}</button></div>`;
+}
+if (typeof document !== 'undefined') {
+  document.addEventListener('click', (e) => {
+    if ((e.target as HTMLElement).closest?.('[data-ulozit-serii] button')) import('./ucet-panel').then((m) => m.otevriPrihlaseni());
+  });
+  naZmenuUctu(() => document.querySelectorAll<HTMLElement>('[data-ulozit-serii]').forEach((x) => (x.hidden = !chceUcet())));
 }

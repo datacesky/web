@@ -165,6 +165,10 @@ export const otevriPrihlaseni = () => otevriOkno('vyber');
 /** Okno s přezdívkou do žebříčku; nepřihlášenému nejdřív přihlášení. */
 export const otevriZebricek = () => otevriOkno(stavUctu().prihlasen ? 'zebricek' : 'vyber');
 
+/** Prohlížeč uvnitř aplikace (Instagram, Facebook, TikTok…). Google v něm přihlášení nepovolí (chyba 403 disallowed_useragent),
+ *  proto se tam jeho tlačítko neukazuje a zůstane přihlášení kódem z e-mailu, které funguje všude. */
+const vAplikaci = () => /Instagram|FBAN|FBAV|FB_IAB|Barcelona|musical_ly|TikTok|Bytedance|Snapchat|LinkedInApp|; wv\)/i.test(navigator.userAgent);
+
 const zavrit = () => `<button type="button" class="hry-ucet-okno__roh" data-akce="zavrit" aria-label="${t('Zavřít', 'Close')}">${ik('zavrit', 20)}</button>`;
 const chybaHTML = '<p class="hry-ucet-okno__chyba" role="alert" data-chyba></p>';
 
@@ -177,8 +181,8 @@ function vykresliOkno() {
     h = `${zavrit()}
       <h2 id="hry-ucet-titul">${t('Přihlášení do her', 'Sign in to the games')}</h2>
       <p>${t('Skóre, rekordy a denní výzvy se uloží k účtu, takže na mobilu i počítači hraješ za sebe. Heslo není potřeba.', 'Your score, records and daily challenges are saved to your account, so you play as yourself on your phone and computer. No password needed.')}</p>
-      <button type="button" class="hry-ucet-google" data-akce="google">${GOOGLE}<span>${t('Pokračovat přes Google', 'Continue with Google')}</span></button>
-      <div class="hry-ucet-okno__nebo"><span>${t('nebo e-mailem', 'or by email')}</span></div>
+      ${vAplikaci() ? '' : `<button type="button" class="hry-ucet-google" data-akce="google">${GOOGLE}<span>${t('Pokračovat přes Google', 'Continue with Google')}</span></button>
+      <div class="hry-ucet-okno__nebo"><span>${t('nebo e-mailem', 'or by email')}</span></div>`}
       <form data-form="email" novalidate>
         <label for="hry-ucet-email">${t('E-mail', 'Email')}</label>
         <input id="hry-ucet-email" type="email" name="email" autocomplete="email" inputmode="email" required spellcheck="false" placeholder="${t('jmeno@seznam.cz', 'name@example.com')}" value="${esc(email)}" />

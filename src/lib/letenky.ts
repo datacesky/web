@@ -21,7 +21,7 @@ import { naseptavac } from './naseptavac';
 import { NAZEV, DO_SKORE, K_DNY, K_ROZEHRANA, K_CELA, cti, pis, vysledkyLetenek, vysledekLetenek, rozehraneLetenky, serieLetenek, type UlozenyLet } from './letenky-stav';
 import { zapis, vrat, oznamZmenu, nactiProfil, uroven, cislo as cisloCz, sklonuj, zapniFullscreen, vypniFullscreen, jeFullscreen } from './hry';
 import { doPulnoci, odpocet } from './vyzva';
-import { dlazdiceJa, dalsiHry, tlZpet, tlVsechnyHry, tlZvuk, tlCela, srovnejCelou } from './hra-spolecne';
+import { dlazdiceJa, dalsiHry, tlDalsiHra, tlZpet, tlVsechnyHry, tlZvuk, tlCela, srovnejCelou } from './hra-spolecne';
 import { zvuk, hudba } from './zvuky';
 import { obrazekMaskota, MAX_UROVEN } from './maskot-data';
 import { zaznam } from './mereni';
@@ -387,7 +387,7 @@ export function petLetenek(root: HTMLElement, o: VolbyHry) {
     // co výsledek přidal do společného skóre všech her
     el.uroven.innerHTML = `<img src="${obrazekMaskota(Math.min(MAX_UROVEN, u.cislo), 'portret')}" alt="" width="44" height="44"><span><b>+${v?.z ?? 0}</b> do všech her</span><b>${novaUroven ? 'Nová úroveň' : 'Úroveň'} ${u.cislo}</b><span class="hry-pruh" role="img" aria-label="Do další úrovně chybí ${cisloCz(u.chybi)}"><i style="width:${(u.podil * 100).toFixed(1)}%"></i></span>`;
     // u každého letu tip hráče a pod ním to nejlepší, co šlo
-    el.seznam.innerHTML = lety.map((l, i) => `<button type="button" data-let="${i}" aria-label="${i + 1}. let: ${esc(nazev(l.a3))}, ${bodu(l.body)}. Ukázat všechny správné země">${radky([l.ok ? radekMoznosti(l, l.moznosti.findIndex((m) => m.a3 === l.a3)) : radekVedle(l), ...(l.a3 === l.moznosti[0].a3 ? [] : [radekMoznosti(l, 0)])])}</button>`).join('')
+    el.seznam.innerHTML = tlDalsiHra('letenky') + lety.map((l, i) => `<button type="button" data-let="${i}" aria-label="${i + 1}. let: ${esc(nazev(l.a3))}, ${bodu(l.body)}. Ukázat všechny správné země">${radky([l.ok ? radekMoznosti(l, l.moznosti.findIndex((m) => m.a3 === l.a3)) : radekVedle(l), ...(l.a3 === l.moznosti[0].a3 ? [] : [radekMoznosti(l, 0)])])}</button>`).join('')
       + `<p class="lt-pristi">Nová hra za <b data-odpocet>${odpocet(doPulnoci())}</b>${ser > 1 ? `, hraješ ${ser} ${sklonuj(ser, 'den', 'dny', 'dní')} v řadě` : ''}</p>${dalsiHry('letenky')}`;
     ovladani(); nahoru(); obloha.od(0); ukazOblohu(0); setTimeout(() => { if (faze === 'konec') ukazOblohu(s, 2000); }, 300);
     el.nadpis.focus({ preventScroll: true });
