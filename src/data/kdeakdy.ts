@@ -321,4 +321,117 @@ export const SADY: { od: string; kola: Kolo[] }[] = [
       },
     ],
   },
+  {
+    od: '2027-01-04',
+    kola: [
+      {
+        id: 'km1950', typ: 'misto', rok: 1950, nazev: 'Kroměříž', popis: 'Velké náměstí s kašnou a sloupem, v pozadí věž Arcibiskupského zámku',
+        foto: FORTEPAN(73847, 'Romák Éva'),
+        misto: { lat: 49.2985, lon: 17.3928, kraj: 'CZ-ZL', krajNazev: 'Zlínský kraj' },
+        data: {
+          rady: [[1869, 12848], [1900, 17509], [1930, 22024], [1961, 23178], [1991, 28636], [2021, 28360]],
+          text: 'V roce 1930 měla Kroměříž 22 024 obyvatel, v roce 1961 jen o málo víc, 23 178. Do roku 1991 vyrostla na 28 636 a v roce 2021 tu žilo 28 360 lidí.',
+          zdroj: ZDROJ_CSU,
+        },
+      },
+      {
+        id: 'ch1958', typ: 'misto', rok: 1958, nazev: 'Cheb', popis: 'Náměstí Krále Jiřího z Poděbrad, vlevo budova s hodinovou věží',
+        foto: FORTEPAN(12781, 'Gyöngyi'),
+        misto: { lat: 50.0797, lon: 12.3709, kraj: 'CZ-KA', krajNazev: 'Karlovarský kraj' },
+        data: {
+          rady: [[1869, 17826], [1900, 28084], [1930, 37599], [1961, 22133], [1991, 31847], [2021, 31920]],
+          text: 'V roce 1930 měl Cheb 37 599 obyvatel, v roce 1961, tři roky po fotce, jen 22 133. V roce 2021 tu žilo 31 920 lidí, pořád asi o 15 % méně než za první republiky.',
+          zdroj: ZDROJ_CSU,
+        },
+      },
+      {
+        id: 'pl2009', typ: 'misto', rok: 2009, nazev: 'Plzeň', popis: 'Náměstí Republiky a katedrála sv. Bartoloměje. Historický autobus Škoda RTO jezdil při oslavách 110 let plzeňské MHD',
+        foto: COMMONS('Plzeň, Náměstí Republiky, Škoda RTO a katedrála.JPG', 'Aktron', 'CC BY-SA 3.0, upraveno (rozmazaný nápis)'),
+        misto: { lat: 49.7475, lon: 13.3776, kraj: 'CZ-PL', krajNazev: 'Plzeňský kraj' },
+        pano: { lon: 13.378287, lat: 49.746603, yaw: 5.4978 },
+        data: {
+          rady: [[1869, 31436], [1900, 91334], [1930, 134288], [1961, 140106], [1991, 173791], [2021, 175219]],
+          text: 'V roce 1869 měla Plzeň 31 436 obyvatel, v roce 1900 už 91 334. V roce 2021 tu žilo 175 219 lidí a Plzeň je čtvrté největší město Česka.',
+          zdroj: ZDROJ_CSU,
+        },
+      },
+      {
+        id: 'mi2020', typ: 'misto', rok: 2020, nazev: 'Mikulov', popis: 'Zámek s věží, pohled z Náměstí',
+        foto: COMMONS('Mikulov castle as seen from Náměstí in 2020.jpg', 'Tadeáš Bednarz', 'CC BY-SA 4.0'),
+        misto: { lat: 48.8062, lon: 16.6366, kraj: 'CZ-JM', krajNazev: 'Jihomoravský kraj' },
+        pano: { lon: 16.638192, lat: 48.806958, yaw: 4.3633 },
+        data: {
+          fakta: [['1575–1945', 'roky, kdy zámek patřil Dietrichsteinům'], ['22. 4. 1945', 'den, kdy zámek na konci války zachvátil požár']],
+          text: 'Dietrichsteinové drželi zámek od roku 1575 až do roku 1945. Na samém konci války, 22. dubna 1945, ho poškodil požár. Obnovili ho v 50. letech.',
+          zdroj: 'Regionální muzeum v Mikulově',
+        },
+      },
+      {
+        id: 'rubik', typ: 'predmet', rok: 1974, nazev: 'Rubikova kostka', otazka: 'Ve kterém roce Ernő Rubik kostku vymyslel?',
+        popis: 'Ernő Rubik ji sestavil jako pomůcku pro své studenty',
+        foto: COMMONS('Rubiks cube by keqs.jpg', 'Lars Karlsson (Keqs)', 'CC BY-SA 3.0'),
+        data: {
+          fakta: [['1975', 'Rubik si nechal patentovat mechanismus uvnitř kostky'], ['1980', 'Kouzelná kostka se přejmenovala na Rubikovu a začala se prodávat po světě']],
+          text: 'Ernő Rubik v roce 1974 vymyslel pohyblivý prostorový hlavolam, aby jeho studenti lépe pochopili vztahy v prostoru. Nejdřív se mu říkalo Kouzelná kostka, pod Rubikovým jménem se prodává od roku 1980.',
+          zdroj: "Rubik's (rubiks.com)",
+        },
+      },
+    ],
+  },
+  {
+    od: '2027-01-07',
+    kola: [
+      {
+        id: 'na1958', typ: 'misto', rok: 1958, nazev: 'Náchod', popis: 'Masarykovo náměstí, vlevo Nová radnice, vpravo kostel sv. Vavřince',
+        foto: FORTEPAN(12753, 'Gyöngyi'),
+        misto: { lat: 50.4167, lon: 16.1630, kraj: 'CZ-KR', krajNazev: 'Královéhradecký kraj' },
+        data: {
+          fakta: [['1902–1904', 'roky stavby Nové radnice'], ['1310', 'první zmínka o kostele sv. Vavřince']],
+          text: 'Novou radnici postavili v letech 1902 až 1904 podle návrhu architekta Podhájského. Průčelí zdobí barevná figurální sgrafita od Mikoláše Alše.',
+          zdroj: 'Město Náchod',
+        },
+      },
+      {
+        id: 'do1910', typ: 'misto', rok: 1910, nazev: 'Domažlice', popis: 'Náměstí Míru, vpředu klášterní kostel, za ním kostel Narození Panny Marie se šikmou věží',
+        foto: FORTEPAN(75319, 'Rosta László'),
+        misto: { lat: 49.4404, lon: 12.9297, kraj: 'CZ-PL', krajNazev: 'Plzeňský kraj' },
+        data: {
+          fakta: [['56 m', 'výška šikmé věže'], ['59 cm', 'o tolik se věž odklání od svislé osy']],
+          text: 'Kostel Narození Panny Marie má šikmou věž. Na její ochoz vede 194 schodů.',
+          zdroj: 'CzechTourism (Kudy z nudy)',
+        },
+      },
+      {
+        id: 'li2015', typ: 'misto', rok: 2015, nazev: 'Litomyšl', popis: 'Renesanční zámek se sgrafity, pohled ze zámecké zahrady',
+        foto: COMMONS('Litomyšl (Leitomischl) chateau - by Pudelek.jpg', 'Pudelek', 'CC BY-SA 4.0'),
+        misto: { lat: 49.8725, lon: 16.3124, kraj: 'CZ-PA', krajNazev: 'Pardubický kraj' },
+        data: {
+          fakta: [['1999', 'zápis zámku na seznam UNESCO'], ['16. století', 'kdy zámek vznikl jako renesanční stavba s arkádami']],
+          text: 'Zámek s arkádami vznikl v 16. století, v 18. století dostal barokní úpravy. Na seznamu světového dědictví UNESCO je od roku 1999.',
+          zdroj: 'UNESCO',
+        },
+      },
+      {
+        id: 'kh2014', typ: 'misto', rok: 2014, nazev: 'Kutná Hora', popis: 'Barborská ulice se sochami před jezuitskou kolejí a chrám sv. Barbory',
+        foto: COMMONS('Barborská street in Kutná Hora, Kutná Hora District.JPG', 'Jiří Sedláček', 'CC BY-SA 3.0'),
+        misto: { lat: 49.9447, lon: 15.2625, kraj: 'CZ-ST', krajNazev: 'Středočeský kraj' },
+        pano: { lon: 15.26457, lat: 49.94694, yaw: 3.6774 },
+        data: {
+          fakta: [['1995', 'zápis historického centra na seznam UNESCO'], ['2', 'chrámy v zápisu: sv. Barbory a katedrála v Sedlci']],
+          text: 'Historické centrum Kutné Hory s chrámem sv. Barbory a katedrálou v Sedlci je na seznamu světového dědictví UNESCO od roku 1995.',
+          zdroj: 'UNESCO',
+        },
+      },
+      {
+        id: 'gameboy', typ: 'predmet', rok: 1989, nazev: 'Game Boy', otazka: 'Ve kterém roce Nintendo uvedlo Game Boy?',
+        popis: 'Přenosná herní konzole Nintendo, původní šedý model',
+        foto: COMMONS('Game-Boy-FL.jpg', 'Evan-Amos', 'volné dílo'),
+        data: {
+          fakta: [['118,69 mil.', 'kusů Game Boye uvádí Nintendo (k 30. 9. 2026)']],
+          text: 'Nintendo uvedlo přenosnou konzoli Game Boy v roce 1989. Podle firmy se jí do konce září 2026 prodalo 118,69 milionu kusů.',
+          zdroj: 'Nintendo, historie firmy a prodeje k 30. 9. 2026',
+        },
+      },
+    ],
+  },
 ];
