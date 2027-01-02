@@ -29,18 +29,22 @@ export const vysledkySpojek = () => nacti<Record<string, VysledekSpojek>>(K_VYSL
 export const vysledekSpojek = (c: number) => vysledkySpojek()[c] ?? null;
 export const rozehrane = () => nacti<Record<string, Rozehrana>>(K_ROZ, {});
 
+/** Dny, kdy na webu chyběla nová hádanka (31. 12. 2026 a 1. 1. 2027). Sérii nepřeruší ani neprodlouží. */
+const VYPADEK = new Set(['2026-12-31', '2027-01-01']);
+const vypadek = (c: number) => VYPADEK.has(datumHadanky(c));
+
 /** Série: kolik dní v řadě (do dneška nebo včera) hráč dohrál hádanku toho dne v ten den */
 export function serieSpojek() {
   const r = vysledkySpojek(), hrano = (c: number) => { const v = r[c]; return !!v && !v.a && v.d === datumHadanky(c); };
   let k = cisloDne(dnes()), n = 0;
   if (!hrano(k)) k--;
-  while (k >= 1 && hrano(k)) { n++; k--; }
+  while (k >= 1 && (hrano(k) || vypadek(k))) { if (hrano(k)) n++; k--; }
   return n;
 }
 export function statistikySpojek() {
   const r = Object.entries(vysledkySpojek()), hrano = new Set(r.filter(([c, v]) => !v.a && v.d === datumHadanky(+c)).map(([c]) => +c));
   let nej = 0, run = 0;
-  for (let c = 1; c <= cisloDne(dnes()); c++) { run = hrano.has(c) ? run + 1 : 0; nej = Math.max(nej, run); }
+  for (let c = 1; c <= cisloDne(dnes()); c++) { if (vypadek(c)) continue; run = hrano.has(c) ? run + 1 : 0; nej = Math.max(nej, run); }
   const rozdeleni = [0, 0, 0, 0, 0]; // 0–3 chyby, poslední = nevyřešeno
   for (const [, v] of r) rozdeleni[v.ok ? Math.min(3, v.ch) : 4]++;
   return { hrano: r.length, vyreseno: r.filter(([, v]) => v.ok).length, serie: serieSpojek(), nejdelsi: nej, rozdeleni };
