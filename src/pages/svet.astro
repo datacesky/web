@@ -1072,7 +1072,7 @@ const czPoradi = Object.fromEntries(
   }
   function vyber(a3: string | null, letet = true, priblizit = false) {
     const predtim = vybrana;
-    vybrana = a3 && jmeno(a3) !== a3 ? a3 : null;
+    vybrana = a3 && ZEME[a3] ? a3 : null; // ne podle jména: „USA“ je stejné jako kód USA
     if (vybrana) interakce = true;
     obarvi();
     statPanel();

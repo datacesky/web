@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
-"""Krym k Ukrajině v obou mapách světa (Natural Earth ho kreslí k Rusku, claude/mapy-hranice.md).
+"""Hranice podle českého stanoviska v obou mapách světa (claude/mapy-hranice.md). Natural Earth kreslí, kdo území ovládá.
+
+  Krym           od Ruska k Ukrajině
+  Severní Kypr   ke Kypru
+  Somaliland     k Somálsku
 
   src/data/svet.json            glóbus na úvodu, Svět, Letem světem, Cesta čápů, náhledy novinek (TopoJSON 1 : 110 mil.)
   public/data/hra-vlajky.json   Vlajky světa, Slepá mapa, podrobný glóbus v Letem světem (cesty SVG 1 : 50 mil.)
 
-Spuštění z kořene repa: python3 skripty/hranice_krym.py. Podruhé už nic nezmění. Spustit znovu, kdykoli se
+Spuštění z kořene repa: python3 skripty/hranice_sveta.py. Podruhé už nic nezmění. Spustit znovu, kdykoli se
 některý z podkladů stáhne nově. Potom python3 skripty/mapy_novinek.py (hranice Evropy v Novinkách).
 """
 import json
@@ -69,18 +73,32 @@ def oprav_svet():
     def body(kruh):
         return [(x * sx + tx, y * sy + ty) for i in kruh for x, y in oblouk(i)[1:]]
 
-    zeme = {g.get('id'): g for g in t['objects']['countries']['geometries']}
-    ru, ua = zeme['RUS'], zeme['UKR']
-    krym = [p for p in ru['arcs'] if uvnitr((34.1, 45.1), body(p[0])) and len(body(p[0])) < 60]
-    if not krym:
-        return print('svet.json: Krym už je u Ukrajiny')
+    geometrie = t['objects']['countries']['geometries']
+    zeme = {g.get('id') or g['properties']['n']: g for g in geometrie}
     usek = lambda i: (oblouk(i)[0], oblouk(i)[-1], i)
-    assert ua['type'] == 'Polygon' and len(ua['arcs']) == 1 and len(krym[0]) == 1
-    stare = set(krym[0][0])
-    ua['arcs'] = [[h[2] for h in spoj([usek(i) for i in ua['arcs'][0]], [usek(i) for i in krym[0][0]], lambda h: (h[1], h[0], ~h[2]))]]
-    ru['arcs'].remove(krym[0])
+    stare, hotovo = set(), []
 
-    # čára mezi Krymem a zbytkem Ukrajiny už nikomu nepatří: pryč, ať se nekreslí, a přečíslovat ostatní
+    def pripoj(kod, kus):
+        """Kruh kus (seznam oblouků) spojí s hlavním územím země a zapamatuje si společnou hranici"""
+        g = zeme[kod]
+        assert g['type'] == 'Polygon' and len(g['arcs']) == 1, kod
+        g['arcs'] = [[h[2] for h in spoj([usek(i) for i in g['arcs'][0]], [usek(i) for i in kus], lambda h: (h[1], h[0], ~h[2]))]]
+        stare.update(kus)
+        hotovo.append(kod)
+
+    ru = zeme['RUS']
+    for p in [p for p in ru['arcs'] if len(body(p[0])) < 60 and uvnitr((34.1, 45.1), body(p[0]))]:
+        pripoj('UKR', p[0])
+        ru['arcs'].remove(p)
+    for nazev, kod in (('N. Cyprus', 'CYP'), ('Somaliland', 'SOM')):
+        if nazev in zeme:
+            assert zeme[nazev]['type'] == 'Polygon'
+            pripoj(kod, zeme[nazev]['arcs'][0])
+            geometrie.remove(zeme[nazev])
+    if not hotovo:
+        return print('svet.json: nic k opravě')
+
+    # čáry mezi spojenými částmi už nikomu nepatří: pryč, ať se nekreslí, a přečíslovat ostatní
     def projdi(o, f):
         return [projdi(x, f) for x in o] if isinstance(o, list) else f(o)
     pouzite = set()
@@ -96,7 +114,7 @@ def oprav_svet():
         g['arcs'] = projdi(g['arcs'], lambda i: nove[i] if i >= 0 else ~nove[~i])
     t['arcs'] = [a for i, a in enumerate(t['arcs']) if i not in pryc]
     uloz(SVET, d)
-    print(f'svet.json: Krym přesunutý, {len(pryc)} společná hranice pryč')
+    print(f'svet.json: opraveno {hotovo}, zrušené čáry: {len(pryc)}')
 
 
 # ---------- hra-vlajky.json (cesty SVG, jen M, L, l a z, celá čísla) ----------
@@ -141,25 +159,38 @@ KRYM_HRA = (5852, 1146)  # 34,1° v. d., 45,1° s. š. v projekci mapy (Natural 
 def oprav_hru():
     d = nacti(HRA)
     cesty = d['mapa']['paths']
-    ru = rozeber(cesty['RUS'])
-    krym = [x for x in ru if uvnitr(KRYM_HRA, x[1]) and len(x[1]) < 400]
-    if not krym:
-        return print('hra-vlajky.json: Krym už je u Ukrajiny')
-    assert len(krym) == 1
-    ua = rozeber(cesty['UKR'])
-    hlavni = max(ua, key=lambda x: len(x[1]))
-    hrany = lambda k: [(p, q) for p, q in zip(k, k[1:] + k[:1]) if p != q]
-    novy = [h[0] for h in spoj(hrany(hlavni[1]), hrany(krym[0][1]), lambda h: (h[1], h[0]))]
-    cesty['RUS'] = ''.join(k for k, _ in ru if k is not krym[0][0])
-    cesty['UKR'] = ''.join(sloz(novy) if x is hlavni else x[0] for x in ua)
     z = {c['c']: c for c in d['zeme']}
-    o = round(plocha(krym[0][1]))
-    z['UKR']['ar'] += o
-    z['RUS']['ar'] -= o
-    vse = [b for _, k in rozeber(cesty['UKR']) for b in k]
-    z['UKR']['box'] = [min(x for x, _ in vse), min(y for _, y in vse), max(x for x, _ in vse), max(y for _, y in vse)]
+    hotovo = []
+    hrany = lambda k: [(p, q) for p, q in zip(k, k[1:] + k[:1]) if p != q]
+    opak = lambda h: (h[1], h[0])
+
+    def pripoj(kod, kus):
+        """Kruh kus spojí s největším kruhem země, který s ním sousedí, a přepočítá rámeček země"""
+        kruhy = [x for x in rozeber(cesty[kod]) if x[1] != kus]
+        hlavni = max(kruhy, key=lambda x: len(x[1]))
+        novy = [h[0] for h in spoj(hrany(hlavni[1]), hrany(kus), opak)]
+        cesty[kod] = ''.join(sloz(novy) if x is hlavni else x[0] for x in kruhy)
+        vse = [b for _, k in rozeber(cesty[kod]) for b in k]
+        z[kod]['box'] = [min(x for x, _ in vse), min(y for _, y in vse), max(x for x, _ in vse), max(y for _, y in vse)]
+        hotovo.append(kod)
+
+    ru = rozeber(cesty['RUS'])
+    for text, kruh in [x for x in ru if len(x[1]) < 400 and uvnitr(KRYM_HRA, x[1])]:
+        cesty['RUS'] = ''.join(k for k, _ in ru if k is not text)
+        o = round(plocha(kruh))
+        z['UKR']['ar'] += o
+        z['RUS']['ar'] -= o
+        pripoj('UKR', kruh)
+    # Severní Kypr a Somaliland tu ke správné zemi patří, jen mezi částmi vede čára
+    for kod in ('CYP', 'SOM'):
+        kruhy = sorted((k for _, k in rozeber(cesty[kod])), key=len, reverse=True)
+        for kruh in kruhy[1:]:
+            if {opak(h) for h in hrany(kruh)} & set(hrany(kruhy[0])):
+                pripoj(kod, kruh)
+    if not hotovo:
+        return print('hra-vlajky.json: nic k opravě')
     uloz(HRA, d)
-    print(f'hra-vlajky.json: Krym přesunutý, rámeček Ukrajiny {z["UKR"]["box"]}')
+    print(f'hra-vlajky.json: opraveno {hotovo}')
 
 
 if __name__ == '__main__':
