@@ -82,7 +82,7 @@ function pripravPodrobnou(m: PodrobnaMapa): { zeme: Podrobna[]; sporne: Podrobna
   return {
     zeme: [...Object.entries(kruhy).map(([a3, k]) => ({ a3, kruhy: k.map(naKruh) })), { a3: '', kruhy: rozeber(m.other).map(naKruh) }],
     // čáry nejsou uzavřené, konec každé se pro rozbor označí jako konec kruhu
-    sporne: m.sporne.map((x) => ({ s: x.s, kruhy: rozeber(x.d.replace(/(?!^)M/g, 'zM') + 'z', 2).map(naKruh) })),
+    sporne: (m.sporne ?? []).map((x) => ({ s: x.s, kruhy: rozeber(x.d.replace(/(?!^)M/g, 'zM') + 'z', 2).map(naKruh) })),
   };
 }
 

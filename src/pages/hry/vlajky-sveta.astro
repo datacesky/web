@@ -1996,7 +1996,7 @@ import { t } from '../../lib/jazyk';
       VSE = ZEME.map((z) => z.i);
       let defs = '<g id="hraW"><path d="' + MAPA.other + '"/>';
       for (const k in MAPA.paths) defs += '<path id="hm' + k + '" d="' + MAPA.paths[k] + '"/>';
-      SPORNE = MAPA.sporne.map((x, i) => {
+      SPORNE = (MAPA.sporne ?? []).map((x, i) => {
         // rámeček z cesty: M x y a dál relativní posuny
         let px = 0, py = 0; const box: Box = [Infinity, Infinity, -Infinity, -Infinity];
         for (const kus of x.d.split('M').slice(1)) (kus.match(/-?\d+/g) ?? []).map(Number).forEach((v, k, a) => {
