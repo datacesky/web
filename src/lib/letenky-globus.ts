@@ -7,6 +7,7 @@ import svet from '../data/svet.json';
 import { ZEME } from '../data/letenky-zeme';
 import { vzdalenost } from './letenky-body';
 import { priZmeneTematu } from './tema';
+import { carky, type SpornaCesta } from './sporne-hranice';
 
 type V3 = [number, number, number];
 export type Bod2 = { x: number; y: number; z: number; h: number };
@@ -31,15 +32,16 @@ type Zeme = { a3: string; kruhy: number[][]; hra: boolean };
 const jeKrym = (body: [number, number][]) => { const s = body.reduce((a, p) => [a[0] + p[0], a[1] + p[1]], [0, 0]).map((x) => x / body.length); return s[0] > 32.4 && s[0] < 36.8 && s[1] > 44.2 && s[1] < 46.3 && body.every((p) => p[0] > 31 && p[0] < 38 && p[1] > 43 && p[1] < 47.3); };
 
 /* ---------- podrobné hranice pro přiblížení (1 : 50 mil., public/data/hra-vlajky.json, pole mapa) ---------- */
-export type PodrobnaMapa = { W: number; H: number; paths: Record<string, string>; other: string };
+export type PodrobnaMapa = { W: number; H: number; paths: Record<string, string>; other: string; sporne: SpornaCesta[] };
 // hrube = pořadí bodů pro menší přiblížení (body blíž než 0,07° se vynechají), n = kolik bodů je právě promítnutých
 type Kruh = { xy: number[]; a: Float32Array | null; hrube: Uint32Array; n: number; sev: boolean; stred: V3; r: number; x: Float32Array; y: Float32Array; vid: Uint8Array };
 type Podrobna = { a3: string; kruhy: Kruh[] };
-function rozeber(d: string): number[][] {
+type PodrobnaSporna = { s: [string, string]; kruhy: Kruh[] };
+function rozeber(d: string, nejmin = 4): number[][] {
   const t = d.match(/[MLlz]|-?\d+/g) ?? [], out: number[][] = [];
   let x = 0, y = 0, c = 'M', k: number[] = [];
   for (let i = 0; i < t.length; i++) {
-    if (t[i] === 'z') { if (k.length > 4) out.push(k); k = []; continue; }
+    if (t[i] === 'z') { if (k.length > nejmin) out.push(k); k = []; continue; }
     if (/[MLl]/.test(t[i])) { c = t[i]; continue; }
     const a = +t[i], b = +t[++i];
     if (c === 'l') { x += a; y += b; } else { x = a; y = b; if (c === 'M') c = 'L'; }
@@ -56,7 +58,7 @@ function spojKruhy(a: number[], b: number[]): number[][] {
   while (dal.size) { let p = dal.keys().next().value as string; const k: number[] = []; while (dal.has(p)) { const v = dal.get(p)!, q = v.pop()!; if (!v.length) dal.delete(p); k.push(...p.split(',').map(Number)); p = q; } if (k.length > 4) out.push(k); }
   return out;
 }
-function pripravPodrobnou(m: PodrobnaMapa): Podrobna[] {
+function pripravPodrobnou(m: PodrobnaMapa): { zeme: Podrobna[]; sporne: PodrobnaSporna[] } {
   const proj = geoNaturalEarth1().fitSize([m.W, m.H], { type: 'Sphere' } as any);
   const kruhy: Record<string, number[][]> = {};
   for (const [a3, d] of Object.entries(m.paths)) kruhy[a3] = rozeber(d);
@@ -77,7 +79,11 @@ function pripravPodrobnou(m: PodrobnaMapa): Podrobna[] {
     const sev = xy.some((v, i) => i % 2 === 0 && Math.abs(v) > 179.8);
     return { xy, a: null, hrube: Uint32Array.from(hrube.length > 5 ? hrube : b.map((_, i) => i)), n, sev, stred, r: Math.max(...b.map((p) => Math.acos(mez(p[0] * stred[0] + p[1] * stred[1] + p[2] * stred[2], -1, 1)))), x: new Float32Array(n), y: new Float32Array(n), vid: new Uint8Array(n) };
   };
-  return [...Object.entries(kruhy).map(([a3, k]) => ({ a3, kruhy: k.map(naKruh) })), { a3: '', kruhy: rozeber(m.other).map(naKruh) }];
+  return {
+    zeme: [...Object.entries(kruhy).map(([a3, k]) => ({ a3, kruhy: k.map(naKruh) })), { a3: '', kruhy: rozeber(m.other).map(naKruh) }],
+    // čáry nejsou uzavřené, konec každé se pro rozbor označí jako konec kruhu
+    sporne: m.sporne.map((x) => ({ s: x.s, kruhy: rozeber(x.d.replace(/(?!^)M/g, 'zM') + 'z', 2).map(naKruh) })),
+  };
 }
 
 function pripravMapu() {
@@ -129,7 +135,10 @@ function pripravMapu() {
     for (const i of kruh) { const j = i < 0 ? ~i : i; if (jeho.has(j)) oblouky[j].bezCary.fill(1); }
     z.kruhy.push(kruh);
   }
-  return { oblouky, zeme };
+  // sporné hranice: jejich oblouky se nekreslí plnou čarou, ale čárkovaně
+  const sporne = (topo.objects.sporne.geometries as { arcs: number[][]; properties: { s: [string, string] } }[])
+    .map((g) => ({ s: g.properties.s, obl: g.arcs.flat().map((i) => oblouky[i < 0 ? ~i : i]) }));
+  return { oblouky, zeme, sporne, jeSporny: new Set(sporne.flatMap((x) => x.obl)) };
 }
 
 export type VolbyGlobu = {
@@ -146,7 +155,7 @@ export type VolbyGlobu = {
 
 export function globusLetu(platno: HTMLCanvasElement, volby: VolbyGlobu) {
   const ctx = platno.getContext('2d')!;
-  const { oblouky, zeme } = pripravMapu();
+  const { oblouky, zeme, sporne, jeSporny } = pripravMapu();
   const maTvar = new Set(zeme.map((s) => s.a3));
   const tecky = Object.keys(ZEME).filter((a3) => !maTvar.has(a3)).map((a3) => ({ a3, p: hlavniMesto(a3), s: { x: 0, y: 0, z: 0 } }));
 
@@ -261,10 +270,10 @@ export function globusLetu(platno: HTMLCanvasElement, volby: VolbyGlobu) {
     }
     c.closePath();
   }
-  function cara() {
+  function cara(ktere: Iterable<Oblouk>, plne = true) {
     ctx.beginPath();
-    for (const o of oblouky) {
-      if (!o.nekde) continue;
+    for (const o of ktere) {
+      if (!o.nekde || (plne && jeSporny.has(o))) continue;
       let pero = false, lx = 0, ly = 0;
       for (let i = 0; i < o.n; i++) {
         if (!o.vid[i]) { pero = false; continue; }
@@ -273,7 +282,7 @@ export function globusLetu(platno: HTMLCanvasElement, volby: VolbyGlobu) {
       }
     }
   }
-  let podrobna: Podrobna[] | null = null;
+  let podrobna: Podrobna[] | null = null, podrobneSporne: PodrobnaSporna[] = [];
   const OD_K = 2.2; // od tohoto přiblížení se kreslí podrobné hranice
   const jeDetail = () => !!podrobna && pohled.k > OD_K;
   function promitniKruh(k: Kruh) {
@@ -431,10 +440,23 @@ export function globusLetu(platno: HTMLCanvasElement, volby: VolbyGlobu) {
     for (const s of [skupiny, rezy]) for (const [b, c] of s) { ctx.fillStyle = b; ctx.fill(c, 'evenodd'); }
     ctx.strokeStyle = B.hranice;
     ctx.lineWidth = mez((0.6 + pohled.k * 0.13) * m, 0.7, 1.6);
-    if (detail) { for (const c of skupiny.values()) ctx.stroke(c); ctx.stroke(cary); } else { cara(); ctx.stroke(); }
+    if (detail) { for (const c of skupiny.values()) ctx.stroke(c); ctx.stroke(cary); } else { cara(oblouky); ctx.stroke(); }
     // obarvené země oddělí světlá hranice, jako na mapách webu
     ctx.strokeStyle = B.obrys; ctx.lineWidth += 0.3;
     for (const [b, c] of skupiny) if (b !== zakladni) ctx.stroke(c);
+    // sporné hranice: plnou čáru přikryje barva země a na ni přijdou čárky
+    const tl = ctx.lineWidth;
+    const carkovane = (s: [string, string], obtahni: () => void) => {
+      const b = barvaZeme(s[0]);
+      ctx.strokeStyle = b; ctx.lineWidth = tl + 1.2; obtahni();
+      ctx.strokeStyle = b !== zakladni || barvaZeme(s[1]) !== zakladni ? B.obrys : B.hranice;
+      ctx.lineWidth = tl; ctx.setLineDash(carky(tl * 0.8)); obtahni(); ctx.setLineDash([]);
+    };
+    if (detail) for (const x of podrobneSporne) {
+      const c = new Path2D();
+      for (const k of x.kruhy) if (videtKruh(k)) { promitniKruh(k); kruhPath(c, k, true); }
+      carkovane(x.s, () => ctx.stroke(c));
+    } else for (const x of sporne) { cara(x.obl, false); carkovane(x.s, () => ctx.stroke()); }
     const rt = polomerTecky();
     for (const t of tecky) {
       t.s = bod(t.p);
@@ -702,7 +724,7 @@ export function globusLetu(platno: HTMLCanvasElement, volby: VolbyGlobu) {
   velikost();
   return {
     /** Podrobné hranice se načtou až po startu, do té doby stačí hrubé */
-    podrobne(m: PodrobnaMapa) { podrobna = pripravPodrobnou(m); pozadej(); },
+    podrobne(m: PodrobnaMapa) { ({ zeme: podrobna, sporne: podrobneSporne } = pripravPodrobnou(m)); pozadej(); },
     /** Po přistání: přiblíží zemi a vyznačí ji */
     ukazZemi(a3: string, barvaZ: BarvaZeme) {
       const o = obrys(a3); vyznacena = { a3, barva: barvaZ };

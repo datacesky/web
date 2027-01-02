@@ -288,6 +288,10 @@ const czPoradi = Object.fromEntries(
   .scena__okraj { fill: none; stroke: color-mix(in srgb, var(--navy) 18%, transparent); stroke-width: 1; pointer-events: none; }
   :global(.zeme) { stroke: var(--obrys); stroke-width: 0.55; stroke-linejoin: round; cursor: pointer; transition: fill 0.6s ease; }
   :global(.zeme--hover) { stroke: var(--navy); stroke-width: 1.6; }
+  /* sporné hranice: plnou čáru přikryje barva země a na ni přijdou čárky */
+  :global(.sporna) { fill: none; pointer-events: none; }
+  :global(.sporna path:first-child) { stroke: var(--zeme); stroke-width: 1.6; transition: stroke 0.6s ease; }
+  :global(.sporna path:last-child) { stroke: var(--obrys); stroke-width: 0.7; stroke-dasharray: 3.2 2.5; }
   @media (hover: hover) and (pointer: fine) { :global(.zeme:hover) { stroke: var(--navy); stroke-width: 1.6; } }
   :global(.zeme--vybrana) { stroke: var(--orange); stroke-width: 2.6; }
   .scena__tooltip {
@@ -475,6 +479,7 @@ const czPoradi = Object.fromEntries(
   import { naseptavac } from '../lib/naseptavac';
   import { t, radova, datumEn } from '../lib/jazyk';
   import { pruzina, setrvacnost, merickoRychlosti, gumove, zpetGumove } from '../lib/pohyb';
+  import { SPORNE } from '../lib/sporne-svet';
 
   type Zeme ={ type: 'Feature'; id?: string; properties: { n: string; a2?: string }; geometry: any };
   const zeme = (feature(svet.topo as any, (svet.topo as any).objects.countries) as any).features as Zeme[];
@@ -554,6 +559,13 @@ const czPoradi = Object.fromEntries(
     if (f.id) p.dataset.kod = f.id;
     skupina.append(p);
     return { f, p };
+  });
+  const sporne = SPORNE.map((x) => {
+    const g = document.createElementNS('http://www.w3.org/2000/svg', 'g');
+    g.setAttribute('class', 'sporna');
+    const [mezera, cara] = [0, 1].map(() => g.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'path')));
+    skupina.append(g);
+    return { ...x, g, mezera, cara };
   });
 
   // --- kamera: přiblížení glóbusu (měřítko projekce) a ploché mapy (měřítko + posun)
@@ -671,6 +683,10 @@ const czPoradi = Object.fromEntries(
       if (mez < Infinity && geoDistance(stred, obalStatu[i].c) - obalStatu[i].r > mez) { nastavD(p, ''); continue; }
       nastavD(p, cesta(f) ?? '');
     }
+    for (const x of sporne) {
+      const d = mez < Infinity && geoDistance(stred, x.c) - x.r > mez ? '' : cesta(x.f) ?? '';
+      nastavD(x.mezera, d); nastavD(x.cara, d);
+    }
     kresliZnacky();
   }
 
@@ -715,6 +731,7 @@ const czPoradi = Object.fromEntries(
       p.style.fill = barva(f.id);
       p.classList.toggle('zeme--vybrana', !!f.id && f.id === vybrana);
     }
+    for (const x of sporne) { x.mezera.style.stroke = barva(x.s[0]); skupina.append(x.g); }
     const cz = prvky.find((x) => x.f.id === 'CZE');
     if (cz) skupina.append(cz.p);
     const vyb = prvky.find((x) => x.f.id === vybrana);

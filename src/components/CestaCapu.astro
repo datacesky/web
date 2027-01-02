@@ -8,6 +8,7 @@ import capiCs from '../data/capi.json';
 import capiEn from '../data/capi-en.json';
 import { t, jeEn, datumEn, odkaz } from '../lib/jazyk';
 import { ZEME } from '../lib/svet';
+import { SPORNE } from '../lib/sporne-svet';
 
 // Anglická verze: místa, zimoviště a druhy z src/data/capi-en.json, data ve tvaru „14 Sep 1995“
 const en = jeEn();
@@ -36,6 +37,7 @@ proj.translate([tx, ty - by0]).clipExtent([[0, 0], [W, H]]);
 const zeme = ((feature(svet.topo as any, (svet.topo as any).objects.countries) as any).features as any[])
   .map((f) => ({ a2: f.properties.a2 as string, n: (JMENO_A2.get(f.properties.a2) ?? f.properties.n) as string, d: cesta(f) ?? '' }))
   .filter((z) => z.d && z.d.length > 10);
+const sporne = SPORNE.map((x) => cesta(x.f) ?? '').filter(Boolean);
 const p = (lat: number, lon: number) => proj([lon, lat])!.map((v) => Math.round(v * 10) / 10);
 const ptaci = capi.ptaci.map((b) => ({ ...b, body: b.body.map((x) => ({ ...x, xy: p(x.lat, x.lon) })) }));
 const BARVA: Record<string, string> = { zapad: 'var(--orange)', vychod: 'var(--navy)', odhad: 'var(--teal)' };
@@ -67,6 +69,7 @@ const data = JSON.stringify({ ptaci: ptaci.map((b) => ({ k: b.klic, j: b.jmeno, 
           <g class="cc-zeme">
             {zeme.map((z) => <path d={z.d} data-a2={z.a2} class:list={{ 'je-cesko': z.a2 === 'cz' }}><title>{z.n}</title></path>)}
           </g>
+          <g class="cc-sporne" aria-hidden="true">{sporne.map((d) => <><path d={d} /><path d={d} /></>)}</g>
           <g class="cc-trasy" aria-hidden="true">
             {ptaci.map((b) => (
               <path class="cc-trasa" data-cc-trasa={b.klic} d={'M' + b.body.map((x) => x.xy.join(' ')).join('L')} style={`--b: ${BARVA[b.strana]};`} />
@@ -171,6 +174,8 @@ const data = JSON.stringify({ ptaci: ptaci.map((b) => ({ k: b.klic, j: b.jmeno, 
   .cc-svg { width: 100%; height: auto; display: block; }
   .cc-more { fill: var(--more-svetle); }
   .cc-zeme path { fill: var(--pevnina); stroke: var(--obrys); stroke-width: 0.6; transition: fill 0.5s ease; }
+  .cc-sporne path { fill: none; stroke: var(--pevnina); stroke-width: 1.6; pointer-events: none; }
+  .cc-sporne path:nth-child(even) { stroke: var(--obrys); stroke-width: 0.7; stroke-dasharray: 3.2 2.5; }
   .cc-zeme path.je-cesko { fill: var(--cesko-plocha); stroke: var(--navy); stroke-width: 0.8; }
   .cc-zeme path.je-zimoviste { fill: var(--zimoviste); }
   .cc-trasa { fill: none; stroke: var(--b); stroke-width: 1.2; stroke-opacity: 0.18; stroke-linejoin: round; stroke-linecap: round; stroke-dasharray: 2 4; }

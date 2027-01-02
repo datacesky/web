@@ -8,6 +8,7 @@ import { feature } from 'topojson-client';
 import svet from '../../data/svet.json';
 import detail from '../../data/globus-detail.json';
 import { epizody } from '../../data/epizody';
+import { SPORNE } from '../../lib/sporne-svet';
 
 // Česko a okolí s podrobnými obrysy jako na živém glóbusu (src/data/globus-detail.json)
 const podrobne = detail as Record<string, any>;
@@ -22,6 +23,7 @@ const pole = zeme.map((f: any) => ({
   fill: f.id === 'CZE' ? 'var(--orange)' : ep.has(f.id) ? 'var(--navy)' : 'var(--zeme)',
   cz: f.id === 'CZE',
 }));
+const sporne = SPORNE.map((x) => cesta(x.f) ?? '').filter(Boolean);
 const PRAHA: [number, number] = [14.42, 50.08];
 const oblouky = epizody
   .map((e) => {
@@ -58,6 +60,7 @@ const [px, py] = proj(PRAHA)!;
     <path d={sfera} fill="url(#hg-more)" />
     <path d={sit} fill="none" style="stroke: var(--sit-globusu);" stroke-width="0.7" />
     {pole.map((p: any) => <path d={p.d} style={`fill: ${p.fill}; stroke: var(--obrys);`} stroke-width={p.cz ? 1 : 0.5} stroke-linejoin="round" />)}
+    {sporne.map((d) => <g fill="none"><path d={d} style="stroke: var(--zeme);" stroke-width="1.5" /><path d={d} style="stroke: var(--obrys);" stroke-width="0.5" stroke-dasharray="2.2 1.8" /></g>)}
     {oblouky.map((d, i) => <path class="hg__oblouk" d={d} style={`--i: ${i};`} />)}
     <circle cx={px} cy={py} r="4.5" style="fill: var(--orange); stroke: var(--obrys);" stroke-width="1.6" />
     <path d={sfera} fill="url(#hg-lesk)" />

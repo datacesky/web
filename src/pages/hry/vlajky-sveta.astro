@@ -621,6 +621,7 @@ import { t } from '../../lib/jazyk';
   import { spustUcet, stavUctu } from '../../lib/ucet';
   import { vlozUcet } from '../../lib/ucet-panel';
   import { slepaMapa, type SlepaMapa, type StavStatu, type Box, type Okraje } from '../../lib/slepa-mapa';
+  import { carky, type SpornaCesta } from '../../lib/sporne-hranice';
   import { t, jeEn, odkaz } from '../../lib/jazyk';
   const EN = jeEn();
   import { dnes, cisloVyzvy, hezkeDatum, doPulnoci, odpocet, vyberDne, TYPY_DNE, vysledekDne, ulozVysledek, rozehrana, ulozRozehranou, bodyZa, statistiky as statistikyVyzev, textSdileni, hodnoceni, MAX_BODU, type Vysledek } from '../../lib/vyzva';
@@ -631,7 +632,7 @@ import { t } from '../../lib/jazyk';
     pt: [number, number]; cp: [number, number] | null; box: [number, number, number, number] | null; map: boolean; ar: number;
     i: number; capShort: string; contTxt: string; num: string;
   };
-  type Mapa = { W: number; H: number; sphere: string; other: string; paths: Record<string, string> };
+  type Mapa = { W: number; H: number; sphere: string; other: string; paths: Record<string, string>; sporne: SpornaCesta[] };
 
   const koren = document.querySelector<HTMLElement>('[data-hra]')!;
   const app = document.querySelector<HTMLElement>('[data-hra-app]')!;
@@ -729,6 +730,12 @@ import { t } from '../../lib/jazyk';
   const vlajka = (z: Zeme, cls = '') => `<img class="${cls}" src="/vlajky/${z.a2.toLowerCase()}.svg" alt="" width="640" height="480" draggable="false" decoding="async">`;
 
   /* ============ MAPA ============ */
+  // Sporné hranice čárkovaně; barvaZeme = výplň země, kterou se přikryje plná čára, okno = jen co je v záběru
+  let SPORNE: (SpornaCesta & { i: number; box: Box })[] = [];
+  function sporneSVG(sirka: number, barvaZeme: (c: string) => string, cara: (x: SpornaCesta) => string, [x0, y0, x1, y1]: Box = [0, 0, MAPA.W, MAPA.H]) {
+    return SPORNE.filter(({ box: b }) => b[2] > x0 && b[0] < x1 && b[3] > y0 && b[1] < y1)
+      .map((x) => `<use href="#hs${x.i}" style="stroke:${barvaZeme(x.s[0])}" stroke-width="${(sirka * 2.4).toFixed(1)}"/><use href="#hs${x.i}" style="stroke:${cara(x)}" stroke-width="${sirka}" stroke-dasharray="${carky(sirka).map((n) => n.toFixed(1)).join(' ')}"/>`).join('');
+  }
   function mapaSVG(z: Zeme, { mesto = true, sousede = true, vlozka = true } = {}) {
     const A = 1.75;
     let x0: number, y0: number, x1: number, y1: number;
@@ -741,6 +748,9 @@ import { t } from '../../lib/jazyk';
     let s = `<svg viewBox="${vx | 0} ${vy | 0} ${w | 0} ${h | 0}" preserveAspectRatio="xMidYMid slice" role="img" aria-label="${esc(t(`Poloha státu ${z.n} na mapě`, `Location of ${z.n} on the map`))}"><rect x="${(vx - 50) | 0}" y="${(vy - 50) | 0}" width="${(w + 100) | 0}" height="${(h + 100) | 0}" style="fill:var(--more-svetle)"/><use href="#hraW" style="fill:var(--pevnina);stroke:var(--line)" stroke-width="${sw}"/>`;
     if (sousede) for (const n of z.nb) if (PODLE[n]?.map) s += `<use href="#hm${n}" style="fill:var(--cesko-plocha);stroke:var(--obrys)" stroke-width="${sw}"/>`;
     if (z.map) s += `<use href="#hm${z.c}" style="fill:var(--orange);stroke:var(--obrys)" stroke-width="${sw}"/>`;
+    const soused = (c: string) => sousede && z.nb.includes(c);
+    s += sporneSVG(+sw, (c) => (c === z.c ? 'var(--orange)' : soused(c) ? 'var(--cesko-plocha)' : 'var(--pevnina)'),
+      (x) => (x.s.some((c) => c === z.c || soused(c)) ? 'var(--obrys)' : 'var(--line)'), [vx, vy, vx + w, vy + h]);
     if (male) {
       const r1 = (w * 0.022).toFixed(1), r2 = (w * 0.055).toFixed(1);
       s += `<circle cx="${z.pt[0]}" cy="${z.pt[1]}" r="${r1}" fill="none" style="stroke:var(--orange)" stroke-width="${(w * 0.007).toFixed(1)}"><animate attributeName="r" values="${r1};${r2};${r1}" dur="1.8s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;.35;1" dur="1.8s" repeatCount="indefinite"/></circle>`;
@@ -924,7 +934,8 @@ import { t } from '../../lib/jazyk';
       if (z.map && z.ar > 12000) s += `<use href="#hm${z.c}" style="fill:var(--orange);stroke:var(--obrys)" stroke-width="7"/>`;
       else s += `<circle cx="${z.pt[0]}" cy="${z.pt[1]}" r="46" style="fill:var(--orange);stroke:var(--obrys)" stroke-width="12"/>`;
     }
-    return s + '</svg>';
+    const vybarvena = (c: string) => o.has(c) && !!PODLE[c]?.map && PODLE[c].ar > 12000;
+    return s + sporneSVG(7, (c) => (vybarvena(c) ? 'var(--orange)' : 'var(--pevnina)'), (x) => (x.s.some(vybarvena) ? 'var(--obrys)' : 'var(--line)')) + '</svg>';
   }
   AKCE.statistiky = () => {
     const p = nactiProfil(), h = p.hry.vlajky ?? {}, o = objeveno(p);
@@ -1673,7 +1684,7 @@ import { t } from '../../lib/jazyk';
     const obal = $('[data-sm]', app);
     let napCas = 0;
     const m = slepaMapa(obal, {
-      W: MAPA.W, H: MAPA.H, other: MAPA.other, preklopit: PREKLOPIT,
+      W: MAPA.W, H: MAPA.H, other: MAPA.other, sporne: MAPA.sporne, preklopit: PREKLOPIT,
       staty: ZEME.map((z) => ({ c: z.c, d: z.map ? MAPA.paths[z.c] : null, pt: z.pt, ar: z.ar, box: z.box })),
       naTuk: tukMapy,
       naPriblizeni: () => { if (priblizeniTipu++ < 2) zpravaMapy('info', `${ik('search', 16, 2.4)} ${t('Bylo tam víc států, tak jsem mapu přiblížil. Ťukni znovu.', 'There were several countries there, so I zoomed in. Tap again.')}`); },
@@ -1985,7 +1996,17 @@ import { t } from '../../lib/jazyk';
       VSE = ZEME.map((z) => z.i);
       let defs = '<g id="hraW"><path d="' + MAPA.other + '"/>';
       for (const k in MAPA.paths) defs += '<path id="hm' + k + '" d="' + MAPA.paths[k] + '"/>';
-      document.querySelector('[data-hra-defs]')!.innerHTML = defs + '</g>';
+      SPORNE = MAPA.sporne.map((x, i) => {
+        // rámeček z cesty: M x y a dál relativní posuny
+        let px = 0, py = 0; const box: Box = [Infinity, Infinity, -Infinity, -Infinity];
+        for (const kus of x.d.split('M').slice(1)) (kus.match(/-?\d+/g) ?? []).map(Number).forEach((v, k, a) => {
+          if (k % 2) return;
+          if (k) { px += v; py += a[k + 1]; } else { px = v; py = a[1]; }
+          box[0] = Math.min(box[0], px); box[1] = Math.min(box[1], py); box[2] = Math.max(box[2], px); box[3] = Math.max(box[3], py);
+        });
+        return { ...x, i, box };
+      });
+      document.querySelector('[data-hra-defs]')!.innerHTML = defs + '</g>' + SPORNE.map((x) => `<path id="hs${x.i}" d="${x.d}" fill="none"/>`).join('');
       menu();
       // Účet: skóre stažené z účtu (po přihlášení nebo z jiného zařízení) překreslí rozcestník a okno se statistikami
       spustUcet();

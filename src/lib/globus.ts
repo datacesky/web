@@ -7,6 +7,8 @@ import { feature } from 'topojson-client';
 import svet from '../data/svet.json';
 import detail from '../data/globus-detail.json';
 import { barva as cssBarva, priZmeneTematu } from './tema';
+import { carky } from './sporne-hranice';
+import { SPORNE } from './sporne-svet';
 
 export type Pohled = { lon: number; lat: number; k: number };
 // Barva státu: název CSS proměnné bez -- (orange, navy, zeme, s1…s5) nebo hex
@@ -277,6 +279,14 @@ export function spustGlobus(platno: HTMLCanvasElement, volby: { oblouky?: string
     cesta.context(ctx);
     ctx.strokeStyle = B.obrys; ctx.lineWidth = tl;
     for (const [b, cp] of skupiny) { ctx.fillStyle = b; ctx.fill(cp, 'evenodd'); ctx.stroke(cp); }
+    // sporné hranice čárkovaně
+    for (const sp of SPORNE) {
+      if (geoDistance(stred, sp.c) - sp.r > mez) continue;
+      const i = index.get(sp.s[0])! * 3;
+      ctx.beginPath(); cesta(sp.f);
+      ctx.strokeStyle = `rgb(${barvyTed[i]}, ${barvyTed[i + 1]}, ${barvyTed[i + 2]})`; ctx.lineWidth = tl + 1; ctx.stroke();
+      ctx.strokeStyle = B.obrys; ctx.lineWidth = tl; ctx.setLineDash(carky(tl)); ctx.stroke(); ctx.setLineDash([]);
+    }
     // zvýrazněný stát s oranžovým obrysem, Česko vždy navrch
     if (zamerP) { ctx.strokeStyle = B.orange; ctx.lineWidth = 2.2; ctx.stroke(zamerP); }
     if (ceskoP) { ctx.fillStyle = ceskoBarva; ctx.fill(ceskoP, 'evenodd'); ctx.strokeStyle = B.obrys; ctx.lineWidth = tl + 0.5; ctx.stroke(ceskoP); }

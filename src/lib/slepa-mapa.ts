@@ -10,6 +10,7 @@
 // Souřadnice: mapa z public/data/hra-vlajky.json je Natural Earth (d3 geoNaturalEarth1) 10 000 × 5 200.
 // Kamera = měřítko s (CSS px na jednotku mapy) a bod mapy ve středu plátna (cx, cy).
 import { geoNaturalEarth1, geoNaturalEarth1Raw, geoDistance } from 'd3-geo';
+import { carky, type SpornaCesta } from './sporne-hranice';
 import { pruzina, setrvacnost, merickoRychlosti } from './pohyb';
 import { barva } from './tema';
 import { t } from './jazyk';
@@ -32,6 +33,8 @@ type Stitek = { el: HTMLElement; x: number; y: number };
 export type Volby = {
   W: number; H: number; other: string;
   staty: VstupStatu[];
+  /** Sporné hranice, kreslí se čárkovaně */
+  sporne?: SpornaCesta[];
   /** Státy, které leží za datovou hranicí (Samoa, Tonga): přesunou se za Fidži, ať je Oceánie pohromadě */
   preklopit?: string[];
   /** Hráč jednoznačně ťukl na aktivní stát. mx, my = místo ťuknutí v souřadnicích mapy. */
@@ -124,6 +127,7 @@ export function slepaMapa(obal: HTMLElement, o: Volby) {
   const podle = new Map(staty.map((s) => [s.c, s]));
   const ostatniKruhy = rozeber(o.other);
   const ostatniLod: Path2D[] = [cesta(ostatniKruhy)];
+  const sporne = (o.sporne ?? []).map((x) => ({ s: x.s, p: new Path2D(x.d) }));
 
   /* ---------- zjednodušené obrysy pro oddálenou mapu ----------
      Při pohledu na celý svět má pobřeží tisíce bodů menších než pixel. Kreslí se proto zjednodušená verze
@@ -320,6 +324,15 @@ export function slepaMapa(obal: HTMLElement, o: Volby) {
     }
     ctx.strokeStyle = B.obrys; ctx.lineWidth = (hranice ? 0.9 : 1.1) / m; ctx.stroke(sl.barevne);
     if (hvp && !hranice) { ctx.strokeStyle = B.hranice; ctx.lineWidth = 1 / m; ctx.stroke(hvp); }
+    // Sporné hranice čárkovaně: plnou čáru přikryje barva jedné ze zemí (při oddálení je obrys zjednodušený, proto širší pruh)
+    for (const x of sporne) {
+      const a = podle.get(x.s[0]), b = podle.get(x.s[1]), barevna = !!(a?.aktivni && a.stav) || !!(b?.aktivni && b.stav);
+      if (!hranice && !barevna) continue;
+      ctx.strokeStyle = !a?.aktivni ? B.neaktivni : a.stav ? B['s' + a.stav] : a === hv ? B.hover : B.aktivni;
+      ctx.lineWidth = (u ? 2.6 : 1.9) / m; ctx.stroke(x.p);
+      ctx.strokeStyle = barevna ? B.obrys : a?.aktivni || b?.aktivni ? B.hranice : B.hraniceSlaba;
+      ctx.lineWidth = 0.9 / m; ctx.setLineDash(carky(0.9 / m)); ctx.stroke(x.p); ctx.setLineDash([]);
+    }
 
     // Kroužky malých států (ve stálé velikosti) a kroužky efektů
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
