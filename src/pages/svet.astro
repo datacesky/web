@@ -913,9 +913,9 @@ const czPoradi = Object.fromEntries(
       for (const k of konf.konflikty.slice(0, 5)) {
         const li = el('li');
         const r = el('span', 'k-hlava');
-        const t = el('i', 'konf-vzorek');
-        t.style.background = k.rok2026 ? 'repeating-linear-gradient(45deg, var(--valka) 0 3px, var(--teal) 3px 5px)' : k.uroven === 'valka' ? VALKA : k.uroven === 'konflikt' ? KONFLIKT : ZAMRZLY;
-        r.append(t, el('strong', undefined, k.nazev));
+        const vzorek = el('i', 'konf-vzorek');
+        vzorek.style.background = k.rok2026 ? 'repeating-linear-gradient(45deg, var(--valka) 0 3px, var(--teal) 3px 5px)' : k.uroven === 'valka' ? VALKA : k.uroven === 'konflikt' ? KONFLIKT : ZAMRZLY;
+        r.append(vzorek, el('strong', undefined, k.nazev));
         const info = [t(`${NAZEV_UROVNE[k.uroven]} od ${k.od}`, `${NAZEV_UROVNE[k.uroven]} since ${k.od}`), k.strany];
         if (k.obeti) info.push(t(`${cislo(k.obeti)} obětí v boji za rok 2025`, `${cislo(k.obeti)} battle deaths in 2025`));
         li.append(r, el('span', 'k-info', info.join(' · ')));
